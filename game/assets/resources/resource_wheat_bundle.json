@@ -2,19 +2,35 @@
   "id": "resource_wheat_bundle",
   "category": "resources",
   "path": "game/assets/resources/resource_wheat_bundle.glb",
-  "version": 1,
-  "sha256": "710212ed8c23f66cc732d60ca05849cb18b93ec7877869cf2cb1893a2aa3e6a4",
+  "version": 2,
+  "sha256": "82d36ae1a14ea7275d980842d864a1e1b4a3b530900edac31b4467578c0d3c9a",
   "dimensions_m": [
     0.2,
     0.44,
     0.15
   ],
-  "triangle_count": 156,
+  "triangle_count": 280,
   "material_count": 1,
   "animation_clips": [],
   "sockets": [],
   "preview_path": "game/assets/resources/resource_wheat_bundle.png",
   "license": "CC0-1.0",
-  "generator": "asset_factory/generate_assets.py",
-  "validation_status": "pass"
+  "generator": "asset_factory/source/cider.py",
+  "validation_status": "pass",
+  "source_hash": "f89071a25a3653fa427797a8faaa2d9933bd65bcd250b43e6afeb1321494b466",
+  "texture_count": 1,
+  "textures": [
+    {
+      "source": "asset_factory/source/cider.png",
+      "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+      "role": "baseColor",
+      "size": [
+        128,
+        128
+      ],
+      "format": "sRGB PNG opaque",
+      "rgba8_mip_bytes": 87380
+    }
+  ],
+  "migration": "Single static mesh named by ID replaces internal component meshes/materials. Sockets unchanged. Leaves spread on depth axis. Use existing game proximity zones."
 }
