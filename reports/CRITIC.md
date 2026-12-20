@@ -30,7 +30,7 @@ Reviewed the lead's fresh 1280×720 Godot Compatibility viewport sequence and ro
 
 6 + 4 + 5 + 4 + 8 + 7 + 0 + 3. In frame 31 and load0 a compact bundle replaces the solid slab. The farmer remains visible. From market0 to cash0 the buyer order changes and the till is clear of the queue. Counter stock and coins are still very small and pale. First sale by 10.09 s, $3 wallet persisted. Retain.
 
-## Valley b0e6004 — 44/100
+## Valley 54a8de1 — 44/100
 
 7 + 10 + 5 + 4 + 8 + 7 + 0 + 3. In frame 31 and load0 a tighter camera resolves ears of corn on the backpack and shows coherent paths, fruit trees and clear regrowth. At market0 the roof still conceals most of the farmer, the tree hides a buyer, and the right column covers the mill. Corn and wheat still look alike and the repeating scalloped soil looks mechanical. First sale by 9.73 s, $3 wallet persisted. Market sample fell from 692 to 487 draw calls. Retain, prioritize removing the right column and dealing with roof occlusion.
 
@@ -40,7 +40,7 @@ Both follow-ups are short routes through collection and restart. Unretested late
 
 7 + 11 + 5 + 10 + 9 + 6 + 0 + 3. Frame 31, load0, settings and management show a clear mill, legible full-pack objective, consistent buttons and readable two-column settings at 1280×720. The objective calls the solid pink roof striped. Labels on the terrain remain tiny. The route reached sale by 10.50 s and restored $6. Exit logs report leaked textures, canvas and font allocations. Keep the layout, investigate cleanup.
 
-## Cast 3bb050c — 61/100
+## Cast a57e169 — 61/100
 
 12 + 11 + 9 + 10 + 9 + 7 + 0 + 3. Frames 12, 25–27 and 31 show arm and tool rotation, turning and loaded backpack under a strongly readable hat. At cash0 the eyes, overalls and boots are distinct. Customers still share hairstyles, and at market0 much of the farmer disappears behind the roof. Settings remain readable. First sale by 12.51 s, $6 restored, previous exit warnings absent in this run. Keep, prioritize market visibility and distinguishing crops.
 
@@ -51,3 +51,21 @@ Both are short routes. No audio, tactile response, physical safe-area fit or set
 15 + 12 + 9 + 11 + 10 + 7 + 0 + 3. Frames 12, 31 and 91 make the differences from Cast clear. Leafy orange corn and tall gold wheat are easy to distinguish, the striped awning now matches the objective, and the smile reads on the return. Load0 shows the full pack and regrowth. Market0 shows corn on the counter and coins at the till, but the awning still hides most of the farmer. A buyer disappears into the tree. The mill and barn look unfinished beside the stall. Tiny world labels and the repeating round soil mounds remain distracting.
 
 Keep this improvement. Prioritize a visible approach to the counter and a distinct mill silhouette. Settings still fit. First sale by 10.14 s, $6 restored. Market sample dropped from 491 to 345 draw calls. This was a short route, with no phone performance credit or new late-game verification.
+
+## Lane cc921a3 — 70/100
+
+15 + 13 + 10 + 12 + 10 + 7 + 0 + 3. The side approach at 10.48 s leaves the whole farmer visible during a transfer, and all three customers are visible. The raised till reads more clearly than the earlier coin pile. Its label still overlaps the farmer at 11.31 s. First corn by 2.19 s, $6 restored in this short route. Retain.
+
+## Harvest 6e1954e — 78/100
+
+17 + 14 + 12 + 12 + 11 + 8 + 0 + 4. Fresh script-generated keyboard movement and mouse clicks on live purchase and Ride buttons. Wall seconds from launch, using first-process events only. The restart monitor also emits events for pre-existing inventory.
+
+- Corn 1.64, full 7.46, deposit 9.98, sale 10.11, collected 10.66, pack upgrade by 19.20. At 30.92 the red barn, dormers and mill rotor separate the buildings clearly. Mixed cargo remains difficult to count.
+- Worker hired by 43.06, first worker pick 43.71. Frame 814 at 48.84 shows distinct red and straw hats moving through the same rows. Tractor bought by 69.36, driving 72.83. At 74.20 both driver and wheat are visible. The static Tractor label remains over the empty parking spot.
+- Mill input 76.27, first flour 81.49. The tractor stays in view beside the mill, with a change in blade orientation and wheat dropping from ten to eight. Wallet $3 and one flour persisted. Desktop capture median 17.21 ms, p95 20.85 ms, 4,620 samples.
+
+Retain. The route still waits at the till for upgrades, and unlocks automation much earlier than proposed. Test with first-time players before changing prices. No physical-device credit.
+
+### Separate gesture checks 3508877
+
+At 1340×620 and 1136×640, emulated touch moved the farmer about one world unit. The fixed-stick menu and management panel fit in both captures. Both logs reported GESTURES_AND_PROTECTION true and PREFERENCES_RESTORED after restart. The JSON parse error accompanies the intentionally invalid slot test. These desktop checks do not verify physical cutouts or tactile response.
