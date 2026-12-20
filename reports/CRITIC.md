@@ -60,7 +60,7 @@ Keep this improvement. Prioritize a visible approach to the counter and a distin
 
 17 + 14 + 12 + 12 + 11 + 8 + 0 + 4. Fresh script-generated keyboard movement and mouse clicks on live purchase and Ride buttons. Wall seconds from launch, using first-process events only. The restart monitor also emits events for pre-existing inventory.
 
-- Corn 1.64, full 7.46, deposit 9.98, sale 10.11, collected 10.66, pack upgrade by 19.20. At 30.92 the red barn, dormers and mill rotor separate the buildings clearly. Mixed cargo remains difficult to count.
+- Corn 1.64, full 7.46, deposit 9.98, sale 10.11, collected 10.66, pack upgrade by 19.20. At 30.92 the red barn, flower boxes and mill rotor separate the buildings clearly. Mixed cargo remains difficult to count.
 - Worker hired by 43.06, first worker pick 43.71. Frame 814 at 48.84 shows distinct red and straw hats moving through the same rows. Tractor bought by 69.36, driving 72.83. At 74.20 both driver and wheat are visible. The static Tractor label remains over the empty parking spot.
 - Mill input 76.27, first flour 81.49. The tractor stays in view beside the mill, with a change in blade orientation and wheat dropping from ten to eight. Wallet $3 and one flour persisted. Desktop capture median 17.21 ms, p95 20.85 ms, 4,620 samples.
 
