@@ -85,6 +85,8 @@ func sign_at(text:String,pos:Vector3):
  label.position=pos
 var troupe=preload("res://scripts/performers.gd").new()
 var orchard=preload("res://scripts/orchard.gd").new()
+var rig=preload("res://scripts/vehicle.gd").new()
+var rotor:Node3D
 func _ready():
  asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
  Engine.max_fps=60
@@ -144,6 +146,7 @@ func _ready():
  box(mill_root,Vector3(0,1,0),Vector3(2.5,2,2),Color("e3d5b7"))
  box(mill_root,Vector3(0,2.1,0),Vector3(2.9,0.25,2.4),Color("627e93"))
  replace_with_asset("feed_mill",mill_root,1.4)
+ rotor=mill_root.find_child("rotor",true,false)
  sign_at("Mill",mill_root.position+Vector3(0,4.8,0))
  tractor=Node3D.new()
  add_child(tractor)
@@ -153,6 +156,7 @@ func _ready():
  for x in [-0.9,0.9]:
   for z in [-0.7,0.7]: sphere(tractor,Vector3(x,0.5,z),0.5,Color("344046"))
  replace_with_asset("basic_tractor",tractor,1.3)
+ rig.setup(self)
  for x in [8,10]:
   for z in [-1,1]:
    box(self,Vector3(x,.04,z),Vector3(.54,.08,.16),Color("fff1b5"))
@@ -306,6 +310,8 @@ func _process(delta):
   if i<2:
    var goal=STALL+Vector3(.72-i*1.12,0,1.95)
    customers[i].position=customers[i].position.move_toward(goal,dt*3)
+ rig.tick(self,dt)
+ if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion: rotor.rotate_z(dt*1.35)
  orchard.tick(self,delta)
  troupe.tick(self,dt)
  controls.tick(self,delta)

@@ -5,6 +5,35 @@ var start=Time.get_ticks_msec()
 var frames=0
 var last=0
 var keys={}
+var samples=[]
+var last_frame=0
+var timestamps=[]
+var events={}
+func checkpoint(tag):
+ if not events.has(tag):
+  events[tag]=true
+  print("event ",tag," wall ",(Time.get_ticks_msec()-start)*.001," game ",farm.elapsed)
+func click_button(title):
+ for button in farm.controls.find_children("*","Button",true,false):
+  if button.is_visible_in_tree() and button.text.begins_with(title):
+   for down in [true,false]:
+    var click=InputEventMouseButton.new()
+    click.position=button.get_global_rect().get_center()
+    click.button_index=MOUSE_BUTTON_LEFT
+    click.pressed=down
+    root.push_input(click,true)
+    await process_frame
+   await create_timer(.25).timeout
+   return
+ push_error("Missing action "+title)
+ quit(4)
+func metrics():
+ if samples.is_empty(): return
+ var f=FileAccess.open(out+"/timestamps.txt",FileAccess.WRITE)
+ for t in timestamps: f.store_line(str(t))
+ f.close()
+ samples.sort()
+ print("render samples ",samples.size()," median ms ",samples[samples.size()/2]," p95 ms ",samples[int(samples.size()*.95)])
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgeRoute-") or out.is_empty():
   quit(2)
@@ -15,9 +44,23 @@ func mark(tag):
  print(tag," ",(Time.get_ticks_msec()-start)*.001," ",farm.elapsed," ",farm.player.position," ",farm.sim.bag," $",farm.sim.money," cash ",farm.sim.cash," fps ",Engine.get_frames_per_second()," draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," mem ",OS.get_static_memory_usage())
  root.get_texture().get_image().save_png(out+"/"+tag+".png")
 func record():
- if Time.get_ticks_msec()-last>=83:
+ var now=Time.get_ticks_usec()
+ if last_frame and farm.elapsed>1: samples.append((now-last_frame)*.001)
+ last_frame=now
+ var sim=farm.sim
+ if sim.bag.corn: checkpoint("corn")
+ if sim.total(sim.bag)==sim.capacity: checkpoint("full")
+ if sim.total(sim.market): checkpoint("deposit")
+ if sim.cash+sim.earned: checkpoint("sale")
+ if sim.earned: checkpoint("collected")
+ if sim.total(sim.worker_bag): checkpoint("worker_pick")
+ if farm.driving: checkpoint("driving")
+ if sim.mill.wheat: checkpoint("milling")
+ if sim.bag.flour: checkpoint("flour")
+ if Time.get_ticks_msec()-last>=50:
   last=Time.get_ticks_msec()
   root.get_texture().get_image().save_jpg(out+"/%05d.jpg"%frames,.88)
+  timestamps.append(last)
   frames+=1
  if Time.get_ticks_msec()-start>135000: quit(3)
 func steer(v):
@@ -48,6 +91,9 @@ func play():
  mark("start")
  if OS.get_environment("RESTORE")=="yes":
   mark("restored")
+  if OS.get_environment("SHORT")!="yes" and (not farm.sim.worker or not farm.sim.tractor or not farm.sim.bag.flour):
+   quit(6)
+   return
   quit()
   return
  await go(-6,1)
@@ -76,11 +122,12 @@ func play():
   while farm.sim.money<target and farm.sim.total(farm.sim.market)>0: await process_frame
   await create_timer(.35).timeout
   if farm.sim.money>=target:
-   farm.purchase(kind)
+   await click_button("Farm")
+   await click_button({"capacity":"Pack","worker":"Hire","tractor":"Tractor"}[kind])
    mark(kind)
   if farm.sim.tractor: break
  await go(9,0)
- farm.toggle_vehicle()
+ await click_button("Ride")
  await go(4,-4)
  mark("ride")
  await go(1,-3)
@@ -90,4 +137,6 @@ func play():
  print("driving ",farm.driving," mill ",farm.sim.mill," worker ",farm.sim.worker_bag)
  mark("production")
  farm.save_game()
- quit()
+ metrics()
+ if not farm.driving or not farm.sim.worker or not farm.sim.bag.flour: quit(5)
+ else: quit()
