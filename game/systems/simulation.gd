@@ -1,5 +1,7 @@
 extends RefCounted
 # Sole authority for quantities. All mutations use checked methods.
+const MAX_CAPACITY=100000
+const PRICES={"capacity":25,"worker":45,"tractor":90,"region":120}
 var money:int = 0
 var cash:int = 0
 var capacity:int = 12
@@ -26,6 +28,7 @@ func total(inv:Dictionary)->int:
  for v in inv.values(): n+=int(v)
  return n
 func transfer(src:Dictionary,dst:Dictionary,key:String,n:int,limit:int)->bool:
+ if is_same(src,dst) or not dst.has(key): return false
  if n<=0 or int(src.get(key,0))<n or total(dst)+n>limit: return false
  src[key]=int(src.get(key,0))-n
  dst[key]=int(dst.get(key,0))+n
@@ -36,12 +39,13 @@ func transfer_up_to(src:Dictionary,dst:Dictionary,key:String,limit:int)->int:
 func harvest(index:int,inv:Dictionary,limit:int)->bool:
  if index<0 or index>=crops.size(): return false
  var c:Dictionary=crops[index]
- if c.growth<1 or total(inv)>=limit: return false
+ if not inv.has(c.type) or c.growth<1 or total(inv)>=limit: return false
  inv[c.type]=int(inv.get(c.type,0))+1
  c.growth=0.0
  return true
 func buy(kind:String)->bool:
- var cost:int={"capacity":25,"worker":45,"tractor":90,"region":120}.get(kind,999999)
+ if not PRICES.has(kind) or (kind=="capacity" and capacity+8>MAX_CAPACITY): return false
+ var cost:int=PRICES[kind]
  if money<cost or (kind=="worker" and worker) or (kind=="tractor" and tractor) or (kind=="region" and unlocked): return false
  money-=cost
  match kind:
@@ -96,10 +100,13 @@ func snapshot()->Dictionary:
 func valid_count(value)->bool:
  return (value is int or value is float) and is_finite(float(value)) and float(value)==floor(float(value)) and value>=0 and value<=1000000000000
 func restore(s:Dictionary)->bool:
- if s.get("version",0)!=1: return false
+ if not valid_count(s.get("version")) or s.version!=1: return false
+ if s.has("saved_at"):
+  var stamp=s.saved_at
+  if not (stamp is int or stamp is float) or not is_finite(float(stamp)) or stamp<0: return false
  for key in ["money","cash","capacity","region","earned"]:
   if not s.has(key) or not valid_count(s[key]): return false
- if s.capacity<1 or s.capacity>100000 or s.region>1: return false
+ if s.capacity<1 or s.capacity>MAX_CAPACITY or s.region>1: return false
  for key in ["worker","tractor","unlocked"]:
   if not s.get(key) is bool: return false
  for key in ["sale_clock","mill_clock"]:
@@ -111,13 +118,15 @@ func restore(s:Dictionary)->bool:
   for resource in expected:
    if not s[key].has(resource) or not valid_count(s[key][resource]): return false
  if total(s.bag)>s.capacity or total(s.market)>100 or total(s.worker_bag)>6 or total(s.mill)>40: return false
+ if s.mill.flour>20 or (s.region==1 and not s.unlocked): return false
  if not s.get("crops") is Array or s.crops.size()!=crops.size(): return false
  for i in range(crops.size()):
   var c=s.crops[i]
-  if not c is Dictionary or c.get("type","")!=crops[i].type: return false
+  if not c is Dictionary or not c.get("type") is String or c.type!=crops[i].type: return false
   for axis in ["x","z"]:
-   if c.get(axis)!=crops[i][axis]: return false
+   if not (c.get(axis) is int or c.get(axis) is float) or c[axis]!=crops[i][axis]: return false
   if not (c.get("growth") is float or c.get("growth") is int) or not is_finite(float(c.growth)) or c.growth<0 or c.growth>1: return false
  for key in ["money","cash","capacity","bag","market","worker_bag","mill","worker","tractor","region","unlocked","crops","sale_clock","mill_clock","earned"]:
-  set(key,s[key])
+  var value=s[key]
+  set(key,value.duplicate(true) if value is Dictionary or value is Array else value)
  return true
