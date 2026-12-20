@@ -287,6 +287,7 @@ func station_view()->Array:
   var view=zone.duplicate()
   view["visible"]=not ((zone.id=="worker" and sim.worker) or (zone.id=="tractor" and sim.tractor))
   view["progress"]=0.0
+  view["latched"]=station_id==zone.id and station_latched
   view["state"]="ready"
   var detail:String=""
   match zone.id:
