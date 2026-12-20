@@ -45,3 +45,9 @@ Both follow-ups are short routes through collection and restart. Unretested late
 12 + 11 + 9 + 10 + 9 + 7 + 0 + 3. Frames 12, 25–27 and 31 show arm and tool rotation, turning and loaded backpack under a strongly readable hat. At cash0 the eyes, overalls and boots are distinct. Customers still share hairstyles, and at market0 much of the farmer disappears behind the roof. Settings remain readable. First sale by 12.51 s, $6 restored, previous exit warnings absent in this run. Keep, prioritize market visibility and distinguishing crops.
 
 Both are short routes. No audio, tactile response, physical safe-area fit or settings persistence inferred from these frames.
+
+## Cider ab8d6bb — 67/100
+
+15 + 12 + 9 + 11 + 10 + 7 + 0 + 3. Frames 12, 31 and 91 make the differences from Cast clear. Leafy orange corn and tall gold wheat are easy to distinguish, the striped awning now matches the objective, and the smile reads on the return. Load0 shows the full pack and regrowth. Market0 shows corn on the counter and coins at the till, but the awning still hides most of the farmer. A buyer disappears into the tree. The mill and barn look unfinished beside the stall. Tiny world labels and the repeating round soil mounds remain distracting.
+
+Keep this improvement. Prioritize a visible approach to the counter and a distinct mill silhouette. Settings still fit. First sale by 10.14 s, $6 restored. Market sample dropped from 491 to 345 draw calls. This was a short route, with no phone performance credit or new late-game verification.
