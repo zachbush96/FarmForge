@@ -136,7 +136,7 @@ func setup(farm,sun,env):
    grove(j*3,side*rng.randf_range(15,18),rng.randf_range(2.7,4.8))
    oval(Vector3(j*4,0,side*24),Vector3(8,rng.randf_range(1,5),7),"76a455")
    oval(Vector3(side*23,0,j*4),Vector3(7,rng.randf_range(1,5),7),"76a455")
- for p in [Vector2(-11,-7),Vector2(-11,2),Vector2(11,-4),Vector2(3,-10),Vector2(-10,10)]:
+ for p in [Vector2(-11,-7),Vector2(-11,2),Vector2(11,-4),Vector2(3,-10),Vector2(-12.7,10)]:
   grove(p.x,p.y,3.4)
   blossoms(p.x+.9,p.y+.66)
  for p in [Vector2(-8.6,4.5),Vector2(-5,9.5),Vector2(3,7.7),Vector2(1.8,4),Vector2(-7.7,-3),Vector2(5.8,-2),Vector2(7,8),Vector2(-1,-6.7),Vector2(-3,10.9)]:

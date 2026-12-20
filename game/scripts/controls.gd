@@ -302,8 +302,10 @@ func tick(f,delta):
   last_notice=f.notice
   if delta>0 or last_notice.begins_with("Away"): remaining=2.2
  remaining-=delta
- if remaining>0: objective.text=last_notice
+ if f.protected_slot: objective.text="Unreadable save • switch slots"
+ elif remaining>0: objective.text=last_notice
  elif n>=sim.capacity: objective.text="Pack full  •  Deliver to market"
+ elif sim.mill.wheat>=2 and f.player.position.distance_to(f.MILL)<2.5: objective.text="Milling  •  %d wheat left"%sim.mill.wheat
  elif sim.cash>0: objective.text="Collect $%d beside the market"%sim.cash
  elif sim.bag.wheat>=2: objective.text="Take wheat to the mill"
  elif n: objective.text="Deliver to the striped stall"
