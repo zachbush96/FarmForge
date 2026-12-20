@@ -53,3 +53,6 @@ Status terms are explicit: **local/unverified** means no published claim; **vali
 ## Claim record
 
 FF-008 was claimed before edits by Mac on main for TASK_BOARD.md, AGENTS.md and root ASSET_CONTRACT.md only. Published branch was checked once and still matched the integrated base SHA. Claim closed with this documentation revision; Windows art/source and QA worktree remained untouched. This historical restriction is superseded by the owner transfer above.
+
+## FF-019 integration follow-up
+C takes game/scripts/vehicle.gd only on hill/feel after FF-014. Lead retains farm.gd and coordinates vehicle call sites. Test seated position, direction and animation through keyboard route. A retains FF-012 for architecture follow-up. Lead reviews deck visibility and save refusal before main promotion.
