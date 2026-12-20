@@ -10,6 +10,7 @@ var market:Dictionary = {"corn":0,"wheat":0,"flour":0}
 var worker_bag:Dictionary = {"corn":0,"wheat":0,"flour":0}
 var mill:Dictionary = {"wheat":0,"flour":0}
 var worker:bool = false
+var worker_job:String = "market"
 var tractor:bool = false
 var region:int = 0
 var unlocked:bool = false
@@ -36,6 +37,17 @@ func transfer(src:Dictionary,dst:Dictionary,key:String,n:int,limit:int)->bool:
 func transfer_up_to(src:Dictionary,dst:Dictionary,key:String,limit:int)->int:
  var n:int=mini(int(src.get(key,0)),maxi(0,limit-total(dst)))
  return n if transfer(src,dst,key,n,limit) else 0
+# Return units moved in both directions, for transaction feedback.
+func worker_transfer(station:String)->int:
+ if not worker: return 0
+ var moved:int=0
+ if station=="mill":
+  moved=transfer_up_to(worker_bag,mill,"wheat",40)
+  moved+=transfer_up_to(mill,worker_bag,"flour",6)
+ elif station=="market":
+  for key in ["corn","wheat","flour"]:
+   moved+=transfer_up_to(worker_bag,market,key,100)
+ return moved
 func harvest(index:int,inv:Dictionary,limit:int)->bool:
  if index<0 or index>=crops.size(): return false
  var c:Dictionary=crops[index]
@@ -96,7 +108,7 @@ func offline(elapsed_seconds:float)->Dictionary:
  tick(maxf(0,elapsed_seconds))
  return {"elapsed":maxf(0,elapsed_seconds),"revenue":cash-before_cash,"sold":before_stock-total(market),"wheat_consumed":before_wheat-int(mill.wheat),"flour_produced":int(mill.flour)-before_flour,"limitation":"Workers pause offline; stored stock, crop growth and mill inputs are simulated."}
 func snapshot()->Dictionary:
- return {"version":1,"money":money,"cash":cash,"capacity":capacity,"bag":bag.duplicate(),"market":market.duplicate(),"worker_bag":worker_bag.duplicate(),"mill":mill.duplicate(),"worker":worker,"tractor":tractor,"region":region,"unlocked":unlocked,"crops":crops.duplicate(true),"sale_clock":sale_clock,"mill_clock":mill_clock,"earned":earned,"saved_at":Time.get_unix_time_from_system()}
+ return {"version":1,"money":money,"cash":cash,"capacity":capacity,"bag":bag.duplicate(),"market":market.duplicate(),"worker_bag":worker_bag.duplicate(),"mill":mill.duplicate(),"worker":worker,"worker_job":worker_job,"tractor":tractor,"region":region,"unlocked":unlocked,"crops":crops.duplicate(true),"sale_clock":sale_clock,"mill_clock":mill_clock,"earned":earned,"saved_at":Time.get_unix_time_from_system()}
 func valid_count(value)->bool:
  return (value is int or value is float) and is_finite(float(value)) and float(value)==floor(float(value)) and value>=0 and value<=1000000000000
 func restore(s:Dictionary)->bool:
@@ -107,6 +119,8 @@ func restore(s:Dictionary)->bool:
  for key in ["money","cash","capacity","region","earned"]:
   if not s.has(key) or not valid_count(s[key]): return false
  if s.capacity<1 or s.capacity>MAX_CAPACITY or s.region>1: return false
+ var job=s.get("worker_job","market")
+ if not job is String or job not in ["market","corn","mill"]: return false
  for key in ["worker","tractor","unlocked"]:
   if not s.get(key) is bool: return false
  for key in ["sale_clock","mill_clock"]:
@@ -126,6 +140,7 @@ func restore(s:Dictionary)->bool:
   for axis in ["x","z"]:
    if not (c.get(axis) is int or c.get(axis) is float) or c[axis]!=crops[i][axis]: return false
   if not (c.get("growth") is float or c.get("growth") is int) or not is_finite(float(c.growth)) or c.growth<0 or c.growth>1: return false
+ worker_job=job
  for key in ["money","cash","capacity","bag","market","worker_bag","mill","worker","tractor","region","unlocked","crops","sale_clock","mill_clock","earned"]:
   var value=s[key]
   set(key,value.duplicate(true) if value is Dictionary or value is Array else value)

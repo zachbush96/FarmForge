@@ -50,5 +50,35 @@ func _init():
   check(farm.transfer_up_to(first,farm.market,"corn",100)==1,"Delivery recovery")
   farm.offline(31536000)
   check(farm.collect()==303 and farm.collect()==0 and first.corn+second.corn+farm.market.corn==0,"101 units sold exactly once")
+ var route=Sim.new()
+ route.worker=true
+ var legacy=route.snapshot()
+ legacy.erase("worker_job")
+ for job in ["market","corn","mill"]:
+  route.worker_job=job
+  check(copy.restore(JSON.parse_string(JSON.stringify(route.snapshot()))) and copy.worker_job==job,"Restore job "+job)
+ for bad_job in ["invalid",42,null]:
+  var invalid=route.snapshot()
+  invalid.worker_job=bad_job
+  invalid.money=50
+  check(not copy.restore(invalid) and copy.worker_job=="mill" and copy.money==0,"Reject malformed job atomically")
+ check(copy.restore(legacy) and copy.worker_job=="market","Legacy job default")
+ check(route.harvest(3,route.worker_bag,6) and route.harvest(4,route.worker_bag,6),"Worker harvests two wheat")
+ check(route.worker_transfer("mill")==2 and route.mill.wheat==2 and route.total(route.worker_bag)==0,"Deposit worker wheat")
+ route.tick(5)
+ check(route.worker_transfer("mill")==1 and route.worker_bag.flour==1 and route.total(route.mill)==0,"Worker collects flour")
+ check(route.worker_transfer("market")==1 and route.worker_transfer("market")==0,"Deliver flour once")
+ route.tick(1)
+ check(route.collect()==12 and route.collect()==0 and route.total(route.market)==0,"Worker flour sale")
+ route.worker_bag.wheat=6
+ route.mill.wheat=40
+ check(route.worker_transfer("mill")==0 and route.worker_bag.wheat==6,"Full grain storage")
+ route.tick(10)
+ check(route.worker_transfer("mill")==4 and route.worker_bag.wheat==4 and route.worker_bag.flour==2 and route.mill.wheat==38,"Partial deposit and output pickup")
+ route.market.corn=100
+ check(route.worker_transfer("market")==0 and route.total(route.worker_bag)==6,"Full market retains worker goods")
+ route.tick(1)
+ check(route.worker_transfer("market")==1 and route.total(route.worker_bag)==5 and route.total(route.market)==100,"Sell into one open space")
+ check(route.worker_transfer("unknown")==0,"Unknown destination")
  print("ECONOMY_RESULT passed=",passed," failed=",failed)
  quit(1 if failed else 0)
