@@ -5,6 +5,7 @@ var start=Time.get_ticks_msec()
 var frames=0
 var last=0
 var keys={}
+var soundtrack:AudioEffectRecord
 var samples=[]
 var last_frame=0
 var timestamps=[]
@@ -28,6 +29,9 @@ func click_button(title):
  push_error("Missing action "+title)
  quit(4)
 func metrics():
+ if soundtrack:
+  soundtrack.set_recording_active(false)
+  soundtrack.get_recording().save_to_wav(out+"/game.wav")
  if samples.is_empty(): return
  var f=FileAccess.open(out+"/timestamps.txt",FileAccess.WRITE)
  for t in timestamps: f.store_line(str(t))
@@ -57,7 +61,7 @@ func record():
  if farm.driving: checkpoint("driving")
  if sim.mill.wheat: checkpoint("milling")
  if sim.bag.flour: checkpoint("flour")
- if Time.get_ticks_msec()-last>=50:
+ if Time.get_ticks_msec()-last>=50 and OS.get_environment("BENCH")!="yes":
   last=Time.get_ticks_msec()
   root.get_texture().get_image().save_jpg(out+"/%05d.jpg"%frames,.88)
   timestamps.append(last)
@@ -86,9 +90,16 @@ func go(x,z):
 func play():
  farm=load("res://scenes/farm.tscn").instantiate()
  root.add_child(farm)
+ if OS.get_environment("SOUNDTRACK")=="yes":
+  soundtrack=AudioEffectRecord.new()
+  AudioServer.add_bus_effect(0,soundtrack)
+  soundtrack.set_recording_active(true)
  RenderingServer.frame_post_draw.connect(record)
  await create_timer(.45).timeout
  mark("start")
+ if OS.get_environment("GESTURES")=="yes":
+  await gestures()
+  return
  if OS.get_environment("RESTORE")=="yes":
   mark("restored")
   if OS.get_environment("SHORT")!="yes" and (not farm.sim.worker or not farm.sim.tractor or not farm.sim.bag.flour):
@@ -140,3 +151,63 @@ func play():
  metrics()
  if not farm.driving or not farm.sim.worker or not farm.sim.bag.flour: quit(5)
  else: quit()
+func touch(index,point,down):
+ var e=InputEventScreenTouch.new()
+ e.index=index
+ e.position=point
+ e.pressed=down
+ root.push_input(e,true)
+func gestures():
+ var c=farm.controls
+ if OS.get_environment("RESTORE")=="yes":
+  if not c.pref("fixed",false) or farm.sim.money!=0: quit(7)
+  else:
+   print("PREFERENCES_RESTORED")
+   quit()
+  return
+ var default_size=farm.camera.size
+ var initial=farm.camera.rotation
+ for pitch in [32,51]:
+  farm.camera.size=10.5 if pitch==32 else 19
+  farm.camera.rotation.x=deg_to_rad(-pitch)
+  farm.camera.h_offset=0
+  farm.camera.v_offset=(farm.camera.to_local(farm.player.position)).y
+  await create_timer(.25).timeout
+  mark("angle%d"%pitch)
+ farm.camera.rotation=initial
+ farm.camera.v_offset=0
+ farm.camera.size=default_size
+ var origin=c.safe.position+c.origin
+ var point=origin+Vector2.RIGHT*72
+ touch(1,origin,true)
+ var drag=InputEventScreenDrag.new()
+ drag.index=1
+ drag.position=point
+ root.push_input(drag,true)
+ touch(2,origin,true)
+ touch(2,origin,false)
+ await create_timer(.32).timeout
+ mark("touch")
+ var ok=c.finger==1 and farm.joystick.x>.5 and farm.player.position.x>-4.5
+ touch(1,point,false)
+ ok=ok and farm.joystick.is_zero_approx()
+ touch(3,origin,true)
+ c.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+ ok=ok and c.finger==-1 and farm.joystick.is_zero_approx()
+ await click_button("Settings")
+ await click_button("Stick")
+ ok=ok and c.pref("fixed",false)
+ mark("fixed")
+ await click_button("Done")
+ await click_button("Farm")
+ mark("farm")
+ await click_button("Done")
+ var invalid="user://farm_slot_2.json"
+ var file=FileAccess.open(invalid,FileAccess.WRITE)
+ file.store_string("invalid")
+ file.close()
+ farm.switch_slot()
+ farm.save_game()
+ ok=ok and farm.protected_slot and FileAccess.get_file_as_string(invalid)=="invalid"
+ print("GESTURES_AND_PROTECTION ",ok)
+ quit(0 if ok else 8)
