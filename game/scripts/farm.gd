@@ -141,10 +141,6 @@ func _ready():
  player.position=Vector3(-5,0,2.5)
  worker=actor(Color("c85c43"))
  worker.position=Vector3(-9,0,1)
- for i in range(12):
-  stack.append(box(player,Vector3(0,0.65+i*0.16,0.48),Vector3(0.5,0.14,0.4),Color("efd15b")))
- for i in range(6):
-  worker_stack.append(box(worker,Vector3(0,0.7+i*0.18,0.5),Vector3(0.5,0.16,0.4),Color("efd15b")))
  var market_root=Node3D.new()
  add_child(market_root)
  market_root.position=MARKET
@@ -152,9 +148,13 @@ func _ready():
  box(market_root,Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
  replace_with_asset("market_stall",market_root,1.7)
  sign_at("MARKET • auto deposit",MARKET+Vector3(0,2.8,0))
- cash_mesh=box(self,CASH+Vector3(0,0.25,0),Vector3(0.8,0.5,0.8),Color("f2cd52"))
- sign_at("COLLECT $",CASH+Vector3(0,1.7,0))
- for i in range(12): goods.append(box(self,MARKET+Vector3(-1+i%4*0.65,1.3+i/4*0.18,0),Vector3(0.5,0.15,0.4),Color("efce62")))
+ cash_mesh=Node3D.new()
+ add_child(cash_mesh)
+ cash_mesh.position=CASH
+ for i in range(5):
+  var coin=asset_model("resource_coin",cash_mesh,3.6)
+  coin.position=Vector3(.07*sin(i),i*.125,0)
+ sign_at("Till",CASH+Vector3(0,1.35,0))
  var mill_root=Node3D.new()
  add_child(mill_root)
  mill_root.position=MILL
@@ -173,7 +173,8 @@ func _ready():
  decorate()
  sign_at("TRACTOR • buy then Ride",Vector3(9,3,0))
  for i in range(3):
-  var customer=actor(Color("9b72ad"))
+  var customer=actor([Color("935192"),Color("297065"),Color("bc5832")][i])
+  customer.position=MARKET+Vector3(-i*1.25,0,1.95)
   customers.append(customer)
  camera=Camera3D.new()
  add_child(camera)
@@ -323,7 +324,21 @@ func _process(delta):
  elapsed+=dt
  autosave+=dt
  harvest_clock+=dt
+ var cash_before=sim.cash
  sim.tick(dt)
+ if sim.cash>cash_before:
+  var buyer=customers.pop_front()
+  customers.push_back(buyer)
+  var sale=create_tween()
+  sale.tween_property(buyer,"position",MARKET+Vector3(.8,0,3.3),.36)
+  sale.tween_property(buyer,"position",MARKET+Vector3(-2.5,0,3.3),.47)
+  sale.tween_property(buyer,"position",MARKET+Vector3(-2.5,0,1.95),.16)
+  var tip=asset_model("resource_coin",self,3)
+  tip.position=MARKET+Vector3(1,1.6,1)
+  var fly=create_tween()
+  fly.tween_property(tip,"position",tip.position+Vector3.UP*1.5,.22)
+  fly.tween_property(tip,"position",CASH+Vector3.UP*.6,.36)
+  fly.tween_callback(tip.queue_free)
  var move=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
  if joystick.length()>0.1: move=joystick
  if Input.get_connected_joypads().size()>0:
@@ -345,18 +360,19 @@ func _process(delta):
   for i in range(crops.size()):
    if player.position.distance_to(crops[i].position)<(2.5 if driving else 1.35):
     if sim.harvest(i,sim.bag,sim.capacity):
-     bounce(crops[i].global_position+Vector3.UP,player)
+     bounce(crops[i].global_position+Vector3.UP,player,sim.crops[i].type)
   interact(player.position,sim.bag,sim.capacity)
  worker_tick(dt)
  for i in range(crops.size()): crops[i].scale=Vector3.ONE*maxf(0.12,float(sim.crops[i].growth))
- for i in range(stack.size()):
-  stack[i].visible=i<mini(sim.total(sim.bag),12)
-  stack[i].scale.y=1.0+maxf(0,sim.total(sim.bag)-12)/12.0
- for i in range(worker_stack.size()): worker_stack[i].visible=i<sim.total(sim.worker_bag)
- for i in range(goods.size()): goods[i].visible=i<sim.total(sim.market)
- cash_mesh.scale=Vector3.ONE*(0.5+minf(sim.cash/30.0,1.5))
+ display_stock(stack,tractor if driving else player,sim.bag,6)
+ display_stock(worker_stack,worker,sim.worker_bag,4)
+ display_stock(goods,self,sim.market,8)
+ cash_mesh.visible=sim.cash>0
+ cash_mesh.scale.y=.6+minf(sim.cash/30.0,1.2)
  for i in range(customers.size()):
-  customers[i].position=MARKET+Vector3(3+i*1.1,0,1.5+sin(elapsed*0.8+i)*0.7)
+  if i<2:
+   var goal=MARKET+Vector3(-i*1.25,0,1.95)
+   customers[i].position=customers[i].position.move_toward(goal,dt*3)
  var target=player.position*0.18+Vector3(15,24,24)
  camera.position=camera.position.lerp(target,delta*3)
  camera.look_at(player.position*0.18)
@@ -365,10 +381,38 @@ func _process(delta):
  hud.text="$%d  |  Backpack %d/%d  |  Market %d  |  Cash $%d  |  Mill: %d wheat / %d flour"%[sim.money,sim.total(sim.bag),sim.capacity,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour]
  message.text=notice+"\n"+("Worker: "+worker_reason if sim.worker else "Goal: harvest → market → collect cash → hire worker ($45)")
  if autosave>=10: autosave=0; save_game()
-func bounce(pos:Vector3,destination:Node3D):
- var item=box(self,pos,Vector3(0.3,0.3,0.3),Color("ffe289"))
+const STOCK={"corn":"resource_corn","wheat":"resource_wheat_bundle","flour":"resource_flour_bag"}
+func display_stock(group:Array[Node3D],parent:Node3D,inv:Dictionary,limit:int):
+ var types=[]
+ for k in STOCK:
+  if inv[k]>0: types.append(k)
+ var count=mini(limit,sim.total(inv))
+ for i in range(limit):
+  if i>=count:
+   if i<group.size(): group[i].hide()
+   continue
+  var kind=types[i%types.size()]
+  if i==group.size(): group.append(null)
+  if not group[i] or group[i].get_meta("kind")!=kind or group[i].get_parent()!=parent:
+   if group[i]: group[i].queue_free()
+   group[i]=asset_model(STOCK[kind],parent,1.45 if parent==self else 1.12)
+   group[i].set_meta("kind",kind)
+  var item=group[i]
+  item.show()
+  if parent==self:
+   item.position=MARKET+Vector3((i%4-1.5)*.52,1.55,.87-(i/4)*.32)
+  else:
+   item.position=Vector3((i%3-1)*.21,.67+(i/3)*.33,.41+(i/3)*.14)
+   if parent==tractor: item.position+=Vector3(0,.15,.54)
+   item.rotation.z=(1-i%3)*.24
+func bounce(pos:Vector3,destination:Node3D,kind:String):
+ var item=asset_model(STOCK[kind],self,1.65)
+ item.position=pos
  var tween=create_tween()
- tween.tween_property(item,"position",destination.position+Vector3(0,1.5,0),0.3)
+ tween.tween_method(func(t):
+  var end=destination.global_position+Vector3(0,1.35,0)
+  item.position=pos.lerp(end,t)+Vector3.UP*sin(t*PI)*.85
+ ,0.0,1.0,.32)
  tween.tween_callback(item.queue_free)
 func interact(pos:Vector3,inv:Dictionary,limit:int):
  if pos.distance_to(MILL)<2.5:
@@ -376,7 +420,7 @@ func interact(pos:Vector3,inv:Dictionary,limit:int):
   sim.transfer_up_to(sim.mill,inv,"flour",limit)
  if pos.distance_to(MARKET)<2.6:
   for key in ["corn","wheat","flour"]:
-   if sim.transfer_up_to(inv,sim.market,key,100)>0: bounce(pos+Vector3.UP,self_marker(MARKET))
+   if sim.transfer_up_to(inv,sim.market,key,100)>0: bounce(pos+Vector3.UP,self_marker(MARKET),key)
  if pos.distance_to(CASH)<1.8 and inv==sim.bag:
   var n:int=sim.collect()
   if n>0: notice="Collected $%d! Try an upgrade or hire a worker."%n
@@ -408,10 +452,12 @@ func worker_tick(dt:float):
   worker.position+=dir.normalized()*minf(dt*3,dir.length())
   worker.rotation.y=atan2(-dir.x,-dir.z)
  elif destination==MARKET:
-  for key in ["corn","wheat","flour"]: sim.transfer_up_to(sim.worker_bag,sim.market,key,100)
+  for key in ["corn","wheat","flour"]:
+   if sim.transfer_up_to(sim.worker_bag,sim.market,key,100)>0:
+    bounce(worker.position+Vector3.UP,self_marker(MARKET),key)
   worker_target=-1
  elif worker_target>=0:
-  if sim.harvest(worker_target,sim.worker_bag,6): bounce(crops[worker_target].position+Vector3.UP,worker)
+  if sim.harvest(worker_target,sim.worker_bag,6): bounce(crops[worker_target].position+Vector3.UP,worker,sim.crops[worker_target].type)
   worker_target=-1
 func run_playtest():
  # Routes through actual runtime interactions; intentionally isolated from normal save slots.
