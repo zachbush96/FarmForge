@@ -1,0 +1,20 @@
+{
+  "id": "crop_wheat_seedling",
+  "category": "crops",
+  "path": "game/assets/crops/crop_wheat_seedling.glb",
+  "version": 1,
+  "sha256": "81e1d7b2df378b782cc364d8da022cabc98b1cca99cda6ea813e1e204bc975c3",
+  "dimensions_m": [
+    0.6098,
+    0.16,
+    0.07
+  ],
+  "triangle_count": 264,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_wheat_seedling.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

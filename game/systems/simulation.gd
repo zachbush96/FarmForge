@@ -30,6 +30,9 @@ func transfer(src:Dictionary,dst:Dictionary,key:String,n:int,limit:int)->bool:
  src[key]=int(src.get(key,0))-n
  dst[key]=int(dst.get(key,0))+n
  return true
+func transfer_up_to(src:Dictionary,dst:Dictionary,key:String,limit:int)->int:
+ var n:int=mini(int(src.get(key,0)),maxi(0,limit-total(dst)))
+ return n if transfer(src,dst,key,n,limit) else 0
 func harvest(index:int,inv:Dictionary,limit:int)->bool:
  if index<0 or index>=crops.size(): return false
  var c:Dictionary=crops[index]
@@ -54,26 +57,67 @@ func collect()->int:
  cash=0
  return n
 func tick(dt:float):
+ if not is_finite(dt) or dt<=0: return
  for c in crops: c.growth=minf(1.0,c.growth+dt/float(content.crops[c.type].regrow))
- sale_clock+=dt
- while sale_clock>=1:
-  sale_clock-=1
-  for key in ["flour","wheat","corn"]:
-   if market[key]>0:
-    market[key]-=1
-    cash+=12 if key=="flour" else int(content.crops[key].price)
-    break
- if mill.wheat>=2 and mill.flour<20:
-  mill_clock+=dt
-  if mill_clock>=5:
-   mill.wheat-=2
-   mill.flour+=1
-   mill_clock-=5
- else: mill_clock=0
+ # Demand is one unit per second, bounded by actual stock. Work is O(resources).
+ var demand:float=floor(sale_clock+dt)
+ sale_clock=fmod(sale_clock+dt,1.0)
+ for key in ["flour","wheat","corn"]:
+  var n:int=int(minf(demand,float(market[key])))
+  market[key]-=n
+  cash+=n*(int(content.recipes.flour.price) if key=="flour" else int(content.crops[key].price))
+  demand-=n
+ produce("flour",dt)
+func produce(recipe_id:String,dt:float):
+ var recipe:Dictionary=content.recipes[recipe_id]
+ var duration:float=recipe.duration
+ var batches:float=floor((mill_clock+dt)/duration)
+ var possible:int=1000000
+ for key in recipe.inputs:
+  possible=mini(possible,int(mill.get(key,0))/int(recipe.inputs[key]))
+ for key in recipe.outputs:
+  possible=mini(possible,maxi(0,20-int(mill.get(key,0)))/int(recipe.outputs[key]))
+ if possible<=0:
+  mill_clock=0
+  return
+ var n:int=int(minf(batches,possible))
+ for key in recipe.inputs: mill[key]-=n*int(recipe.inputs[key])
+ for key in recipe.outputs: mill[key]=int(mill.get(key,0))+n*int(recipe.outputs[key])
+ mill_clock=fmod(mill_clock+dt,duration) if n<possible else 0.0
+func offline(elapsed_seconds:float)->Dictionary:
+ var before_cash:int=cash
+ var before_wheat:int=mill.wheat
+ var before_flour:int=mill.flour
+ var before_stock:int=total(market)
+ tick(maxf(0,elapsed_seconds))
+ return {"elapsed":maxf(0,elapsed_seconds),"revenue":cash-before_cash,"sold":before_stock-total(market),"wheat_consumed":before_wheat-int(mill.wheat),"flour_produced":int(mill.flour)-before_flour,"limitation":"Workers pause offline; stored stock, crop growth and mill inputs are simulated."}
 func snapshot()->Dictionary:
  return {"version":1,"money":money,"cash":cash,"capacity":capacity,"bag":bag.duplicate(),"market":market.duplicate(),"worker_bag":worker_bag.duplicate(),"mill":mill.duplicate(),"worker":worker,"tractor":tractor,"region":region,"unlocked":unlocked,"crops":crops.duplicate(true),"sale_clock":sale_clock,"mill_clock":mill_clock,"earned":earned,"saved_at":Time.get_unix_time_from_system()}
+func valid_count(value)->bool:
+ return (value is int or value is float) and is_finite(float(value)) and float(value)==floor(float(value)) and value>=0 and value<=1000000000000
 func restore(s:Dictionary)->bool:
  if s.get("version",0)!=1: return false
+ for key in ["money","cash","capacity","region","earned"]:
+  if not s.has(key) or not valid_count(s[key]): return false
+ if s.capacity<1 or s.capacity>100000 or s.region>1: return false
+ for key in ["worker","tractor","unlocked"]:
+  if not s.get(key) is bool: return false
+ for key in ["sale_clock","mill_clock"]:
+  if not (s.get(key) is float or s.get(key) is int) or not is_finite(float(s[key])) or s[key]<0: return false
+ for key in ["bag","market","worker_bag","mill"]:
+  if not s.get(key) is Dictionary: return false
+  var expected:Array=["wheat","flour"] if key=="mill" else ["corn","wheat","flour"]
+  if s[key].size()!=expected.size(): return false
+  for resource in expected:
+   if not s[key].has(resource) or not valid_count(s[key][resource]): return false
+ if total(s.bag)>s.capacity or total(s.market)>100 or total(s.worker_bag)>6 or total(s.mill)>40: return false
+ if not s.get("crops") is Array or s.crops.size()!=crops.size(): return false
+ for i in range(crops.size()):
+  var c=s.crops[i]
+  if not c is Dictionary or c.get("type","")!=crops[i].type: return false
+  for axis in ["x","z"]:
+   if c.get(axis)!=crops[i][axis]: return false
+  if not (c.get("growth") is float or c.get("growth") is int) or not is_finite(float(c.growth)) or c.growth<0 or c.growth>1: return false
  for key in ["money","cash","capacity","bag","market","worker_bag","mill","worker","tractor","region","unlocked","crops","sale_clock","mill_clock","earned"]:
-  if s.has(key): set(key,s[key])
+  set(key,s[key])
  return true

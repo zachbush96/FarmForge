@@ -1,0 +1,20 @@
+{
+  "id": "resource_coin",
+  "category": "resources",
+  "path": "game/assets/resources/resource_coin.glb",
+  "version": 1,
+  "sha256": "71ef310e39733a12aa42fe0884bdb5f6678c869d8e2c00828f63f01eb1f61ea9",
+  "dimensions_m": [
+    0.1712,
+    0.035,
+    0.18
+  ],
+  "triangle_count": 36,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_coin.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

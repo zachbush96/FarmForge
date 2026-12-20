@@ -1,0 +1,309 @@
+{
+  "asset_count": 48,
+  "passed": 48,
+  "checks": [
+    "GLB header/version/length",
+    "unique identifiers",
+    "SHA256",
+    "finite node transforms",
+    "exported triangle counts",
+    "category triangle budgets",
+    "material counts",
+    "no textures",
+    "socket presence",
+    "preview existence"
+  ],
+  "limits": [
+    "Visual review is recorded separately. Godot import validates runtime compatibility."
+  ],
+  "results": [
+    {
+      "id": "crop_corn_seedling",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_corn_intermediate",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_corn_mature",
+      "status": "pass",
+      "errors": [],
+      "triangles": 360
+    },
+    {
+      "id": "crop_corn_harvested",
+      "status": "pass",
+      "errors": [],
+      "triangles": 28
+    },
+    {
+      "id": "crop_wheat_seedling",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_wheat_intermediate",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_wheat_mature",
+      "status": "pass",
+      "errors": [],
+      "triangles": 472
+    },
+    {
+      "id": "crop_wheat_harvested",
+      "status": "pass",
+      "errors": [],
+      "triangles": 28
+    },
+    {
+      "id": "crop_carrot_seedling",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_carrot_intermediate",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_carrot_mature",
+      "status": "pass",
+      "errors": [],
+      "triangles": 320
+    },
+    {
+      "id": "crop_carrot_harvested",
+      "status": "pass",
+      "errors": [],
+      "triangles": 28
+    },
+    {
+      "id": "crop_tomato_seedling",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_tomato_intermediate",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "crop_tomato_mature",
+      "status": "pass",
+      "errors": [],
+      "triangles": 360
+    },
+    {
+      "id": "crop_tomato_harvested",
+      "status": "pass",
+      "errors": [],
+      "triangles": 28
+    },
+    {
+      "id": "resource_corn",
+      "status": "pass",
+      "errors": [],
+      "triangles": 96
+    },
+    {
+      "id": "resource_wheat_bundle",
+      "status": "pass",
+      "errors": [],
+      "triangles": 156
+    },
+    {
+      "id": "resource_carrot",
+      "status": "pass",
+      "errors": [],
+      "triangles": 76
+    },
+    {
+      "id": "resource_tomato",
+      "status": "pass",
+      "errors": [],
+      "triangles": 96
+    },
+    {
+      "id": "resource_egg",
+      "status": "pass",
+      "errors": [],
+      "triangles": 48
+    },
+    {
+      "id": "resource_milk_container",
+      "status": "pass",
+      "errors": [],
+      "triangles": 72
+    },
+    {
+      "id": "resource_flour_bag",
+      "status": "pass",
+      "errors": [],
+      "triangles": 92
+    },
+    {
+      "id": "resource_bread",
+      "status": "pass",
+      "errors": [],
+      "triangles": 48
+    },
+    {
+      "id": "resource_animal_feed",
+      "status": "pass",
+      "errors": [],
+      "triangles": 92
+    },
+    {
+      "id": "resource_cash_bundle",
+      "status": "pass",
+      "errors": [],
+      "triangles": 92
+    },
+    {
+      "id": "resource_coin",
+      "status": "pass",
+      "errors": [],
+      "triangles": 36
+    },
+    {
+      "id": "grass_terrain",
+      "status": "pass",
+      "errors": [],
+      "triangles": 44
+    },
+    {
+      "id": "soil_plot",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "dirt_path",
+      "status": "pass",
+      "errors": [],
+      "triangles": 44
+    },
+    {
+      "id": "fence",
+      "status": "pass",
+      "errors": [],
+      "triangles": 176
+    },
+    {
+      "id": "tree",
+      "status": "pass",
+      "errors": [],
+      "triangles": 132
+    },
+    {
+      "id": "bush",
+      "status": "pass",
+      "errors": [],
+      "triangles": 144
+    },
+    {
+      "id": "rock",
+      "status": "pass",
+      "errors": [],
+      "triangles": 48
+    },
+    {
+      "id": "flowers",
+      "status": "pass",
+      "errors": [],
+      "triangles": 252
+    },
+    {
+      "id": "purchase_zone",
+      "status": "pass",
+      "errors": [],
+      "triangles": 220
+    },
+    {
+      "id": "market_stall",
+      "status": "pass",
+      "errors": [],
+      "triangles": 176
+    },
+    {
+      "id": "cash_point",
+      "status": "pass",
+      "errors": [],
+      "triangles": 176
+    },
+    {
+      "id": "farmhouse",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "small_barn",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "storage_shed",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "feed_mill",
+      "status": "pass",
+      "errors": [],
+      "triangles": 308
+    },
+    {
+      "id": "bakery",
+      "status": "pass",
+      "errors": [],
+      "triangles": 308
+    },
+    {
+      "id": "chicken_coop",
+      "status": "pass",
+      "errors": [],
+      "triangles": 264
+    },
+    {
+      "id": "scythe",
+      "status": "pass",
+      "errors": [],
+      "triangles": 80
+    },
+    {
+      "id": "sickle",
+      "status": "pass",
+      "errors": [],
+      "triangles": 80
+    },
+    {
+      "id": "basic_tractor",
+      "status": "pass",
+      "errors": [],
+      "triangles": 356
+    },
+    {
+      "id": "utility_cart",
+      "status": "pass",
+      "errors": [],
+      "triangles": 320
+    }
+  ]
+}

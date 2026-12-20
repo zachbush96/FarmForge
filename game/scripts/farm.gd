@@ -1,6 +1,8 @@
 extends Node3D
 const Sim = preload("res://systems/simulation.gd")
 var sim = Sim.new()
+var asset_paths:Dictionary={}
+var asset_cache:Dictionary={}
 var player:Node3D
 var worker:Node3D
 var tractor:Node3D
@@ -36,6 +38,30 @@ const MARKET=Vector3(-7,0,6)
 const CASH=Vector3(-4,0,7)
 const MILL=Vector3(6,0,5)
 
+func asset_model(id:String,parent:Node3D,scale_factor:float=1)->Node3D:
+ if not asset_paths.has(id): return null
+ if not asset_cache.has(id):
+  asset_cache[id]=load(asset_paths[id])
+ var scene=asset_cache[id]
+ if not scene is PackedScene: return null
+ var model=scene.instantiate()
+ parent.add_child(model)
+ model.scale=Vector3.ONE*scale_factor
+ return model
+func replace_with_asset(id:String,parent:Node3D,scale_factor:float=1):
+ var old=parent.get_children()
+ var model=asset_model(id,parent,scale_factor)
+ if model:
+  for child in old:
+   if child is MeshInstance3D: child.visible=false
+func decorate():
+ for pos in [Vector3(-11,0,-9),Vector3(10,0,-8),Vector3(11,0,8),Vector3(-11,0,9)]:
+  var tree=asset_model("tree",self,1.5)
+  if tree: tree.position=pos
+ var barn=asset_model("small_barn",self,1.6)
+ if barn: barn.position=Vector3(7,0,-7)
+ var shed=asset_model("storage_shed",self,1.4)
+ if shed: shed.position=Vector3(-10,0,-4)
 func mat(c:Color)->StandardMaterial3D:
  var m=StandardMaterial3D.new()
  m.albedo_color=c
@@ -79,6 +105,7 @@ func actor(color:Color)->Node3D:
  box(n,Vector3(0.2,0.2,0),Vector3(0.23,0.5,0.3),Color("273c50"))
  return n
 func _ready():
+ asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
  Engine.max_fps=60
  load_game()
  var world=WorldEnvironment.new()
@@ -108,6 +135,7 @@ func _ready():
   for dx in [-0.35,0.35]:
    box(crop,Vector3(dx,0.55,0),Vector3(0.12,1.1,0.12),Color("4f863d"))
    box(crop,Vector3(dx,1,0),Vector3(0.32,0.55,0.28),Color("efd15b") if c.type=="corn" else Color("d5b37b"))
+  replace_with_asset("crop_"+str(c.type)+"_mature",crop,1.4)
   crops.append(crop)
  player=actor(Color("3374a2"))
  player.position=Vector3(-5,0,2.5)
@@ -117,14 +145,22 @@ func _ready():
   stack.append(box(player,Vector3(0,0.65+i*0.16,0.48),Vector3(0.5,0.14,0.4),Color("efd15b")))
  for i in range(6):
   worker_stack.append(box(worker,Vector3(0,0.7+i*0.18,0.5),Vector3(0.5,0.16,0.4),Color("efd15b")))
- box(self,MARKET+Vector3(0,0.6,0),Vector3(3,1.2,1.4),Color("906346"))
- box(self,MARKET+Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
+ var market_root=Node3D.new()
+ add_child(market_root)
+ market_root.position=MARKET
+ box(market_root,Vector3(0,0.6,0),Vector3(3,1.2,1.4),Color("906346"))
+ box(market_root,Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
+ replace_with_asset("market_stall",market_root,1.7)
  sign_at("MARKET • auto deposit",MARKET+Vector3(0,2.8,0))
  cash_mesh=box(self,CASH+Vector3(0,0.25,0),Vector3(0.8,0.5,0.8),Color("f2cd52"))
  sign_at("COLLECT $",CASH+Vector3(0,1.7,0))
  for i in range(12): goods.append(box(self,MARKET+Vector3(-1+i%4*0.65,1.3+i/4*0.18,0),Vector3(0.5,0.15,0.4),Color("efce62")))
- box(self,MILL+Vector3(0,1,0),Vector3(2.5,2,2),Color("e3d5b7"))
- box(self,MILL+Vector3(0,2.1,0),Vector3(2.9,0.25,2.4),Color("627e93"))
+ var mill_root=Node3D.new()
+ add_child(mill_root)
+ mill_root.position=MILL
+ box(mill_root,Vector3(0,1,0),Vector3(2.5,2,2),Color("e3d5b7"))
+ box(mill_root,Vector3(0,2.1,0),Vector3(2.9,0.25,2.4),Color("627e93"))
+ replace_with_asset("feed_mill",mill_root,1.4)
  sign_at("MILL • 2 wheat → flour\nStand nearby to transfer",MILL+Vector3(0,3,0))
  tractor=Node3D.new()
  add_child(tractor)
@@ -133,6 +169,8 @@ func _ready():
  box(tractor,Vector3(0,1.7,0.4),Vector3(1,0.7,0.8),Color("a6cdd0"))
  for x in [-0.9,0.9]:
   for z in [-0.7,0.7]: sphere(tractor,Vector3(x,0.5,z),0.5,Color("344046"))
+ replace_with_asset("basic_tractor",tractor,1.3)
+ decorate()
  sign_at("TRACTOR • buy then Ride",Vector3(9,3,0))
  for i in range(3):
   var customer=actor(Color("9b72ad"))
@@ -254,9 +292,16 @@ func load_game():
  if FileAccess.file_exists(save_path()):
   var data=JSON.parse_string(FileAccess.get_file_as_string(save_path()))
   if data is Dictionary and sim.restore(data):
-   notice="Save restored. Offline workers are paused in this slice."
+   var seconds=maxf(0,Time.get_unix_time_from_system()-float(data.get("saved_at",Time.get_unix_time_from_system())))
+   var summary=sim.offline(seconds)
+   notice="Offline %.0fs: $%d market cash, %d flour. Workers paused."%[seconds,summary.revenue,summary.flour_produced]
+   save_game()
 func _notification(what):
  if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: save_game()
+ if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  joystick=Vector2.ZERO
+  joy_id=-1
+  velocity=Vector3.ZERO
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed:
   if event.keycode==KEY_E: toggle_vehicle()
@@ -304,7 +349,9 @@ func _process(delta):
   interact(player.position,sim.bag,sim.capacity)
  worker_tick(dt)
  for i in range(crops.size()): crops[i].scale=Vector3.ONE*maxf(0.12,float(sim.crops[i].growth))
- for i in range(stack.size()): stack[i].visible=i<sim.total(sim.bag)
+ for i in range(stack.size()):
+  stack[i].visible=i<mini(sim.total(sim.bag),12)
+  stack[i].scale.y=1.0+maxf(0,sim.total(sim.bag)-12)/12.0
  for i in range(worker_stack.size()): worker_stack[i].visible=i<sim.total(sim.worker_bag)
  for i in range(goods.size()): goods[i].visible=i<sim.total(sim.market)
  cash_mesh.scale=Vector3.ONE*(0.5+minf(sim.cash/30.0,1.5))
@@ -325,11 +372,11 @@ func bounce(pos:Vector3,destination:Node3D):
  tween.tween_callback(item.queue_free)
 func interact(pos:Vector3,inv:Dictionary,limit:int):
  if pos.distance_to(MILL)<2.5:
-  sim.transfer(inv,sim.mill,"wheat",int(inv.wheat),40)
-  sim.transfer(sim.mill,inv,"flour",int(sim.mill.flour),limit)
+  sim.transfer_up_to(inv,sim.mill,"wheat",40)
+  sim.transfer_up_to(sim.mill,inv,"flour",limit)
  if pos.distance_to(MARKET)<2.6:
   for key in ["corn","wheat","flour"]:
-   if sim.transfer(inv,sim.market,key,int(inv[key]),100): bounce(pos+Vector3.UP,self_marker(MARKET))
+   if sim.transfer_up_to(inv,sim.market,key,100)>0: bounce(pos+Vector3.UP,self_marker(MARKET))
  if pos.distance_to(CASH)<1.8 and inv==sim.bag:
   var n:int=sim.collect()
   if n>0: notice="Collected $%d! Try an upgrade or hire a worker."%n
@@ -361,7 +408,7 @@ func worker_tick(dt:float):
   worker.position+=dir.normalized()*minf(dt*3,dir.length())
   worker.rotation.y=atan2(-dir.x,-dir.z)
  elif destination==MARKET:
-  for key in ["corn","wheat","flour"]: sim.transfer(sim.worker_bag,sim.market,key,int(sim.worker_bag[key]),100)
+  for key in ["corn","wheat","flour"]: sim.transfer_up_to(sim.worker_bag,sim.market,key,100)
   worker_target=-1
  elif worker_target>=0:
   if sim.harvest(worker_target,sim.worker_bag,6): bounce(crops[worker_target].position+Vector3.UP,worker)

@@ -1,0 +1,20 @@
+{
+  "id": "crop_carrot_harvested",
+  "category": "crops",
+  "path": "game/assets/crops/crop_carrot_harvested.glb",
+  "version": 1,
+  "sha256": "93c680a59255664b7ff815b55ad957d32a634a0fefce690e165bb176cbedb918",
+  "dimensions_m": [
+    0.13,
+    0.045,
+    0.13
+  ],
+  "triangle_count": 28,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_carrot_harvested.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

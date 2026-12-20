@@ -1,0 +1,20 @@
+{
+  "id": "grass_terrain",
+  "category": "environment",
+  "path": "game/assets/environment/grass_terrain.glb",
+  "version": 1,
+  "sha256": "a16ad8e8778f9934ec080075a9490a79aee95750265d7a5c9e224cd216f66013",
+  "dimensions_m": [
+    2.0,
+    0.05,
+    2.0
+  ],
+  "triangle_count": 44,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/environment/grass_terrain.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

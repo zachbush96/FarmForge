@@ -1,0 +1,20 @@
+{
+  "id": "crop_corn_mature",
+  "category": "crops",
+  "path": "game/assets/crops/crop_corn_mature.glb",
+  "version": 1,
+  "sha256": "fb48f92a8238a86f398d85b18e3376c63ab41d25111957ff8fc378704b7b4f6a",
+  "dimensions_m": [
+    0.6098,
+    0.8555,
+    0.14
+  ],
+  "triangle_count": 360,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_corn_mature.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "feed_mill",
+  "category": "buildings",
+  "path": "game/assets/buildings/feed_mill.glb",
+  "version": 1,
+  "sha256": "f1e4fb9b268faafa8685a5fa6169bae8626422fb57b26a45b90140aca4f5a472",
+  "dimensions_m": [
+    2.1774,
+    3.25,
+    2.3
+  ],
+  "triangle_count": 308,
+  "material_count": 4,
+  "animation_clips": [],
+  "sockets": [
+    "socket_entrance",
+    "socket_interact",
+    "socket_input",
+    "socket_output"
+  ],
+  "preview_path": "game/assets/buildings/feed_mill.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

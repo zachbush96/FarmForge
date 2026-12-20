@@ -1,4 +1,8 @@
 # Playtest results
-Godot 4.5.2: headless import passed. Authoritative simulation suite: 18 checks passed, zero failed (harvest, capacity, transfer, sale, cash, purchases, growth, mill, output backpressure, versioned JSON roundtrip). Graphical runtime scenario passed harvest, deposit, customer sale, cash pickup, worker delivery, flour production, tractor entry, region theme travel and save. Sampled desktop FPS at scenario end: 61; this is not a sustained benchmark or phone measurement.
+Godot 4.5.2: headless import passed. Authoritative simulation suite: 30 checks passed, zero failed. Tests cover transactions, harvest/growth, capacity/output backpressure, purchases, schema/negative save rejection, JSON roundtrip and finite-stock offline intervals of 1 hour, 1 day, 7 days, 30 days and 1 year. Offline workers are paused, so these are not full offline-farm acceptance tests.
 
-Evidence: reports/first-playable.png. Runtime test uses the real scene/process and transaction methods with teleports and development funds. Keyboard, real touch, controller, save/restart through UI and balanced progression are not independently verified yet. An independent QA pass is pending.
+48/48 original GLBs pass structural/hash validation and Mac Godot 4.5.2 import/instantiation, ground/pivot/dimension checks. Graphical asset-integrated runtime scenario passed harvest, market deposit/customer sale, cash collection, worker harvest/delivery, flour production, tractor entry, theme travel and save. Sampled desktop FPS: 60; not a sustained benchmark or phone measurement.
+
+Evidence: reports/asset-integrated.png. Scenario uses real runtime actions with teleports and development funds. Actual keyboard/touch/controller, save/restart through UI and balanced progression await independent playtesting. See docs/QA_HANDOFF.md and reports/INDEPENDENT_QA.md.
+
+Native: iOS project export and unsigned generic device build succeeded; arm64 Simulator link failed against x86_64-only Godot template; no signed install or phone launch verified.

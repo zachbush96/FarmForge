@@ -1,0 +1,23 @@
+{
+  "id": "cash_point",
+  "category": "buildings",
+  "path": "game/assets/buildings/cash_point.glb",
+  "version": 1,
+  "sha256": "a12bd599794cf73d2ca722a26ae114e8127dcdc52d6cfe5b6136330e14fe0583",
+  "dimensions_m": [
+    1.9,
+    2.04,
+    1.2
+  ],
+  "triangle_count": 176,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [
+    "socket_interact",
+    "socket_cargo"
+  ],
+  "preview_path": "game/assets/buildings/cash_point.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

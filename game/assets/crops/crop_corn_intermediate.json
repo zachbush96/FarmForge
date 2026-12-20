@@ -1,0 +1,20 @@
+{
+  "id": "crop_corn_intermediate",
+  "category": "crops",
+  "path": "game/assets/crops/crop_corn_intermediate.glb",
+  "version": 1,
+  "sha256": "6d807c7c44f0bb3248aba9eb91a296028c70baa32a8115db65810124004994ab",
+  "dimensions_m": [
+    0.6098,
+    0.43,
+    0.07
+  ],
+  "triangle_count": 264,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_corn_intermediate.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

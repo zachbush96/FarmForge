@@ -1,0 +1,20 @@
+{
+  "id": "resource_tomato",
+  "category": "resources",
+  "path": "game/assets/resources/resource_tomato.glb",
+  "version": 1,
+  "sha256": "b701bb03e284b345d8e837a94f0b55411d29ed0a52131f33852c4a0c8d2832d4",
+  "dimensions_m": [
+    0.22,
+    0.22,
+    0.22
+  ],
+  "triangle_count": 96,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_tomato.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

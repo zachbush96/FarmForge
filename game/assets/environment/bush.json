@@ -1,0 +1,20 @@
+{
+  "id": "bush",
+  "category": "environment",
+  "path": "game/assets/environment/bush.glb",
+  "version": 1,
+  "sha256": "48bdef748a9893db6cf56bb9fb472edcd45b249138ef685bcb8d4560ded34682",
+  "dimensions_m": [
+    1.1,
+    0.6,
+    0.6
+  ],
+  "triangle_count": 144,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/environment/bush.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

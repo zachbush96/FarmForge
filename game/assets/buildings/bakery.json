@@ -1,0 +1,25 @@
+{
+  "id": "bakery",
+  "category": "buildings",
+  "path": "game/assets/buildings/bakery.glb",
+  "version": 1,
+  "sha256": "9bcd66c44c9a8dad71fc5aec4492317f6c0363c95a28de4587911e5118246aeb",
+  "dimensions_m": [
+    2.7066,
+    2.55,
+    2.3
+  ],
+  "triangle_count": 308,
+  "material_count": 4,
+  "animation_clips": [],
+  "sockets": [
+    "socket_entrance",
+    "socket_interact",
+    "socket_input",
+    "socket_output"
+  ],
+  "preview_path": "game/assets/buildings/bakery.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

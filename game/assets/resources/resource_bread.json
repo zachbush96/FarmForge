@@ -1,0 +1,20 @@
+{
+  "id": "resource_bread",
+  "category": "resources",
+  "path": "game/assets/resources/resource_bread.glb",
+  "version": 1,
+  "sha256": "0069c9fae003e1fd05c7fdfa011310c662805efc3b6d6b4b12f043a15970e314",
+  "dimensions_m": [
+    0.34,
+    0.16,
+    0.18
+  ],
+  "triangle_count": 48,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_bread.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

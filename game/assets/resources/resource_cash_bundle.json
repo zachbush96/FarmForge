@@ -1,0 +1,20 @@
+{
+  "id": "resource_cash_bundle",
+  "category": "resources",
+  "path": "game/assets/resources/resource_cash_bundle.glb",
+  "version": 1,
+  "sha256": "15aaad82f74dabfd7e3179eb5579cf6b43afc4f56c8b839ae37d89468c165949",
+  "dimensions_m": [
+    0.26,
+    0.08,
+    0.14
+  ],
+  "triangle_count": 92,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_cash_bundle.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

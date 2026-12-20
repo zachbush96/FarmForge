@@ -1,0 +1,20 @@
+{
+  "id": "flowers",
+  "category": "environment",
+  "path": "game/assets/environment/flowers.glb",
+  "version": 1,
+  "sha256": "4463a69890acd7d50f9c157e3e009f162a6425093780bd360b3b36a8a35168c2",
+  "dimensions_m": [
+    0.48,
+    0.31,
+    0.14
+  ],
+  "triangle_count": 252,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/environment/flowers.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

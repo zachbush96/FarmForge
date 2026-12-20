@@ -1,0 +1,20 @@
+{
+  "id": "crop_tomato_harvested",
+  "category": "crops",
+  "path": "game/assets/crops/crop_tomato_harvested.glb",
+  "version": 1,
+  "sha256": "49fe41222d66135d849d30fc02ef65a64d2b2260827cce5f9a6b8c9413c3b015",
+  "dimensions_m": [
+    0.13,
+    0.045,
+    0.13
+  ],
+  "triangle_count": 28,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_tomato_harvested.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

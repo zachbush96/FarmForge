@@ -1,0 +1,20 @@
+{
+  "id": "sickle",
+  "category": "equipment",
+  "path": "game/assets/equipment/sickle.glb",
+  "version": 1,
+  "sha256": "e4b879181c7010d0559d6587aa379bb802172b1f1e86c72f3eb01a86f5d68f8e",
+  "dimensions_m": [
+    0.5161,
+    1.086,
+    0.06
+  ],
+  "triangle_count": 80,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/equipment/sickle.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}
