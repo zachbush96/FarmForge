@@ -1,7 +1,7 @@
 extends SceneTree
 # Runtime fixtures require a unique copied project name; never open the player's slots.
 const Sim=preload("res://systems/simulation.gd")
-const PURCHASES={"capacity":Vector3(-1,0,9.5),"worker":Vector3(-10,0,1),"tractor":Vector3(9,0,-3)}
+const PURCHASES={"capacity":Vector3(-1,0,9.5),"worker":Vector3(-8.8,0,9.7),"tractor":Vector3(9,0,-3)}
 const CENTERS={"market":Vector3(-5.8,0,4.6),"cash":Vector3(-4,0,7),"mill_in":Vector3(5.6,0,4),"mill_out":Vector3(5.6,0,7)}
 var passed=0
 var failed=0

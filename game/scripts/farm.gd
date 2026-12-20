@@ -41,7 +41,7 @@ const ZONES=[
  {"id":"mill_in","position":MILL_IN,"radius":1.0,"title":"Wheat → mill"},
  {"id":"mill_out","position":MILL_OUT,"radius":1.0,"title":"Flour pickup"},
  {"id":"capacity","position":Vector3(-1,0,9.5),"radius":0.9,"title":"Pack +8 · $25"},
- {"id":"worker","position":Vector3(-10,0,1),"radius":0.9,"title":"Hire hand · $45"},
+ {"id":"worker","position":Vector3(-8.8,0,9.7),"radius":0.9,"title":"Hire hand · $45"},
  {"id":"tractor","position":Vector3(9,0,-3),"radius":0.9,"title":"Tractor · $90"}
 ]
 var stations=preload("res://scripts/stations.gd").new()
