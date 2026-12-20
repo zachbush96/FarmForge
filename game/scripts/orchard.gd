@@ -15,11 +15,16 @@ func flush(farm):
  shape.rings=4
  shape.radius=1
  shape.height=2
+ var disk=CylinderMesh.new()
+ disk.radial_segments=14
+ disk.top_radius=.97
+ disk.bottom_radius=1
+ disk.height=2
  for tint in patches:
   var group=MultiMeshInstance3D.new()
   var mm=MultiMesh.new()
   mm.transform_format=MultiMesh.TRANSFORM_3D
-  mm.mesh=shape
+  mm.mesh=disk if patches[tint][0].basis.y.length()<0.09 else shape
   mm.instance_count=patches[tint].size()
   for i in range(mm.instance_count): mm.set_instance_transform(i,patches[tint][i])
   group.multimesh=mm
@@ -104,9 +109,9 @@ func thicken(farm):
 func setup(farm,sun,env):
  rng.seed=4251
  env.ambient_light_color=Color("c8e1ec")
- env.ambient_light_energy=.52
+ env.ambient_light_energy=.45
  sun.light_color=Color("ffedcf")
- sun.light_energy=.43
+ sun.light_energy=.36
  sun.rotation_degrees=Vector3(-48,-34,0)
  sun.directional_shadow_max_distance=65
  sun.shadow_blur=1.5

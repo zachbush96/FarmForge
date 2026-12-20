@@ -54,14 +54,6 @@ func replace_with_asset(id:String,parent:Node3D,scale_factor:float=1):
  if model:
   for child in old:
    if child is MeshInstance3D: child.visible=false
-func decorate():
- for pos in [Vector3(-11,0,-9),Vector3(10,0,-8),Vector3(11,0,8),Vector3(-11,0,9)]:
-  var tree=asset_model("tree",self,1.5)
-  if tree: tree.position=pos
- var barn=asset_model("small_barn",self,1.6)
- if barn: barn.position=Vector3(7,0,-7)
- var shed=asset_model("storage_shed",self,1.4)
- if shed: shed.position=Vector3(-10,0,-4)
 func mat(c:Color)->StandardMaterial3D:
  var m=StandardMaterial3D.new()
  m.albedo_color=c
@@ -89,7 +81,8 @@ func sphere(parent:Node3D,pos:Vector3,r:float,color:Color)->MeshInstance3D:
 func sign_at(text:String,pos:Vector3):
  var label=Label3D.new()
  label.text=text
- label.font_size=42
+ label.font_size=38
+ label.no_depth_test=true
  label.outline_size=8
  label.pixel_size=0.008
  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -104,6 +97,7 @@ func actor(color:Color)->Node3D:
  box(n,Vector3(-0.2,0.2,0),Vector3(0.23,0.5,0.3),Color("273c50"))
  box(n,Vector3(0.2,0.2,0),Vector3(0.23,0.5,0.3),Color("273c50"))
  return n
+var orchard=preload("res://scripts/orchard.gd").new()
 func _ready():
  asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
  Engine.max_fps=60
@@ -122,12 +116,7 @@ func _ready():
  sun.light_energy=0.65
  sun.shadow_enabled=true
  add_child(sun)
- floor_mesh=box(self,Vector3(0,-0.3,0),Vector3(30,0.5,26),Color("7eaa64"))
- box(self,Vector3(0,-0.01,5.5),Vector3(27,0.05,4),Color("c2aa7c"))
- for x in [-13,13]:
-  box(self,Vector3(x,0.55,-1),Vector3(0.15,1.1,23),Color("e1c59a"))
- for z in range(4):
-  box(self,Vector3(-1,0,-5+z*2),Vector3(12,0.08,1.5),Color("806146"))
+ floor_mesh=box(self,Vector3(0,-0.3,0),Vector3(30,0.5,26),Color("89b957"))
  for c in sim.crops:
   var crop=Node3D.new()
   add_child(crop)
@@ -147,7 +136,7 @@ func _ready():
  box(market_root,Vector3(0,0.6,0),Vector3(3,1.2,1.4),Color("906346"))
  box(market_root,Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
  replace_with_asset("market_stall",market_root,1.7)
- sign_at("MARKET • auto deposit",MARKET+Vector3(0,2.8,0))
+ sign_at("Market",MARKET+Vector3(0,2.8,0))
  cash_mesh=Node3D.new()
  add_child(cash_mesh)
  cash_mesh.position=CASH
@@ -161,7 +150,7 @@ func _ready():
  box(mill_root,Vector3(0,1,0),Vector3(2.5,2,2),Color("e3d5b7"))
  box(mill_root,Vector3(0,2.1,0),Vector3(2.9,0.25,2.4),Color("627e93"))
  replace_with_asset("feed_mill",mill_root,1.4)
- sign_at("MILL • 2 wheat → flour\nStand nearby to transfer",MILL+Vector3(0,3,0))
+ sign_at("Mill",MILL+Vector3(0,3,0))
  tractor=Node3D.new()
  add_child(tractor)
  tractor.position=Vector3(9,0,0)
@@ -170,8 +159,7 @@ func _ready():
  for x in [-0.9,0.9]:
   for z in [-0.7,0.7]: sphere(tractor,Vector3(x,0.5,z),0.5,Color("344046"))
  replace_with_asset("basic_tractor",tractor,1.3)
- decorate()
- sign_at("TRACTOR • buy then Ride",Vector3(9,3,0))
+ sign_at("Garage",Vector3(9,3,0))
  for i in range(3):
   var customer=actor([Color("935192"),Color("297065"),Color("bc5832")][i])
   customer.position=MARKET+Vector3(-i*1.25,0,1.95)
@@ -182,6 +170,7 @@ func _ready():
  camera.size=25
  camera.position=Vector3(15,24,24)
  camera.look_at(Vector3.ZERO)
+ orchard.setup(self,sun,env)
  make_ui()
  update_region()
  if "--playtest" in OS.get_cmdline_user_args(): call_deferred("run_playtest")
@@ -263,7 +252,7 @@ func travel():
  update_region()
  save_game()
 func update_region():
- if floor_mesh: floor_mesh.material_override=mat(Color("7eaa64") if sim.region==0 else Color("89a474"))
+ if floor_mesh: floor_mesh.material_override=mat(Color("89b957") if sim.region==0 else Color("89a474"))
 func toggle_vehicle():
  if not sim.tractor:
   notice="Purchase the tractor for $90."
@@ -373,9 +362,7 @@ func _process(delta):
   if i<2:
    var goal=MARKET+Vector3(-i*1.25,0,1.95)
    customers[i].position=customers[i].position.move_toward(goal,dt*3)
- var target=player.position*0.18+Vector3(15,24,24)
- camera.position=camera.position.lerp(target,delta*3)
- camera.look_at(player.position*0.18)
+ orchard.tick(self,delta)
  joy_knob.position=Vector2(97,542)+joystick*55
  region_title.text="FARMFORGE  /  "+("Greenfield Valley" if sim.region==0 else "Orchard County")
  hud.text="$%d  |  Backpack %d/%d  |  Market %d  |  Cash $%d  |  Mill: %d wheat / %d flour"%[sim.money,sim.total(sim.bag),sim.capacity,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour]
