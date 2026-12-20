@@ -159,7 +159,7 @@ func tick(farm,delta:float):
   pad.inner.material_override.albedo_color=state_color(state)
   pad.title.text=str(view.get("title",""))
   pad.detail.text=str(view.get("detail",""))
-  var near=farm.player.position.distance_to(view.position)<4.5
+  var near=farm.player.position.distance_to(view.position)<3.0
   pad.detail.visible=near
   # Keep far labels quiet, and avoid showing instructions over open sheets.
   var quiet=farm.controls.sheet.visible
