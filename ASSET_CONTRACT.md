@@ -1,6 +1,6 @@
 # Asset contract v2 — detailed original mobile assets
 
-TASK_BOARD.md is the canonical owner/status/handoff ledger. Windows owns art production on assets/first-batch; Mac alone integrates reviewed immutable batches into main and maintains game/data/asset_registry.json. Independent QA reports against exact integrated SHAs. Existing base batch compatibility is preserved.
+TASK_BOARD.md is the canonical owner/status/handoff ledger. Mac owns new production on assets/mac-harvest. Windows assets/first-batch stays archived; Mac alone integrates reviewed immutable batches into main and maintains game/data/asset_registry.json. Independent QA reports against exact integrated SHAs. Existing base batch compatibility is preserved.
 
 ## Geometry, references and original source
 
@@ -11,7 +11,7 @@ TASK_BOARD.md is the canonical owner/status/handoff ledger. Windows owns art pro
 
 ## Material and texture budgets
 
-The base batch uses solid colors and zero texture sheets; adding texture detail is Windows-owned work and is not complete until validated and published.
+The base batch uses solid colors and zero texture sheets; adding texture detail is Mac-owned work and is not complete until validated and published.
 
 - Use original stylized detail (for example timber grain, soil variation, cloth seams, painted machinery panels) that supports the cozy low-poly silhouettes. Avoid baked text that becomes unreadable or implies new gameplay.
 - Default atlas maximum: 1024×1024 for buildings/equipment/environment families, 512×512 for crop/resource families. Reuse atlases across IDs. Larger sheets require an explicit recorded exception; do not silently exceed the budget.

@@ -6,11 +6,17 @@ This existing board on main is the single coordination authority. Asset-factory 
 
 | Owner | Branch / workspace | Exclusive scope | Current claim and handoff |
 |---|---|---|---|
-| Mac integration lead | main | Main integration, gameplay/simulation/UI, game/project.godot, export settings, game/data/asset_registry.json, root coordination/design docs | FF-008: board/contract changes only, completed in this revision. Consumes validated published Windows batches; does not create replacement art. |
-| Windows asset producer | assets/first-batch | asset_factory generators/source/models/previews/validation; generated game/assets models/materials/textures and sidecars; ASSET_MANIFEST.json | Detailed original geometry/material/texture revision remains local and unverified while producer is offline. Resume only that task; validate and push an immutable batch SHA before handoff. No main/gameplay/export edits. |
-| Independent QA | feat/qa-mac-bounded, separate worktree | QA tests and reports; isolated test saves | Reports and reproductions only; no edits to lead gameplay files and no direct main integration. Retest exact integrated SHA when handed off. |
+| Lead | main + hill/test | farm.gd, project, registry, docs, tools, game/tests/route.gd, integration | FF-011 fresh graphical baseline then reviewed cycles |
+| Windows archived | assets/first-batch | Existing branch and unpublished local revision preserved | Inaccessible, no dependency |
+| A Mac | assets/mac-harvest ../art | asset_factory, game/assets, ASSET_MANIFEST.json | FF-012 after baseline, contract and detached import gates below |
+| B Mac | hill/world ../world | game/scripts/orchard.gd | FF-013 after baseline, terrain, sun, camera and crops, graphical check |
+| C Mac | hill/feel ../feel | game/scripts/performers.gd | FF-014 after baseline, animated actors, transaction effects and sound, graphical check |
+| D Mac | hill/interface ../interface | game/scripts/controls.gd | FF-015 after baseline, HUD and settings, landscape check |
+| E Mac | hill/economy ../economy | game/systems, game/tests/economy.gd | FF-016 after baseline, conservation tests |
+| F QA | hill/critic ../critic | reports/CRITIC.md | FF-017 fresh isolated reviews per handoff, no main edits |
+| G Mac | hill/native ../native | reports/NATIVE.md, tools/native.sh | FF-018 integrated native build and hardware status |
 
-Record a task/file claim here before changing shared interfaces. Each owner edits only its claimed files on its branch; no overlapping core-file edits. Request a transfer of ownership before expanding scope. Mac updates this canonical board from producer/QA handoffs and alone integrates into main. The only exception to producer file ownership is Mac importing the exact reviewed published asset payload into main; Mac must not independently author over Windows art/source. No force pushes, rebases over another owner's work, duplicate trackers or unreviewed root-file imports.
+Lead schedules up to three specialists concurrently. Separate worktrees, no overlapping edits. Unstarted claims are reserved. No force pushes. FF-009 archived, FF-010 consumes Mac handoff instead.
 
 ## Tasks
 
@@ -25,7 +31,7 @@ Record a task/file claim here before changing shared interfaces. Each owner edit
 | FF-007 | P2 | Mac / main | FF-003 | Unlimited offline worker/region/logistics production | Partial: uncapped analytical stored stock, crop growth and mill; workers pause |
 | FF-008 | P0 | Mac / main | Owner request | Publish canonical ownership, claims and asset handoff gates; check remote once | Complete: board/AGENTS/root asset contract only; no substitute art edits |
 | FF-009 | P1 | Windows / assets/first-batch | FF-005; producer reconnect | Add original visible detail/materials/textures with source and texture budgets; validate and push exact SHA | Local/unverified; offline producer; not published or integrated |
-| FF-010 | P1 | Mac / main | FF-009 validated published handoff | Review exact batch, integrate matching source/GLBs/textures; graphical + unsigned iOS revalidation; record integration SHA | Waiting for published validated detailed batch; no polling |
+| FF-010 | P1 | Mac / main | FF-009 validated published handoff | Review exact batch, integrate matching source/GLBs/textures; graphical + unsigned iOS revalidation; record integration SHA | Superseded by FF-012 |
 
 ## Asset handoff ledger
 
@@ -38,7 +44,7 @@ Status terms are explicit: **local/unverified** means no published claim; **vali
 
 ## Published-batch acceptance sequence
 
-1. Windows claims the art revision on its branch and produces matching generator/source, GLBs, embedded runtime textures, texture source images, sidecars, manifest, previews and validation report. Record stable IDs, paths, original-content license, polygon/material/texture budgets, Godot compatibility and open blockers. Push assets/first-batch normally and hand off its exact immutable SHA.
+1. Mac producer claims the art revision on its branch and produces matching generator/source, GLBs, embedded runtime textures, texture source images, sidecars, manifest, previews and validation report. Record stable IDs, paths, original-content license, polygon/material/texture budgets, Godot compatibility and open blockers. Push assets/mac-harvest normally and hand off its exact immutable SHA.
 2. Mac fetches that SHA and checks it out detached in a dedicated review worktree, preserving its working checkout. Inspect the exact diff and original-content/license evidence; verify manifest hashes, source/export agreement, GLB references, texture dimensions/map roles/memory, scale/orientation/pivots/sockets and Godot 4.5.2 import. A pushed but unvalidated revision remains unaccepted.
 3. Only after producer and consumer validation pass, Mac imports the intended matching source/GLBs/textures/manifest/previews from that SHA into main. Preserve stable scene references/IDs, fallback geometry and native-export compatibility. Do not import stale gameplay/root coordination files from the art branch.
 4. Mac runs content/asset checks, graphical gameplay through the real entry point and unsigned native iOS export/build again. Capture sanitized evidence. Review the exact staged public diff, then commit/push main and update this ledger with source SHA, integration SHA and test outcomes. A failed gate keeps the last known-good integrated assets.
@@ -46,4 +52,4 @@ Status terms are explicit: **local/unverified** means no published claim; **vali
 
 ## Claim record
 
-FF-008 was claimed before edits by Mac on main for TASK_BOARD.md, AGENTS.md and root ASSET_CONTRACT.md only. Published branch was checked once and still matched the integrated base SHA. Claim closed with this documentation revision; Windows art/source and QA worktree remained untouched. FF-009 remains Windows-owned and FF-010 cannot start until its validated published handoff arrives.
+FF-008 was claimed before edits by Mac on main for TASK_BOARD.md, AGENTS.md and root ASSET_CONTRACT.md only. Published branch was checked once and still matched the integrated base SHA. Claim closed with this documentation revision; Windows art/source and QA worktree remained untouched. This historical restriction is superseded by the owner transfer above.
