@@ -66,7 +66,9 @@ func blossoms(x:float,z:float):
 
 func place(farm,id:String,x:float,z:float,s:float):
  var node=farm.asset_model(id,farm,s)
- if node: node.position=Vector3(x,0,z)
+ if node:
+  node.position=Vector3(x,0,z)
+  if id!="fence": farm.register_building(node)
 
 # One shared mesh per species with repeated stalks grouped by material.
 # The root of each tuft still follows the original growth and harvest state.

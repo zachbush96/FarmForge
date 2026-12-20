@@ -67,3 +67,6 @@ FF-011 through FF-019 closed for this bounded pass. Specialist worktrees remain 
 | 2fc17c34c63b401d77480ee852d7931afadd1a4d | 6e1954e | Four buildings with separate rotor. See asset_factory/reports/homestead-compare.png and homestead-godot.json |
 
 Both reviewed in detached worktrees with 48/48 structural and runtime checks. Stable IDs, paths and sockets retained. Accepted mesh consolidation and crop depth migration in the manifest. CC0 sources and metadata accompany the revised payloads. No budget waivers. Combined consumer checks at 6ba54e680de56b86e7392e594977f23d5a3e8bf8 include full graphical routes, isolated saves, gestures and unsigned iOS export/build. See reports/HILL.md for the integrated checkpoint sequence, performance, remaining gates and evidence. Signed phone testing remains blocked on device availability. FF-007 remains partial. Do not treat this checkpoint as an approved release.
+
+## FF-020 bounded review follow-up
+Mac lead on main owns game/scripts/{farm,orchard,controls}.gd, game/tests/route.gd, README, docs/media/review-* and reports/INTERACTIONS.md for the e4ede1d review. Verify fresh taps, building visibility, purchase disclosure, objectives, route and unsigned build. No asset production or additional review round.

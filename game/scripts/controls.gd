@@ -19,6 +19,10 @@ var thumb := Panel.new()
 var sheet := ColorRect.new()
 var page := VBoxContainer.new()
 var finger := -1
+var pressed_at:=Vector2.ZERO
+var pending_tap:=false
+var stick_allowed:=false
+const TAP_SLOP=14.0
 var origin := Vector2.ZERO
 var walking := false
 var waypoint := Vector3.ZERO
@@ -168,6 +172,7 @@ func apply():
 
 func stop():
  finger=-1
+ pending_tap=false
  walking=false
  if farm:
   farm.joystick=Vector2.ZERO
@@ -182,10 +187,19 @@ func _input(e):
   if e.keycode==KEY_ESCAPE: sheet.hide()
   if walking: stop()
  if e is InputEventScreenTouch and e.index==finger and (not e.pressed or e.canceled):
+  var tapped=pending_tap and not e.canceled and pressed_at.distance_to(e.position)<=TAP_SLOP
   stop()
+  if tapped:
+   var ray=farm.camera.project_ray_origin(e.position)
+   var dir=farm.camera.project_ray_normal(e.position)
+   var hit=Plane(Vector3.UP,0).intersects_ray(ray,dir)
+   if hit!=null:
+    waypoint=farm.tap_target(ray,dir,hit)
+    walking=true
   get_viewport().set_input_as_handled()
  if e is InputEventScreenDrag and e.index==finger:
-  move_stick(e.position)
+  if pressed_at.distance_to(e.position)>TAP_SLOP: pending_tap=false
+  if not pending_tap and stick_allowed: move_stick(e.position)
   get_viewport().set_input_as_handled()
 
 func move_stick(point:Vector2):
@@ -199,17 +213,19 @@ func _unhandled_input(e):
  var p=e.position-safe.position
  var side=p.x/safe.size.x
  if pref("right",false): side=1-side
- if p.y>safe.size.y*.35 and side<.45 and (not pref("fixed",false) or p.distance_to(origin)<pad.size.x*.68):
-  walking=false
-  finger=e.index
+ stick_allowed=p.y>safe.size.y*.35 and side<.45 and (not pref("fixed",false) or p.distance_to(origin)<pad.size.x*.68)
+ pending_tap=pref("tap",false)
+ if not stick_allowed and not pending_tap: return
+ stop_motion()
+ finger=e.index
+ pressed_at=e.position
+ if stick_allowed:
   if not pref("fixed",false): origin=p.clamp(pad.size*.5,safe.size-pad.size*.5)
-  move_stick(e.position)
- elif pref("tap",false):
-  var ray=farm.camera.project_ray_origin(e.position)
-  var hit=Plane(Vector3.UP,0).intersects_ray(ray,farm.camera.project_ray_normal(e.position))
-  if hit!=null:
-   waypoint=hit.clamp(Vector3(-12,0,-11),Vector3(12,0,11))
-   walking=true
+  if not pending_tap: move_stick(e.position)
+
+func stop_motion():
+ walking=false
+ farm.joystick=Vector2.ZERO
 
 func begin(title:String):
  stop()
@@ -282,8 +298,9 @@ func show_farm():
  row=line()
  if not farm.sim.tractor: action(row,"Tractor   $90",buy.bind("tractor"))
  if farm.sim.unlocked:
-  action(row,"Travel",func(): farm.travel(); sheet.hide())
- else: action(row,"Unlock orchard   $120",buy.bind("region"))
+  action(row,"Switch theme",func(): farm.travel(); sheet.hide())
+ else: action(row,"Orchard theme   $120",buy.bind("region"))
+ label(page,Label.new(),"Orchard changes the scenery only. Crops, workers and money stay shared.",18,PAPER)
  row=line()
  if farm.sim.worker:
   for key in ["market","corn","mill"]:
@@ -314,6 +331,9 @@ func tick(f,delta):
   if delta>0 or last_notice.begins_with("Away"): remaining=2.2
  remaining-=delta
  if f.protected_slot: objective.text="Unreadable save • switch slots"
+ elif n>=sim.capacity and sim.bag.wheat>=2: objective.text="Pack full  •  Mill wheat or sell at the stall"
+ elif sim.capacity==12 and (sim.money>=25 or (sim.earned>0 and f.player.position.distance_to(f.CASH)<2.2)):
+  objective.text="Farm  •  Upgrade pack for $25" if sim.money>=25 else "Pack upgrade  •  $%d of $25"%sim.money
  elif remaining>0: objective.text=last_notice
  elif n>=sim.capacity: objective.text="Pack full  •  Deliver to market"
  elif sim.mill.wheat>=2 and f.player.position.distance_to(f.MILL)<2.5: objective.text="Milling  •  %d wheat left"%sim.mill.wheat

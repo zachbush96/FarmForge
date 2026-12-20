@@ -105,6 +105,9 @@ func play():
  RenderingServer.frame_post_draw.connect(record)
  await create_timer(.45).timeout
  mark("start")
+ if OS.get_environment("REVIEW")=="yes":
+  await review()
+  return
  if OS.get_environment("GESTURES")=="yes":
   await gestures()
   return
@@ -234,3 +237,76 @@ func gestures():
  ok=ok and farm.protected_slot and FileAccess.get_file_as_string(invalid)=="invalid"
  print("GESTURES_AND_PROTECTION ",ok)
  quit(0 if ok else 8)
+
+var failures=0
+func check(ok,what):
+ print("CHECK ",what," ",ok)
+ if not ok: failures+=1
+
+func review():
+ var c=farm.controls
+ var sim=farm.sim
+ if OS.get_environment("RESTORE")=="yes":
+  check(sim.unlocked and sim.region==1 and sim.money==0 and sim.tractor,"shared theme restored")
+  quit(failures)
+  return
+ await click_button("Settings")
+ await click_button("Tap to move")
+ await click_button("Done")
+ for hand in ["left","right"]:
+  if hand=="right":
+   await click_button("Settings")
+   await click_button("Hand")
+   await click_button("Done")
+  check(c.pref("right",false)==(hand=="right"),hand)
+  await go(-6,1)
+  check(sim.bag.corn>0,"corn")
+  for station in ["stall","till","mill"]:
+   var world={"stall":farm.STALL+Vector3.UP,"till":farm.CASH,"mill":farm.MILL+Vector3(2,1,0)}[station]
+   var pos=farm.camera.unproject_position(world)
+   if station=="stall" and hand=="left": pos=Vector2(586,506)
+   print("tap ",station," ",pos)
+   touch(1,pos,true)
+   touch(1,pos,false)
+   check(c.walking,station+" accepted")
+   var deadline=farm.elapsed+5
+   while c.walking and farm.elapsed<deadline: await process_frame
+   await create_timer(.45).timeout
+   var target={"stall":farm.MARKET,"till":farm.CASH,"mill":farm.MILL}[station]
+   check(farm.player.position.distance_to(target)<2.15,station+" arrival")
+   if station=="stall": check(sim.total(sim.bag)==0,"deposit")
+   mark(hand+station)
+  var origin=c.safe.position+c.origin
+  touch(3,origin,true)
+  var drag=InputEventScreenDrag.new()
+  drag.position=origin+Vector2.RIGHT*64
+  drag.index=3
+  root.push_input(drag,true)
+  check(farm.joystick.x>.5,"drag")
+  touch(3,drag.position,false)
+  check(not c.walking and farm.joystick.is_zero_approx(),"release")
+ # Separate development fixture. Approach both footprints via movement events.
+ for mode in ["foot","tractor"]:
+  if mode=="tractor":
+   sim.money=90
+   farm.purchase("tractor")
+   await go(9,0)
+   await click_button("Ride")
+   check(farm.driving,"ride")
+  for p in [Vector2(7.64,4.73),Vector2(-8.38,5.81)]:
+   await go(p.x,p.y)
+   var idx=1 if p.x>0 else 0
+   check(farm.buildings[idx].faded and farm.player.position.distance_to(Vector3(p.x,0,p.y))<.65,"revealed")
+   mark(mode+str(idx))
+ await click_button("Step down")
+ await go(0,3)
+ sim.money=120
+ await click_button("Farm")
+ mark("offer")
+ await click_button("Orchard theme")
+ check(sim.unlocked and sim.money==0,"price")
+ await click_button("Farm")
+ await click_button("Switch theme")
+ check(sim.region==1 and sim.tractor and sim.money==0,"shared theme")
+ farm.save_game()
+ quit(failures)

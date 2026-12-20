@@ -129,6 +129,7 @@ func _ready():
  box(market_root,Vector3(0,0.6,0),Vector3(3,1.2,1.4),Color("906346"))
  box(market_root,Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
  replace_with_asset("market_stall",market_root,1.7)
+ register_building(market_root,Vector3(-5.8,0,5.5))
  # Side loading table keeps the delivery lane clear.
  box(self,Vector3(-6.65,.31,6),Vector3(.82,.62,.94),Color("79402c"))
  for y in [.15,.53]:
@@ -149,6 +150,7 @@ func _ready():
  box(mill_root,Vector3(0,1,0),Vector3(2.5,2,2),Color("e3d5b7"))
  box(mill_root,Vector3(0,2.1,0),Vector3(2.9,0.25,2.4),Color("627e93"))
  replace_with_asset("feed_mill",mill_root,1.4)
+ register_building(mill_root,MILL)
  rotor=mill_root.find_child("rotor",true,false)
  sign_at("Mill",mill_root.position+Vector3(0,4.8,0))
  tractor=Node3D.new()
@@ -321,6 +323,7 @@ func _process(delta):
  rig.tick(self,dt)
  if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion: rotor.rotate_z(dt*1.35)
  orchard.tick(self,delta)
+ reveal_actors()
  troupe.tick(self,dt)
  controls.tick(self,delta)
  if autosave>=10: autosave=0; save_game()
@@ -489,3 +492,41 @@ func run_playtest():
  driving=false
  update_region()
  if "--playtest" in OS.get_cmdline_user_args(): get_tree().quit()
+
+# Cache world bounds once. Shared imported materials stay untouched.
+var buildings=[]
+func register_building(root:Node3D,loading=null):
+ var bounds=AABB(root.global_position,Vector3.ZERO)
+ var parts=[]
+ for part in root.find_children("*","MeshInstance3D",true,false):
+  if not part.visible: continue
+  bounds=bounds.merge(part.global_transform*part.get_aabb())
+  var ghost=mat(Color("387260"))
+  ghost.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  ghost.albedo_color.a=.14
+  parts.append([part,part.material_override,ghost])
+ buildings.append({"bounds":bounds,"parts":parts,"loading":loading,"faded":false})
+
+func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
+ # Ground taps on the loading crate should stop alongside it.
+ if hit.distance_to(Vector3(-6.65,0,6))<.94: return Vector3(-5.8,0,5.5)
+ for house in buildings:
+  if house.loading!=null and house.bounds.intersects_ray(ray,dir)!=null:
+   return house.loading
+ return hit.clamp(Vector3(-12,0,-11),Vector3(12,0,11))
+
+func reveal_actors():
+ var toward_camera=camera.global_basis.z*12
+ for house in buildings:
+  var blocked=false
+  for actor in [player,worker]:
+   if not actor.visible: continue
+   var point=actor.position+Vector3.UP*.7
+   var margin=1.15 if actor==player and driving else .32
+   if house.bounds.grow(margin).intersects_segment(point,point+toward_camera)!=null:
+    blocked=true
+    break
+  if blocked==house.faded: continue
+  house.faded=blocked
+  for part in house.parts:
+   part[0].material_override=part[2] if blocked else part[1]
