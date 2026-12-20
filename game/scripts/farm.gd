@@ -80,15 +80,7 @@ func sign_at(text:String,pos:Vector3):
  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  add_child(label)
  label.position=pos
-func actor(color:Color)->Node3D:
- var n=Node3D.new()
- add_child(n)
- box(n,Vector3(0,0.8,0),Vector3(0.65,0.9,0.5),color)
- sphere(n,Vector3(0,1.5,0),0.3,Color("ffd6a0"))
- box(n,Vector3(0,1.8,0),Vector3(0.9,0.12,0.7),Color("e7b45b"))
- box(n,Vector3(-0.2,0.2,0),Vector3(0.23,0.5,0.3),Color("273c50"))
- box(n,Vector3(0.2,0.2,0),Vector3(0.23,0.5,0.3),Color("273c50"))
- return n
+var troupe=preload("res://scripts/performers.gd").new()
 var orchard=preload("res://scripts/orchard.gd").new()
 func _ready():
  asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
@@ -118,9 +110,10 @@ func _ready():
    box(crop,Vector3(dx,1,0),Vector3(0.32,0.55,0.28),Color("efd15b") if c.type=="corn" else Color("d5b37b"))
   replace_with_asset("crop_"+str(c.type)+"_mature",crop,1.4)
   crops.append(crop)
- player=actor(Color("3374a2"))
+ player=troupe.actor(self,Color("3374a2"),"farmer")
+ player.rotation.y=PI
  player.position=Vector3(-5,0,2.5)
- worker=actor(Color("c85c43"))
+ worker=troupe.actor(self,Color("c85c43"),"worker")
  worker.position=Vector3(-9,0,1)
  var market_root=Node3D.new()
  add_child(market_root)
@@ -153,7 +146,7 @@ func _ready():
  replace_with_asset("basic_tractor",tractor,1.3)
  sign_at("Garage",Vector3(9,3,0))
  for i in range(3):
-  var customer=actor([Color("935192"),Color("297065"),Color("bc5832")][i])
+  var customer=troupe.actor(self,[Color("935192"),Color("297065"),Color("bc5832")][i],"customer")
   customer.position=MARKET+Vector3(-i*1.25,0,1.95)
   customers.append(customer)
  camera=Camera3D.new()
@@ -168,7 +161,10 @@ func _ready():
  update_region()
  if "--playtest" in OS.get_cmdline_user_args(): call_deferred("run_playtest")
 func purchase(kind:String):
- notice="Purchased "+kind if sim.buy(kind) else "Check price and ownership"
+ if sim.buy(kind):
+  notice="Purchased "+kind
+  troupe.action(self,player,"buy")
+ else: notice="Check price and ownership"
  save_game()
 func travel():
  if not sim.unlocked:
@@ -231,6 +227,7 @@ func _process(delta):
  if sim.cash>cash_before:
   var buyer=customers.pop_front()
   customers.push_back(buyer)
+  troupe.action(self,buyer,"sale")
   var sale=create_tween()
   sale.tween_property(buyer,"position",MARKET+Vector3(.8,0,3.3),.36)
   sale.tween_property(buyer,"position",MARKET+Vector3(-2.5,0,3.3),.47)
@@ -255,7 +252,7 @@ func _process(delta):
  player.position.z=clampf(player.position.z,-11,11)
  if direction.length()>0.1: player.rotation.y=lerp_angle(player.rotation.y,atan2(-direction.x,-direction.z),dt*12)
  if driving: tractor.position=player.position; tractor.rotation.y=player.rotation.y
- player.visible=not driving
+ player.visible=true
  worker.visible=sim.worker
  tractor.visible=sim.tractor
  if harvest_clock>=0.18:
@@ -277,6 +274,7 @@ func _process(delta):
    var goal=MARKET+Vector3(-i*1.25,0,1.95)
    customers[i].position=customers[i].position.move_toward(goal,dt*3)
  orchard.tick(self,delta)
+ troupe.tick(self,dt)
  controls.tick(self,delta)
  if autosave>=10: autosave=0; save_game()
 const STOCK={"corn":"resource_corn","wheat":"resource_wheat_bundle","flour":"resource_flour_bag"}
@@ -304,6 +302,10 @@ func display_stock(group:Array[Node3D],parent:Node3D,inv:Dictionary,limit:int):
    if parent==tractor: item.position+=Vector3(0,.15,.54)
    item.rotation.z=(1-i%3)*.24
 func bounce(pos:Vector3,destination:Node3D,kind:String):
+ if destination==player or destination==worker:
+  troupe.action(self,destination,"harvest")
+ else: troupe.action(self,player if pos.distance_to(player.position)<1.2 else worker,"deposit")
+ if controls.reduced_motion: return
  var item=asset_model(STOCK[kind],self,1.65)
  item.position=pos
  var tween=create_tween()
@@ -314,14 +316,16 @@ func bounce(pos:Vector3,destination:Node3D,kind:String):
  tween.tween_callback(item.queue_free)
 func interact(pos:Vector3,inv:Dictionary,limit:int):
  if pos.distance_to(MILL)<2.5:
-  sim.transfer_up_to(inv,sim.mill,"wheat",40)
+  if sim.transfer_up_to(inv,sim.mill,"wheat",40)>0: troupe.action(self,player,"mill")
   sim.transfer_up_to(sim.mill,inv,"flour",limit)
  if pos.distance_to(MARKET)<2.6:
   for key in ["corn","wheat","flour"]:
    if sim.transfer_up_to(inv,sim.market,key,100)>0: bounce(pos+Vector3.UP,self_marker(MARKET),key)
  if pos.distance_to(CASH)<1.8 and inv==sim.bag:
   var n:int=sim.collect()
-  if n>0: notice="Collected $%d at the till"%n
+  if n>0:
+   troupe.action(self,player,"cash")
+   notice="Collected $%d at the till"%n
 func self_marker(pos:Vector3)->Node3D:
  var n=Node3D.new()
  add_child(n)
