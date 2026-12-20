@@ -91,3 +91,5 @@ Pending: normal fresh graphical loop, simulated touch, save/reload, bounds/caps/
 Graphical inspection refinement: market anchor moved clear of the loading crate/customer cluster; exact footprint remains runtime-owned. Lead takes station presentation ownership after specialist handoff for final caption spacing. Purchase success retains its local confirmation instead of being overwritten by the next upgrade shortfall.
 
 Final approach refinement: hire footprint placed on the clear apron south of the market, away from the tree canopy and common lane. Lead takes verification file ownership after test handoff to update this explicit geometry assertion and append final evidence.
+
+Lead additionally claims new game/tests/stations_play.gd, stations_touch.gd and UIDs, tools/stations.sh to retain the exact normal-input graphical reproduction used for this pass. These fresh isolated harnesses never seed funds, teleport actors or reset saves.

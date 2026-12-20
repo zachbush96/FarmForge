@@ -159,7 +159,7 @@ func tick(farm,delta:float):
   pad.inner.material_override.albedo_color=state_color(state)
   pad.title.text=str(view.get("title",""))
   pad.detail.text=str(view.get("detail",""))
-  var near=farm.player.position.distance_to(view.position)<3.0
+  var near=farm.player.position.distance_to(view.position)<2.4
   pad.detail.visible=near
   # Keep far labels quiet, and avoid showing instructions over open sheets.
   var quiet=farm.controls.sheet.visible
@@ -174,7 +174,7 @@ func tick(farm,delta:float):
   pad.feedback.visible=pad.age>0 and not quiet
   if pad.feedback.visible:
    var rise=0.0 if farm.controls.reduced_motion else (1.0-pad.age/1.1)*.34
-   pad.feedback.position=Vector3(0,1.65+rise,0)
+   pad.feedback.position=Vector3(0,2.7+rise,0)
 
 func feedback(id:String,text:String):
  if not pads.has(id): return
@@ -183,5 +183,5 @@ func feedback(id:String,text:String):
  pad.feedback.text=text
  pad.last_feedback=text
  pad.age=1.1
- pad.feedback.position=Vector3(0,1.65,0)
+ pad.feedback.position=Vector3(0,2.7,0)
  pad.feedback.show()
