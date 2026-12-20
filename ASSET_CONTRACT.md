@@ -1,0 +1,2 @@
+# Asset contract v1
+Stable IDs in manifests; meters; Y up; forward -Z; centered grounded origin; applied transforms. Optimized GLB with embedded materials. Avoid external textures or include their original source and license. Record bounding box, triangle count, animation names, sockets and collision recommendations. Validate import before replacing fallback geometry. Small optimized GLBs use ordinary Git; evaluate LFS only if binaries grow substantially. No credentials or machine identifiers.

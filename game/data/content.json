@@ -1,0 +1,1 @@
+{"schema":1,"crops":{"corn":{"regrow":8,"yield":1,"price":3},"wheat":{"regrow":10,"yield":1,"price":4}},"recipes":{"flour":{"inputs":{"wheat":2},"outputs":{"flour":1},"duration":5,"price":12}},"regions":[{"id":"greenfield","name":"Greenfield Valley","cost":0},{"id":"orchard","name":"Orchard County","cost":120}]}

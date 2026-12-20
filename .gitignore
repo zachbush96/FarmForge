@@ -1,0 +1,16 @@
+game/.godot/
+.DS_Store
+*.blend1
+*.blend2
+build/
+exports/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.p12
+*.mobileprovision
+*.cer
+.env*
+local.*
+*.ipa
+*.xcarchive

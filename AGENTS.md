@@ -1,0 +1,2 @@
+# FarmForge development contract
+Lead owns main, project configuration and integration. Use feat/<subsystem> worktrees for independent work. Require import checks, simulation tests and graphical launch before integration. Never commit signing material, local saves, device configuration, credentials or personal history. Original content only. Public source repository is explicitly approved. Asset team owns asset_factory and game/assets; gameplay team owns scripts and systems. Record partial features honestly.
