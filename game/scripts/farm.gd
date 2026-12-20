@@ -10,17 +10,10 @@ var camera:Camera3D
 var crops:Array[Node3D]=[]
 var stack:Array[Node3D]=[]
 var worker_stack:Array[Node3D]=[]
-var hud:Label
-var message:Label
-var region_title:Label
 var cash_mesh:Node3D
 var goods:Array[Node3D]=[]
 var customers:Array[Node3D]=[]
 var joystick:Vector2=Vector2.ZERO
-var joy_origin:Vector2=Vector2.ZERO
-var joy_id:int=-1
-var joy_base:Panel
-var joy_knob:Panel
 var velocity:Vector3=Vector3.ZERO
 var driving:bool=false
 var elapsed:float=0
@@ -31,8 +24,7 @@ var worker_reason:String="Waiting for ripe crops"
 var notice:String="Welcome! Walk into the golden corn."
 var slot:int=1
 var speed:float=1
-var developer:bool=false
-var dev_panel:VBoxContainer
+var controls=preload("res://scripts/controls.gd").new()
 var floor_mesh:MeshInstance3D
 const MARKET=Vector3(-7,0,6)
 const CASH=Vector3(-4,0,7)
@@ -171,77 +163,12 @@ func _ready():
  camera.position=Vector3(15,24,24)
  camera.look_at(Vector3.ZERO)
  orchard.setup(self,sun,env)
- make_ui()
+ add_child(controls)
+ controls.setup(self)
  update_region()
  if "--playtest" in OS.get_cmdline_user_args(): call_deferred("run_playtest")
-func make_ui():
- var canvas=CanvasLayer.new()
- add_child(canvas)
- var root=Control.new()
- root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- root.mouse_filter=Control.MOUSE_FILTER_IGNORE
- canvas.add_child(root)
- var top=PanelContainer.new()
- root.add_child(top)
- top.position=Vector2(20,16)
- top.size=Vector2(940,95)
- var vb=VBoxContainer.new()
- top.add_child(vb)
- region_title=Label.new()
- region_title.add_theme_font_size_override("font_size",26)
- vb.add_child(region_title)
- hud=Label.new()
- hud.add_theme_font_size_override("font_size",18)
- vb.add_child(hud)
- message=Label.new()
- message.position=Vector2(24,117)
- message.add_theme_font_size_override("font_size",19)
- root.add_child(message)
- var buttons=VBoxContainer.new()
- root.add_child(buttons)
- buttons.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
- buttons.position=Vector2(1010,18)
- buttons.size=Vector2(245,600)
- add_button(buttons,"Backpack +8 • $25",func():purchase("capacity"))
- add_button(buttons,"Hire worker • $45",func():purchase("worker"))
- add_button(buttons,"Buy tractor • $90",func():purchase("tractor"))
- add_button(buttons,"Ride / exit tractor [E]",toggle_vehicle)
- add_button(buttons,"Unlock Orchard • $120",func():purchase("region"))
- add_button(buttons,"Travel to other farm",travel)
- add_button(buttons,"Save now",save_game)
- add_button(buttons,"Save slot: 1 / 2 / 3",switch_slot)
- add_button(buttons,"Zoom camera",func():camera.size=20 if camera.size>22 else 28)
- add_button(buttons,"30 / 60 FPS",func():Engine.max_fps=30 if Engine.max_fps==60 else 60)
- var help=Label.new()
- root.add_child(help)
- help.position=Vector2(240,674)
- help.text="WASD / arrows / controller • Drag lower-left to move • Harvest & deposit automatically"
- joy_base=Panel.new()
- root.add_child(joy_base)
- joy_base.position=Vector2(45,490)
- joy_base.size=Vector2(160,160)
- joy_base.modulate=Color(0.7,0.85,0.85,0.5)
- joy_base.mouse_filter=Control.MOUSE_FILTER_IGNORE
- joy_knob=Panel.new()
- root.add_child(joy_knob)
- joy_knob.size=Vector2(55,55)
- joy_knob.position=Vector2(97,542)
- joy_knob.mouse_filter=Control.MOUSE_FILTER_IGNORE
- dev_panel=VBoxContainer.new()
- root.add_child(dev_panel)
- dev_panel.position=Vector2(350,210)
- dev_panel.visible=false
- add_button(dev_panel,"DEV: add $200",func():sim.money+=200)
- add_button(dev_panel,"DEV: speed 1x / 5x",func():speed=5 if speed==1 else 1)
- add_button(dev_panel,"DEV: test same gameplay actions",run_playtest)
-func add_button(parent:Node,text:String,action:Callable):
- var b=Button.new()
- b.text=text
- b.custom_minimum_size=Vector2(235,43)
- b.pressed.connect(action)
- parent.add_child(b)
 func purchase(kind:String):
- notice="Purchased "+kind if sim.buy(kind) else "Need more money, or already owned. Harvest and sell to earn."
+ notice="Purchased "+kind if sim.buy(kind) else "Check price and ownership"
  save_game()
 func travel():
  if not sim.unlocked:
@@ -284,30 +211,16 @@ func load_game():
   if data is Dictionary and sim.restore(data):
    var seconds=maxf(0,Time.get_unix_time_from_system()-float(data.get("saved_at",Time.get_unix_time_from_system())))
    var summary=sim.offline(seconds)
-   notice="Offline %.0fs: $%d market cash, %d flour. Workers paused."%[seconds,summary.revenue,summary.flour_produced]
+   notice="Away %.0fs • $%d sales • %d flour"%[seconds,summary.revenue,summary.flour_produced]
    save_game()
 func _notification(what):
  if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: save_game()
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
   joystick=Vector2.ZERO
-  joy_id=-1
   velocity=Vector3.ZERO
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed:
-  if event.keycode==KEY_E: toggle_vehicle()
-  if event.keycode==KEY_F10:
-   developer=not developer
-   dev_panel.visible=developer
- if event is InputEventScreenTouch:
-  var pos=event.position
-  if event.pressed and pos.x<get_viewport().get_visible_rect().size.x*0.4 and pos.y>200:
-   joy_id=event.index
-   joy_origin=pos
-  elif event.index==joy_id:
-   joy_id=-1
-   joystick=Vector2.ZERO
- if event is InputEventScreenDrag and event.index==joy_id:
-  joystick=((event.position-joy_origin)/65).limit_length()
+  if event.keycode==KEY_E and not event.echo and not controls.sheet.visible: toggle_vehicle()
 func _process(delta):
  var dt=minf(delta,0.1)*speed
  elapsed+=dt
@@ -329,11 +242,12 @@ func _process(delta):
   fly.tween_property(tip,"position",CASH+Vector3.UP*.6,.36)
   fly.tween_callback(tip.queue_free)
  var move=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
- if joystick.length()>0.1: move=joystick
+ if joystick.length()>0.001: move=joystick
  if Input.get_connected_joypads().size()>0:
   var id=Input.get_connected_joypads()[0]
   var axis=Vector2(Input.get_joy_axis(id,JOY_AXIS_LEFT_X),Input.get_joy_axis(id,JOY_AXIS_LEFT_Y))
   if axis.length()>0.18: move=axis
+ if controls.sheet.visible: move=Vector2.ZERO
  var direction=Vector3(move.x,0,move.y).limit_length()
  velocity=velocity.move_toward(direction*(8 if driving else 5),dt*22)
  player.position+=velocity*dt
@@ -363,10 +277,7 @@ func _process(delta):
    var goal=MARKET+Vector3(-i*1.25,0,1.95)
    customers[i].position=customers[i].position.move_toward(goal,dt*3)
  orchard.tick(self,delta)
- joy_knob.position=Vector2(97,542)+joystick*55
- region_title.text="FARMFORGE  /  "+("Greenfield Valley" if sim.region==0 else "Orchard County")
- hud.text="$%d  |  Backpack %d/%d  |  Market %d  |  Cash $%d  |  Mill: %d wheat / %d flour"%[sim.money,sim.total(sim.bag),sim.capacity,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour]
- message.text=notice+"\n"+("Worker: "+worker_reason if sim.worker else "Goal: harvest → market → collect cash → hire worker ($45)")
+ controls.tick(self,delta)
  if autosave>=10: autosave=0; save_game()
 const STOCK={"corn":"resource_corn","wheat":"resource_wheat_bundle","flour":"resource_flour_bag"}
 func display_stock(group:Array[Node3D],parent:Node3D,inv:Dictionary,limit:int):
@@ -410,7 +321,7 @@ func interact(pos:Vector3,inv:Dictionary,limit:int):
    if sim.transfer_up_to(inv,sim.market,key,100)>0: bounce(pos+Vector3.UP,self_marker(MARKET),key)
  if pos.distance_to(CASH)<1.8 and inv==sim.bag:
   var n:int=sim.collect()
-  if n>0: notice="Collected $%d! Try an upgrade or hire a worker."%n
+  if n>0: notice="Collected $%d at the till"%n
 func self_marker(pos:Vector3)->Node3D:
  var n=Node3D.new()
  add_child(n)

@@ -62,6 +62,12 @@ func play():
   await go(-4,6.6)
   mark("cash%d"%lap)
   if OS.get_environment("SHORT")=="yes":
+   farm.controls.open_settings()
+   await create_timer(.4).timeout
+   mark("settings")
+   farm.controls.show_farm()
+   await create_timer(.35).timeout
+   mark("management")
    farm.save_game()
    quit()
    return

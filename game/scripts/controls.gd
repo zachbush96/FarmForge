@@ -25,7 +25,7 @@ var waypoint := Vector3.ZERO
 var last_notice := ""
 var remaining := 0.0
 var zoom := 14.2
-var status := Label.new()
+var status:Label
 
 func pref(key, fallback):
  return prefs.get_value("controls",key,fallback)
@@ -300,7 +300,7 @@ func tick(f,delta):
  ride.text="Step down" if f.driving else "Ride tractor"
  if last_notice!=f.notice:
   last_notice=f.notice
-  if delta>0: remaining=2.2
+  if delta>0 or last_notice.begins_with("Away"): remaining=2.2
  remaining-=delta
  if remaining>0: objective.text=last_notice
  elif n>=sim.capacity: objective.text="Pack full  •  Deliver to market"
