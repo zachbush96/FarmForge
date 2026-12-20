@@ -395,7 +395,7 @@ func tick(f,delta):
   for view in f.station_view():
    if view.id in ["capacity","worker","tractor"] and view.visible and f.player.position.distance_to(view.position)<=float(view.radius):
     station_buy.text="Buy now • $%d"%f.sim.PRICES[view.id]
-    station_buy.visible=true
+    station_buy.visible=not bool(view.get("latched",false))
     break
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
   status.text="$%d   •   Market %d   •   Till $%d   •   Mill %d wheat / %d flour\n%s"%[sim.money,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour,purchase_feedback if not purchase_feedback.is_empty() else f.worker_reason if sim.worker else "No hired hand"]
