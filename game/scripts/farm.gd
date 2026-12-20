@@ -28,7 +28,7 @@ var speed:float=1
 var controls=preload("res://scripts/controls.gd").new()
 var floor_mesh:MeshInstance3D
 const STALL=Vector3(-8.65,0,6)
-const MARKET=Vector3(-7,0,6)
+const MARKET=Vector3(-5.8,0,4.6)
 const CASH=Vector3(-4,0,7)
 const MILL=Vector3(6,0,5)
 const MILL_IN=Vector3(5.6,0,4)
@@ -48,6 +48,7 @@ var stations=preload("res://scripts/stations.gd").new()
 var station_id:String=""
 var station_dwell:float=0
 var station_latched:bool=false
+var station_success:bool=false
 var station_clock:float=0
 var station_suspended:bool=false
 var station_last_detail:String=""
@@ -236,6 +237,7 @@ func cancel_station_intent():
  station_dwell=0
  station_clock=0
  station_latched=true
+ station_success=false
  station_last_detail=""
 func station_action()->bool:
  if station_suspended or controls.sheet.visible or protected_slot or driving: return false
@@ -245,10 +247,12 @@ func station_action()->bool:
   station_id=current
   station_dwell=0
   station_latched=false
+  station_success=false
  if station_latched: return false
  station_latched=true
  station_dwell=0
  var ok=purchase(current)
+ station_success=ok
  if not ok: stations.feedback(current,notice)
  return ok
 func station_tick(delta:float):
@@ -261,6 +265,7 @@ func station_tick(delta:float):
   station_dwell=0
   station_clock=0
   station_latched=false
+  station_success=false
   station_last_detail=""
  if current.is_empty(): return
  var dt=clampf(delta,0,0.1) if is_finite(delta) else 0.0
@@ -280,7 +285,7 @@ func station_tick(delta:float):
  for zone in station_view():
   if zone.id==current and zone.detail!=station_last_detail:
    station_last_detail=zone.detail
-   if zone.state in ["full","blocked"]: stations.feedback(current,zone.detail)
+   if current not in ["capacity","worker","tractor"] and zone.state in ["full","blocked"]: stations.feedback(current,zone.detail)
 func station_view()->Array:
  var result:Array=[]
  for zone in ZONES:
@@ -297,7 +302,7 @@ func station_view()->Array:
     elif sim.total(sim.bag)==0: view.state="empty"; detail="Bring corn, wheat or flour"
     else: detail="Stand here to deliver · "+detail
    "cash":
-    detail="Collect $%d"%sim.cash if sim.cash else "Till empty · customers buy displayed goods"
+    detail="Collect $%d"%sim.cash if sim.cash else "Till empty · deliver produce first"
     if sim.cash==0: view.state="empty"
    "mill_in":
     detail="2 wheat → 1 flour · 5s · %d wheat stored"%sim.mill.wheat
@@ -305,7 +310,7 @@ func station_view()->Array:
     elif sim.mill.wheat==1: detail="Needs 1 more wheat · 2 wheat → 1 flour"
     elif sim.bag.wheat==0 and sim.mill.wheat<2: view.state="blocked"; detail="Bring wheat · 2 wheat → 1 flour"
     if sim.mill.wheat>=2 and sim.mill.flour<20:
-     view["progress"]=clampf(sim.mill_clock/5.0,0,1)
+     view["progress"]=clampf(sim.mill_clock/float(sim.content.recipes.flour.duration),0,1)
      view.state="active"
    "mill_out":
     detail="Flour ready: %d · stand here to pick up"%sim.mill.flour
@@ -319,7 +324,9 @@ func station_view()->Array:
     detail=reason if not reason.is_empty() else "Stand 0.8s or press E · leave to cancel"
     if station_id==zone.id:
      view["progress"]=station_dwell/PURCHASE_DWELL
-     if station_latched: detail="Step off to rearm" if reason.is_empty() else reason
+     if station_latched:
+      detail="Purchased · step off to rearm" if station_success else reason if not reason.is_empty() else "Step off to rearm"
+      if station_success: view.state="ready"
      elif station_dwell>0: view.state="active"
   view["detail"]=detail
   result.append(view)
