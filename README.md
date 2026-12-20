@@ -2,15 +2,22 @@
 
 Grow corn and wheat, fill a roadside stall and put a farmhand in charge of flour deliveries. This original Godot 4.5.2 farming game runs locally in landscape with no ads, accounts or purchases. The current farm is a playable development build.
 
-[![Cider Hollow at the start of a new farm](docs/media/cider-start.png)](docs/media/cider.mp4)
+## Finding your way around Cider Hollow
 
-[Watch the desktop route with in-game sound](https://github.com/zachbush96/FarmForge/raw/refs/heads/main/docs/media/cider.mp4) · [Before and after](reports/HILL.md) · [Independent review](reports/CRITIC.md)
-
-| Full pack | Tractor harvest |
+| Tap to move · simulated touch | Building visibility · desktop |
 |---|---|
-| ![Corn and wheat in a full backpack](docs/media/cider-load1.png) | ![Seated farmer driving the red tractor](docs/media/cider-ride.png) |
+| ![Farmer beside the market after the lower-left tap](docs/media/review-stall.png) | ![Farmer visible through the mill](docs/media/review-mill.png) |
+| ![Progress toward the first pack upgrade at the till](docs/media/review-pack.png) | ![Driver visible through the striped awning](docs/media/review-driver.png) |
 
-Captured directly from [6ba54e6](https://github.com/zachbush96/FarmForge/tree/6ba54e680de56b86e7392e594977f23d5a3e8bf8) in the Mac viewport. The script uses keyboard events, clicks visible buttons and waits for customer purchases in real time. It starts empty. No development money, warps or speed changes. The recording ends at the first flour pickup. Device and human playtests are separate.
+Enable **Settings → Tap to move**. Tap the stall or mill to walk to its loading area. Drag on the stick side to steer. Buildings turn translucent when they would hide a farmer or driver.
+
+| Mixed harvest · desktop | Theme purchase · desktop |
+|---|---|
+| ![A full pack with wheat offers a choice between milling and selling](docs/media/review-wheat.png) | ![Orchard theme price and shared farm explanation before purchase](docs/media/review-theme.png) |
+
+These are Godot viewport captures on Mac from [ce0d944](https://github.com/zachbush96/FarmForge/tree/ce0d944bb0bfa1126ce123bb5691b8313c46fa5e). The left column of the first table uses injected screen touches. The other views use scripted desktop controls. The driver and theme tests use development funds. Physical iPhone input remains unverified.
+
+[Interaction tests](reports/INTERACTIONS.md) · [Earlier gameplay video with sound, build 6ba54e6](https://github.com/zachbush96/FarmForge/raw/refs/heads/main/docs/media/cider.mp4) · [Original overhaul](reports/HILL.md)
 
 ## Play
 

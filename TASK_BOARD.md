@@ -70,3 +70,5 @@ Both reviewed in detached worktrees with 48/48 structural and runtime checks. St
 
 ## FF-020 bounded review follow-up
 Mac lead on main owns game/scripts/{farm,orchard,controls}.gd, game/tests/route.gd, README, docs/media/review-* and reports/INTERACTIONS.md for the e4ede1d review. Verify fresh taps, building visibility, purchase disclosure, objectives, route and unsigned build. No asset production or additional review round.
+
+FF-020 closed at game source ce0d944. See reports/INTERACTIONS.md for the verification and README for same-build captures. Physical iPhone testing remains open.
