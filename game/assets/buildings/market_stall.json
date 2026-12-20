@@ -2,15 +2,15 @@
   "id": "market_stall",
   "category": "buildings",
   "path": "game/assets/buildings/market_stall.glb",
-  "version": 1,
-  "sha256": "6a96c8b1fc5b6ff8ce1db0db3ca2932637d8379c23119bb74307823240aef655",
+  "version": 2,
+  "sha256": "37632aa882dad3e43a579497b6fed3532246bbf580d7def0cc02c9d843707a68",
   "dimensions_m": [
     1.9,
     2.04,
     1.2
   ],
-  "triangle_count": 176,
-  "material_count": 2,
+  "triangle_count": 3780,
+  "material_count": 1,
   "animation_clips": [],
   "sockets": [
     "socket_interact",
@@ -18,6 +18,22 @@
   ],
   "preview_path": "game/assets/buildings/market_stall.png",
   "license": "CC0-1.0",
-  "generator": "asset_factory/generate_assets.py",
-  "validation_status": "pass"
+  "generator": "asset_factory/source/cider.py",
+  "validation_status": "pass",
+  "source_hash": "f89071a25a3653fa427797a8faaa2d9933bd65bcd250b43e6afeb1321494b466",
+  "texture_count": 1,
+  "textures": [
+    {
+      "source": "asset_factory/source/cider.png",
+      "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+      "role": "baseColor",
+      "size": [
+        128,
+        128
+      ],
+      "format": "sRGB PNG opaque",
+      "rgba8_mip_bytes": 87380
+    }
+  ],
+  "migration": "Single static mesh named by ID replaces internal component meshes/materials. Sockets unchanged. Leaves spread on depth axis. Use existing game proximity zones."
 }

@@ -2,19 +2,35 @@
   "id": "crop_wheat_mature",
   "category": "crops",
   "path": "game/assets/crops/crop_wheat_mature.glb",
-  "version": 1,
-  "sha256": "80f993bffd0bfb3a6cbbda02789456118f6bff5dbee8dbbc8f94523297575641",
+  "version": 2,
+  "sha256": "cfbd317682448fbd5a0f68ca9c06c0e06f2067aa63b1a5a506a8370497f72b16",
   "dimensions_m": [
     0.6098,
     0.979,
-    0.14
+    0.4652
   ],
-  "triangle_count": 472,
-  "material_count": 4,
+  "triangle_count": 460,
+  "material_count": 1,
   "animation_clips": [],
   "sockets": [],
   "preview_path": "game/assets/crops/crop_wheat_mature.png",
   "license": "CC0-1.0",
-  "generator": "asset_factory/generate_assets.py",
-  "validation_status": "pass"
+  "generator": "asset_factory/source/cider.py",
+  "validation_status": "pass",
+  "source_hash": "f89071a25a3653fa427797a8faaa2d9933bd65bcd250b43e6afeb1321494b466",
+  "texture_count": 1,
+  "textures": [
+    {
+      "source": "asset_factory/source/cider.png",
+      "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+      "role": "baseColor",
+      "size": [
+        128,
+        128
+      ],
+      "format": "sRGB PNG opaque",
+      "rgba8_mip_bytes": 87380
+    }
+  ],
+  "migration": "Single static mesh named by ID replaces internal component meshes/materials. Sockets unchanged. Leaves spread on depth axis. Use existing game proximity zones."
 }

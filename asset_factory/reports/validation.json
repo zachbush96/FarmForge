@@ -9,7 +9,7 @@
     "exported triangle counts",
     "category triangle budgets",
     "material counts",
-    "no textures",
+    "embedded atlas matches source, UV and budget for v2, no textures for v1",
     "socket presence",
     "preview existence"
   ],
@@ -33,7 +33,7 @@
       "id": "crop_corn_mature",
       "status": "pass",
       "errors": [],
-      "triangles": 360
+      "triangles": 432
     },
     {
       "id": "crop_corn_harvested",
@@ -57,7 +57,7 @@
       "id": "crop_wheat_mature",
       "status": "pass",
       "errors": [],
-      "triangles": 472
+      "triangles": 460
     },
     {
       "id": "crop_wheat_harvested",
@@ -117,13 +117,13 @@
       "id": "resource_corn",
       "status": "pass",
       "errors": [],
-      "triangles": 96
+      "triangles": 188
     },
     {
       "id": "resource_wheat_bundle",
       "status": "pass",
       "errors": [],
-      "triangles": 156
+      "triangles": 280
     },
     {
       "id": "resource_carrot",
@@ -153,7 +153,7 @@
       "id": "resource_flour_bag",
       "status": "pass",
       "errors": [],
-      "triangles": 92
+      "triangles": 228
     },
     {
       "id": "resource_bread",
@@ -237,7 +237,7 @@
       "id": "market_stall",
       "status": "pass",
       "errors": [],
-      "triangles": 176
+      "triangles": 3780
     },
     {
       "id": "cash_point",

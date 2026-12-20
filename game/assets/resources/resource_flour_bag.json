@@ -2,19 +2,35 @@
   "id": "resource_flour_bag",
   "category": "resources",
   "path": "game/assets/resources/resource_flour_bag.glb",
-  "version": 1,
-  "sha256": "41a3b9f1733e76684dfc1c75bcaf8231c2ca0876f57e3141572deddafa24ce11",
+  "version": 2,
+  "sha256": "f1f7fb6af599909af04cbb15f309c14f7843fb1e407a7ae7bba72afff07ef742",
   "dimensions_m": [
     0.25,
     0.3,
     0.18
   ],
-  "triangle_count": 92,
+  "triangle_count": 228,
   "material_count": 1,
   "animation_clips": [],
   "sockets": [],
   "preview_path": "game/assets/resources/resource_flour_bag.png",
   "license": "CC0-1.0",
-  "generator": "asset_factory/generate_assets.py",
-  "validation_status": "pass"
+  "generator": "asset_factory/source/cider.py",
+  "validation_status": "pass",
+  "source_hash": "f89071a25a3653fa427797a8faaa2d9933bd65bcd250b43e6afeb1321494b466",
+  "texture_count": 1,
+  "textures": [
+    {
+      "source": "asset_factory/source/cider.png",
+      "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+      "role": "baseColor",
+      "size": [
+        128,
+        128
+      ],
+      "format": "sRGB PNG opaque",
+      "rgba8_mip_bytes": 87380
+    }
+  ],
+  "migration": "Single static mesh named by ID replaces internal component meshes/materials. Sockets unchanged. Leaves spread on depth axis. Use existing game proximity zones."
 }
