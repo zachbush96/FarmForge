@@ -69,3 +69,11 @@ Retain. The route still waits at the till for upgrades, and unlocks automation m
 ### Separate gesture checks 3508877
 
 At 1340×620 and 1136×640, emulated touch moved the farmer about one world unit. The fixed-stick menu and management panel fit in both captures. Both logs reported GESTURES_AND_PROTECTION true and PREFERENCES_RESTORED after restart. The JSON parse error accompanies the intentionally invalid slot test. These desktop checks do not verify physical cutouts or tactile response.
+
+## Dispatch 6ba54e6 — 81/100
+
+17 + 14 + 12 + 13 + 13 + 8 + 0 + 4. Keep. Compared with Lane and Harvest, the till caption clears the collecting farmer at 11.38 s and the empty tractor bay has no misleading label at 73.77 s. At 82.38 s the Farm panel clearly marks All crops and offers Corn only and Mill flour alongside the worker status. This capture precedes the scripted mouse click on Mill flour.
+
+Fresh synthetic key and live button route. First worker pick 43.46 s, driving 72.39 s, first flour 81.05 s. Worker took flour at 88.63 s. Frames 1468 and 1510 show the loaded worker walking left from the mill past the tractor. At 92.74 s delivery registered and the counter showed a sack. The farmer still held one flour. Restart retained that flour and $3, with till cash rising from $71 to $98. This alone cannot establish long offline worker behavior or job persistence.
+
+The till caption still overlaps the passing worker in frame 1510. Pacing remains unusually fast on this optimized route. No evidence here of Corn only selection, physical touch or sustained iPhone performance. Desktop frame times sampled through production were 17.05 ms median and 19.67 ms p95.
