@@ -55,11 +55,15 @@ func harvest(index:int,inv:Dictionary,limit:int)->bool:
  inv[c.type]=int(inv.get(c.type,0))+1
  c.growth=0.0
  return true
+func buy_reason(kind:String)->String:
+ if not PRICES.has(kind): return "Unknown purchase"
+ if kind=="capacity" and capacity+8>MAX_CAPACITY: return "Pack capacity limit reached"
+ if (kind=="worker" and worker) or (kind=="tractor" and tractor) or (kind=="region" and unlocked): return "Already owned"
+ if money<int(PRICES[kind]): return "Need $%d more"%(int(PRICES[kind])-money)
+ return ""
 func buy(kind:String)->bool:
- if not PRICES.has(kind) or (kind=="capacity" and capacity+8>MAX_CAPACITY): return false
- var cost:int=PRICES[kind]
- if money<cost or (kind=="worker" and worker) or (kind=="tractor" and tractor) or (kind=="region" and unlocked): return false
- money-=cost
+ if not buy_reason(kind).is_empty(): return false
+ money-=int(PRICES[kind])
  match kind:
   "capacity": capacity+=8
   "worker": worker=true
