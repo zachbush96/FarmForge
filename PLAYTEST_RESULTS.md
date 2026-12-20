@@ -6,3 +6,5 @@ Godot 4.5.2: headless import passed. Authoritative simulation suite: 30 checks p
 Evidence: reports/asset-integrated.png. Scenario uses real runtime actions with teleports and development funds. Actual keyboard/touch/controller, save/restart through UI and balanced progression await independent playtesting. See docs/QA_HANDOFF.md and reports/INDEPENDENT_QA.md.
 
 Native: iOS project export and unsigned generic device build succeeded; arm64 Simulator link failed against x86_64-only Godot template; no signed install or phone launch verified.
+
+Focused independent-finding regressions: 17 passed, 0 failed on integrated simulation; exact one-year 40-wheat case produces 20 flour in sampled 0.027 ms, with partition equivalence and legacy-clock/save compatibility. See reports/QA_REGRESSIONS.md.

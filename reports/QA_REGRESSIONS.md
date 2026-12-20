@@ -1,0 +1,10 @@
+# Independent QA regression closure
+The independent desktop review tested first-playable 50543fbc6516cefcc6fa8166d97223fac6e7e5c5. Its two P1 findings were rechecked against integrated c2d1a3a6ff2422437eddda3676f0d5cbd6467a8b. That integrated checkpoint already contains the runtime fixes; this follow-up adds focused regression coverage without changing simulation rules or save version.
+
+- MAC-QA-001: negative money/capacity rejected atomically; existing target state remains unchanged. Regressions also reject negative money, cash, earnings and each inventory, plus missing resource keys/crops.
+- MAC-QA-002: tick(31536000) with 40 wheat produces 20 flour, leaves zero wheat and zero clock. Sampled elapsed time: 0.027 ms on desktop, versus the independent baseline sample of 9888.67 ms producing only one flour. This is a small isolated simulation timing, not a frame-time or phone benchmark. Runtime uses input/output/demand-limited arithmetic and has no elapsed-time cap.
+- One-year result agrees with partitioned active simulation for market, mill, cash, crop growth and clocks. JSON schema-v1 roundtrip remains compatible. A legacy save with 38 wheat, 1 flour and an accumulated clock of 31535995 restores and completes the remaining 19 batches.
+
+Focused regression suite: 17 passed, 0 failed. Existing suite: 30 passed, 0 failed. Reproduce with `godot --headless --path game --script res://tests/qa_regressions.gd` and `godot --headless --path game --script res://tests/simulation_test.gd`.
+
+The independent baseline review also verified normal desktop keyboard harvest → deposit → sale → cash, earning $24 without development grants, and persisted-state restore. That manual observation was on the first-playable checkpoint, not a new hardware-input test of integrated assets. Small world labels and right-column occlusion remain UI issues. Offline workers, independent regions, actual touch/controller and signed phone launch remain incomplete/unverified. No Simulator workaround or machine configuration change was attempted in this follow-up.
