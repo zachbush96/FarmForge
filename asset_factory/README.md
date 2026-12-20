@@ -37,3 +37,15 @@ are resident separately. This is an estimate, not measured device memory.
 Local Godot 4.5.2 checks use `--headless --path game --import` then
 `--headless --path game --script res://tests/asset_test.gd`. See
 reports/cider-godot.json for bounds. Device review remains separate.
+
+## Homestead revision
+
+Run the same Blender command with `asset_factory/source/homestead.py`
+after cider.py and repeat validation. This CC0-1.0 generator uses the
+Cider geometry library and identical atlas. Across ten models, separate
+copies would cost at most 873,800 bytes of decoded RGBA8 mip chains.
+[Four building comparisons](reports/homestead-compare.png) show the
+new slate ribs, timber work, planter boxes and mill vanes. The mill's
+`rotor` mesh turns on its own Z axis. Building dimensions and all socket
+transforms remain unchanged. See reports/homestead-godot.json for
+the combined import check.
