@@ -14,9 +14,12 @@ var money := Label.new()
 var load_text := Label.new()
 var objective := Label.new()
 var ride := Button.new()
+var station_buy := Button.new()
 var pad := Panel.new()
 var thumb := Panel.new()
 var sheet := ColorRect.new()
+var sheet_panel := PanelContainer.new()
+var sheet_scroll := ScrollContainer.new()
 var page := VBoxContainer.new()
 var finger := -1
 var pressed_at:=Vector2.ZERO
@@ -30,6 +33,7 @@ var last_notice := ""
 var remaining := 0.0
 var zoom := 14.2
 var status:Label
+var purchase_feedback := ""
 
 func pref(key, fallback):
  return prefs.get_value("controls",key,fallback)
@@ -64,7 +68,11 @@ func action(parent,title:String,fn:Callable,b:=Button.new(),fill:=PAPER):
   b.add_theme_stylebox_override(state,skin(GOLD if state=="pressed" else fill.lightened(.1) if state=="hover" else fill))
  for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
   b.add_theme_color_override(key,INK)
- b.focus_mode=Control.FOCUS_NONE
+ b.focus_mode=Control.FOCUS_ALL
+ var focus=skin(fill.lightened(.12))
+ focus.border_color=INK
+ focus.set_border_width_all(3)
+ b.add_theme_stylebox_override("focus",focus)
  b.pressed.connect(fn)
  return b
 
@@ -121,17 +129,20 @@ func setup(f):
  thumb.add_theme_stylebox_override("panel",skin(Color("fff5dcaa"),55,1))
  action(safe,"Ride",farm.toggle_vehicle,ride,GOLD)
  ride.size=Vector2(196,74)
+ action(safe,"Buy now",farm.station_action,station_buy,GOLD)
+ station_buy.size=Vector2(246,66)
+ station_buy.hide()
  add_child(sheet)
  sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  sheet.color=Color("12312688")
  sheet.hide()
- var panel=PanelContainer.new()
- sheet.add_child(panel)
- panel.add_theme_stylebox_override("panel",skin(INK,32,6))
- panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
- panel.grow_horizontal=Control.GROW_DIRECTION_BOTH
- panel.grow_vertical=Control.GROW_DIRECTION_BOTH
- panel.add_child(page)
+ sheet.add_child(sheet_panel)
+ sheet_panel.add_theme_stylebox_override("panel",skin(INK,32,6))
+ sheet_panel.add_child(sheet_scroll)
+ sheet_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ sheet_scroll.follow_focus=true
+ sheet_scroll.add_child(page)
+ page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  page.custom_minimum_size.x=660
  page.add_theme_constant_override("separation",14)
  get_viewport().size_changed.connect(layout)
@@ -149,12 +160,19 @@ func layout():
  safe.size=bounds.size-Vector2(44,36)
  var right=bool(pref("right",false))
  ride.position=Vector2(8 if right else safe.size.x-204,safe.size.y-104)
+ station_buy.position=Vector2(8 if right else safe.size.x-254,safe.size.y-184)
  var radius=float(pref("radius",80))
  pad.size=Vector2.ONE*radius*2
  thumb.size=Vector2.ONE*radius*.82
  var edge=radius+float(pref("inset",42))
  origin=Vector2(safe.size.x-edge if right else edge,safe.size.y-edge)
+ layout_sheet(bounds)
  place_pad()
+
+func layout_sheet(bounds:Rect2):
+ var wanted=page.get_combined_minimum_size()+Vector2(32,32)
+ sheet_panel.size=Vector2(minf(704,bounds.size.x-36),minf(wanted.y,bounds.size.y-36))
+ sheet_panel.position=bounds.position+(bounds.size-sheet_panel.size)*.5
 
 func place_pad():
  pad.position=origin-pad.size*.5
@@ -179,12 +197,16 @@ func stop():
   layout()
 
 func _notification(what):
- if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]: stop()
+ if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+  stop()
+  if farm: farm.cancel_station_intent()
 
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
   if e.keycode==KEY_F10: developer()
-  if e.keycode==KEY_ESCAPE: sheet.hide()
+  if e.keycode==KEY_ESCAPE:
+   close_sheet()
+   get_viewport().set_input_as_handled()
   if walking: stop()
  if e is InputEventScreenTouch and e.index==finger and (not e.pressed or e.canceled):
   var tapped=pending_tap and not e.canceled and pressed_at.distance_to(e.position)<=TAP_SLOP
@@ -227,9 +249,21 @@ func stop_motion():
  walking=false
  farm.joystick=Vector2.ZERO
 
+func close_sheet():
+ stop()
+ farm.cancel_station_intent()
+ sheet.hide()
+ for button in safe.find_children("*","Button",true,false):
+  button.focus_mode=Control.FOCUS_ALL
+ get_viewport().gui_release_focus()
+
 func begin(title:String):
  stop()
+ farm.cancel_station_intent()
+ purchase_feedback=""
  sheet.show()
+ for button in safe.find_children("*","Button",true,false):
+  button.focus_mode=Control.FOCUS_NONE
  for child in page.get_children():
   page.remove_child(child)
   child.queue_free()
@@ -237,7 +271,8 @@ func begin(title:String):
  var name_label=Label.new()
  label(head,name_label,title,28,PAPER)
  name_label.custom_minimum_size=Vector2(466,84)
- action(head,"Done",sheet.hide,Button.new(),GOLD)
+ var done=action(head,"Done",close_sheet,Button.new(),GOLD)
+ done.grab_focus()
 
 func line():
  var row=HBoxContainer.new()
@@ -279,14 +314,19 @@ func open_settings():
  choice(row,"Shadows","shadows",[true,false],["On","Off"])
 
 func buy(kind):
- farm.purchase(kind)
- sheet.hide()
+ if farm.purchase(kind):
+  close_sheet()
+ else:
+  purchase_feedback=farm.purchase_reason(kind)
+  last_notice=purchase_feedback
+  remaining=3.2
+  tick(farm,0)
 
 func assign(job):
  farm.sim.worker_job=job
  farm.worker_target=-1
  farm.save_game()
- sheet.hide()
+ close_sheet()
 
 func show_farm():
  begin("Greenfield" if farm.sim.region==0 else "Orchard preview")
@@ -298,7 +338,7 @@ func show_farm():
  row=line()
  if not farm.sim.tractor: action(row,"Tractor   $90",buy.bind("tractor"))
  if farm.sim.unlocked:
-  action(row,"Switch theme",func(): farm.travel(); sheet.hide())
+  action(row,"Switch theme",func(): farm.travel(); close_sheet())
  else: action(row,"Orchard theme   $120",buy.bind("region"))
  label(page,Label.new(),"Orchard changes the scenery only. Crops, workers and money stay shared.",18,PAPER)
  row=line()
@@ -307,8 +347,8 @@ func show_farm():
    var title={"market":"All crops","corn":"Corn only","mill":"Mill flour"}[key]
    action(row,title,assign.bind(key),Button.new(),GOLD if key==farm.sim.worker_job else PAPER)
   row=line()
- action(row,"Save now",func(): farm.save_game(); sheet.hide())
- action(row,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); sheet.hide())
+ action(row,"Save now",func(): farm.save_game(); close_sheet())
+ action(row,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); close_sheet())
 
 func developer():
  begin("Development")
@@ -316,7 +356,8 @@ func developer():
  action(page,"Toggle 5×",func(): farm.speed=5 if farm.speed==1 else 1)
 
 func tick(f,delta):
- if walking:
+ if sheet.visible: layout_sheet(Rect2(safe.position-Vector2(22,18),safe.size+Vector2(44,36)))
+ if walking and not sheet.visible:
   var d=waypoint-f.player.position
   if d.length()<.35+f.velocity.length_squared()/44: stop()
   else: f.joystick=Vector2(d.x,d.z).normalized()
@@ -330,21 +371,31 @@ func tick(f,delta):
   last_notice=f.notice
   if delta>0 or last_notice.begins_with("Away"): remaining=2.2
  remaining-=delta
+ # Keep transaction notices ahead of routine goals. A rejected menu purchase
+ # also stays in the sheet until the next attempt or close.
+ var hint:String=f.station_hint()
  if f.protected_slot: objective.text="Unreadable save • switch slots"
- elif n>=sim.capacity and sim.bag.wheat>=2: objective.text="Pack full  •  Mill wheat or sell at the stall"
- elif sim.capacity==12 and (sim.money>=25 or (sim.earned>0 and f.player.position.distance_to(f.CASH)<2.2)):
-  objective.text="Farm  •  Upgrade pack for $25" if sim.money>=25 else "Pack upgrade  •  $%d of $25"%sim.money
  elif remaining>0: objective.text=last_notice
- elif n>=sim.capacity: objective.text="Pack full  •  Deliver to market"
- elif sim.mill.wheat>=2 and f.player.position.distance_to(f.MILL)<2.5: objective.text="Milling  •  %d wheat left"%sim.mill.wheat
- elif not sim.tractor and sim.money>=90: objective.text="Farm  •  Buy a tractor for $90"
- elif sim.tractor and not f.driving and f.tractor.position==Vector3(9,0,0) and sim.total(sim.bag)==0 and sim.cash==0: objective.text="Find the tractor east of the wheat"
- elif sim.cash>0: objective.text="Collect $%d beside the market"%sim.cash
- elif sim.bag.wheat>=2: objective.text="Take wheat to the mill"
- elif n: objective.text="Deliver to the striped stall"
- elif sim.money>=45 and not sim.worker: objective.text="Farm  •  Hire a hand for $45"
- elif sim.total(sim.market): objective.text="Selling  •  %d left on display"%sim.total(sim.market)
- elif sim.worker: objective.text="Hand  •  "+f.worker_reason
+ elif not hint.is_empty(): objective.text=hint
+ elif n>=sim.capacity: objective.text="Pack full  •  Deliver produce or mill wheat"
+ elif sim.capacity==12 and sim.money>=25: objective.text="Stand on Pack +8 • $25, or open Farm"
+ elif sim.cash>0: objective.text="Collect $%d on the till footprint"%sim.cash
+ elif sim.mill.flour>0 and n<sim.capacity: objective.text="Flour ready • visit the mill output"
+ elif sim.bag.wheat>0: objective.text="Wheat → mill input, or deliver to market"
+ elif n: objective.text="Deliver produce on the market footprint"
+ elif sim.total(sim.market): objective.text="Selling • %d left on display"%sim.total(sim.market)
+ elif sim.mill.wheat>=2: objective.text="Milling • flour arrives at the output"
+ elif sim.mill.wheat==1: objective.text="Mill needs 1 more wheat"
+ elif sim.money>=45 and not sim.worker: objective.text="Hire a hand • stand on $45 pad or open Farm"
+ elif not sim.tractor and sim.money>=90: objective.text="Tractor • stand on $90 pad or open Farm"
+ elif sim.worker: objective.text="Hand • "+f.worker_reason
  else: objective.text="Walk through the golden corn"
+ station_buy.visible=false
+ if not sheet.visible and not f.driving:
+  for view in f.station_view():
+   if view.id in ["capacity","worker","tractor"] and view.visible and f.player.position.distance_to(view.position)<=float(view.radius):
+    station_buy.text="Buy now • $%d"%f.sim.PRICES[view.id]
+    station_buy.visible=true
+    break
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
-  status.text="$%d   •   Market %d   •   Till $%d   •   Mill %d wheat / %d flour\n%s"%[sim.money,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour,f.worker_reason if sim.worker else "No hired hand"]
+  status.text="$%d   •   Market %d   •   Till $%d   •   Mill %d wheat / %d flour\n%s"%[sim.money,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour,purchase_feedback if not purchase_feedback.is_empty() else f.worker_reason if sim.worker else "No hired hand"]
