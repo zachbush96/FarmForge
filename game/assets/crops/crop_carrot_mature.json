@@ -1,0 +1,20 @@
+{
+  "id": "crop_carrot_mature",
+  "category": "crops",
+  "path": "game/assets/crops/crop_carrot_mature.glb",
+  "version": 1,
+  "sha256": "601420b49dca9834347651db1ceb80ca538e5a2342d4cc6d154da3615f593955",
+  "dimensions_m": [
+    0.6098,
+    0.85,
+    0.15
+  ],
+  "triangle_count": 320,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_carrot_mature.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

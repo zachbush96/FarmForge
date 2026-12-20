@@ -1,0 +1,20 @@
+{
+  "id": "crop_wheat_harvested",
+  "category": "crops",
+  "path": "game/assets/crops/crop_wheat_harvested.glb",
+  "version": 1,
+  "sha256": "3cf9e1e5faf2214dfc3fa85e1b2973596461454a0a76464a7f434d3a04a91d77",
+  "dimensions_m": [
+    0.13,
+    0.045,
+    0.13
+  ],
+  "triangle_count": 28,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_wheat_harvested.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

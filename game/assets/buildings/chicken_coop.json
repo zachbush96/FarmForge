@@ -1,0 +1,23 @@
+{
+  "id": "chicken_coop",
+  "category": "buildings",
+  "path": "game/assets/buildings/chicken_coop.glb",
+  "version": 1,
+  "sha256": "8c2636b11bb60653495ce540f844f910ba48430a764a5f4045e67ac8db040f67",
+  "dimensions_m": [
+    1.6483,
+    1.6053,
+    1.5
+  ],
+  "triangle_count": 264,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [
+    "socket_entrance",
+    "socket_interact"
+  ],
+  "preview_path": "game/assets/buildings/chicken_coop.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

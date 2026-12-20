@@ -1,0 +1,20 @@
+{
+  "id": "crop_carrot_intermediate",
+  "category": "crops",
+  "path": "game/assets/crops/crop_carrot_intermediate.glb",
+  "version": 1,
+  "sha256": "22815ad677bb67550950180248c3195685e6cf1b4cd6c40b12d38c010c3aef92",
+  "dimensions_m": [
+    0.6098,
+    0.43,
+    0.07
+  ],
+  "triangle_count": 264,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_carrot_intermediate.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

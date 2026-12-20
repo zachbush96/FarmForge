@@ -1,0 +1,20 @@
+{
+  "id": "resource_milk_container",
+  "category": "resources",
+  "path": "game/assets/resources/resource_milk_container.glb",
+  "version": 1,
+  "sha256": "0ff0b125191f196bfb2776b6665306c27a4fe26e8199682e3817dcdc8ccdc69a",
+  "dimensions_m": [
+    0.1902,
+    0.35,
+    0.2
+  ],
+  "triangle_count": 72,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_milk_container.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

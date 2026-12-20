@@ -1,0 +1,20 @@
+{
+  "id": "crop_tomato_mature",
+  "category": "crops",
+  "path": "game/assets/crops/crop_tomato_mature.glb",
+  "version": 1,
+  "sha256": "b448e6feab9d8789c596551927ead371b020b2e879253db1dcba4516ffa40ee8",
+  "dimensions_m": [
+    0.6098,
+    0.85,
+    0.14
+  ],
+  "triangle_count": 360,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/crops/crop_tomato_mature.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

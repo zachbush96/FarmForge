@@ -1,0 +1,23 @@
+{
+  "id": "storage_shed",
+  "category": "buildings",
+  "path": "game/assets/buildings/storage_shed.glb",
+  "version": 1,
+  "sha256": "6f32dc11c65e52fb7587921f95d0bce4b6b9d664c6b1aa959869920b38509842",
+  "dimensions_m": [
+    2.1774,
+    2.0727,
+    2.1
+  ],
+  "triangle_count": 264,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [
+    "socket_entrance",
+    "socket_interact"
+  ],
+  "preview_path": "game/assets/buildings/storage_shed.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

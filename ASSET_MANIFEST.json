@@ -1,5 +1,1000 @@
 {
-  "schema": 1,
-  "assets": [],
-  "fallback": "Original procedural primitive geometry"
+  "schema_version": 1,
+  "seed": 8341,
+  "assets": [
+    {
+      "id": "crop_corn_seedling",
+      "category": "crops",
+      "path": "game/assets/crops/crop_corn_seedling.glb",
+      "version": 1,
+      "sha256": "80915987834f7691496802da4c69ab2ac894ea90bf038d71ee27de5328200f3f",
+      "dimensions_m": [
+        0.6098,
+        0.16,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_corn_seedling.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_corn_intermediate",
+      "category": "crops",
+      "path": "game/assets/crops/crop_corn_intermediate.glb",
+      "version": 1,
+      "sha256": "6d807c7c44f0bb3248aba9eb91a296028c70baa32a8115db65810124004994ab",
+      "dimensions_m": [
+        0.6098,
+        0.43,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_corn_intermediate.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_corn_mature",
+      "category": "crops",
+      "path": "game/assets/crops/crop_corn_mature.glb",
+      "version": 1,
+      "sha256": "fb48f92a8238a86f398d85b18e3376c63ab41d25111957ff8fc378704b7b4f6a",
+      "dimensions_m": [
+        0.6098,
+        0.8555,
+        0.14
+      ],
+      "triangle_count": 360,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_corn_mature.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_corn_harvested",
+      "category": "crops",
+      "path": "game/assets/crops/crop_corn_harvested.glb",
+      "version": 1,
+      "sha256": "ac332771aa0e19ae0e034ab40b89ba625827abeebe99fda0a0f204b17d97da24",
+      "dimensions_m": [
+        0.13,
+        0.045,
+        0.13
+      ],
+      "triangle_count": 28,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_corn_harvested.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_wheat_seedling",
+      "category": "crops",
+      "path": "game/assets/crops/crop_wheat_seedling.glb",
+      "version": 1,
+      "sha256": "81e1d7b2df378b782cc364d8da022cabc98b1cca99cda6ea813e1e204bc975c3",
+      "dimensions_m": [
+        0.6098,
+        0.16,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_wheat_seedling.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_wheat_intermediate",
+      "category": "crops",
+      "path": "game/assets/crops/crop_wheat_intermediate.glb",
+      "version": 1,
+      "sha256": "d78991adae7baf5d0efc6041dc47cf0276d19d25cd67b89b3ff8481d1c7b85ea",
+      "dimensions_m": [
+        0.6098,
+        0.43,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_wheat_intermediate.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_wheat_mature",
+      "category": "crops",
+      "path": "game/assets/crops/crop_wheat_mature.glb",
+      "version": 1,
+      "sha256": "80f993bffd0bfb3a6cbbda02789456118f6bff5dbee8dbbc8f94523297575641",
+      "dimensions_m": [
+        0.6098,
+        0.979,
+        0.14
+      ],
+      "triangle_count": 472,
+      "material_count": 4,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_wheat_mature.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_wheat_harvested",
+      "category": "crops",
+      "path": "game/assets/crops/crop_wheat_harvested.glb",
+      "version": 1,
+      "sha256": "3cf9e1e5faf2214dfc3fa85e1b2973596461454a0a76464a7f434d3a04a91d77",
+      "dimensions_m": [
+        0.13,
+        0.045,
+        0.13
+      ],
+      "triangle_count": 28,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_wheat_harvested.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_carrot_seedling",
+      "category": "crops",
+      "path": "game/assets/crops/crop_carrot_seedling.glb",
+      "version": 1,
+      "sha256": "c5e5b1efa845461dcd9e62b138c083a906012dbe45d908a0d6cba3b958ccf1a7",
+      "dimensions_m": [
+        0.6098,
+        0.16,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_carrot_seedling.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_carrot_intermediate",
+      "category": "crops",
+      "path": "game/assets/crops/crop_carrot_intermediate.glb",
+      "version": 1,
+      "sha256": "22815ad677bb67550950180248c3195685e6cf1b4cd6c40b12d38c010c3aef92",
+      "dimensions_m": [
+        0.6098,
+        0.43,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_carrot_intermediate.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_carrot_mature",
+      "category": "crops",
+      "path": "game/assets/crops/crop_carrot_mature.glb",
+      "version": 1,
+      "sha256": "601420b49dca9834347651db1ceb80ca538e5a2342d4cc6d154da3615f593955",
+      "dimensions_m": [
+        0.6098,
+        0.85,
+        0.15
+      ],
+      "triangle_count": 320,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_carrot_mature.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_carrot_harvested",
+      "category": "crops",
+      "path": "game/assets/crops/crop_carrot_harvested.glb",
+      "version": 1,
+      "sha256": "93c680a59255664b7ff815b55ad957d32a634a0fefce690e165bb176cbedb918",
+      "dimensions_m": [
+        0.13,
+        0.045,
+        0.13
+      ],
+      "triangle_count": 28,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_carrot_harvested.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_tomato_seedling",
+      "category": "crops",
+      "path": "game/assets/crops/crop_tomato_seedling.glb",
+      "version": 1,
+      "sha256": "6797633abd4b8fcfa1e0cc93536ac96a2307a53b51060e6be1e4bf33c87a0de1",
+      "dimensions_m": [
+        0.6098,
+        0.16,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_tomato_seedling.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_tomato_intermediate",
+      "category": "crops",
+      "path": "game/assets/crops/crop_tomato_intermediate.glb",
+      "version": 1,
+      "sha256": "9f27d2a792e70d14293500f79888d580a73384407acdde21d25d1c99e75cce79",
+      "dimensions_m": [
+        0.6098,
+        0.43,
+        0.07
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_tomato_intermediate.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_tomato_mature",
+      "category": "crops",
+      "path": "game/assets/crops/crop_tomato_mature.glb",
+      "version": 1,
+      "sha256": "b448e6feab9d8789c596551927ead371b020b2e879253db1dcba4516ffa40ee8",
+      "dimensions_m": [
+        0.6098,
+        0.85,
+        0.14
+      ],
+      "triangle_count": 360,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_tomato_mature.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "crop_tomato_harvested",
+      "category": "crops",
+      "path": "game/assets/crops/crop_tomato_harvested.glb",
+      "version": 1,
+      "sha256": "49fe41222d66135d849d30fc02ef65a64d2b2260827cce5f9a6b8c9413c3b015",
+      "dimensions_m": [
+        0.13,
+        0.045,
+        0.13
+      ],
+      "triangle_count": 28,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/crops/crop_tomato_harvested.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_corn",
+      "category": "resources",
+      "path": "game/assets/resources/resource_corn.glb",
+      "version": 1,
+      "sha256": "45deead46404092724ec796f5a59f98e0eeddbcd5270da68e35bd79b3afce59f",
+      "dimensions_m": [
+        0.16,
+        0.34,
+        0.16
+      ],
+      "triangle_count": 96,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_corn.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_wheat_bundle",
+      "category": "resources",
+      "path": "game/assets/resources/resource_wheat_bundle.glb",
+      "version": 1,
+      "sha256": "710212ed8c23f66cc732d60ca05849cb18b93ec7877869cf2cb1893a2aa3e6a4",
+      "dimensions_m": [
+        0.2,
+        0.44,
+        0.15
+      ],
+      "triangle_count": 156,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_wheat_bundle.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_carrot",
+      "category": "resources",
+      "path": "game/assets/resources/resource_carrot.glb",
+      "version": 1,
+      "sha256": "db2073ea360556cf8595a902252f768dcec8cbc645b428339515a09a94863ce0",
+      "dimensions_m": [
+        0.13,
+        0.32,
+        0.12
+      ],
+      "triangle_count": 76,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_carrot.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_tomato",
+      "category": "resources",
+      "path": "game/assets/resources/resource_tomato.glb",
+      "version": 1,
+      "sha256": "b701bb03e284b345d8e837a94f0b55411d29ed0a52131f33852c4a0c8d2832d4",
+      "dimensions_m": [
+        0.22,
+        0.22,
+        0.22
+      ],
+      "triangle_count": 96,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_tomato.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_egg",
+      "category": "resources",
+      "path": "game/assets/resources/resource_egg.glb",
+      "version": 1,
+      "sha256": "d34ff8bd3b503a6440de2c94dd089286a7edb14ced3ea6f77c5a7025ca3b7aeb",
+      "dimensions_m": [
+        0.14,
+        0.2,
+        0.14
+      ],
+      "triangle_count": 48,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_egg.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_milk_container",
+      "category": "resources",
+      "path": "game/assets/resources/resource_milk_container.glb",
+      "version": 1,
+      "sha256": "0ff0b125191f196bfb2776b6665306c27a4fe26e8199682e3817dcdc8ccdc69a",
+      "dimensions_m": [
+        0.1902,
+        0.35,
+        0.2
+      ],
+      "triangle_count": 72,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_milk_container.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_flour_bag",
+      "category": "resources",
+      "path": "game/assets/resources/resource_flour_bag.glb",
+      "version": 1,
+      "sha256": "41a3b9f1733e76684dfc1c75bcaf8231c2ca0876f57e3141572deddafa24ce11",
+      "dimensions_m": [
+        0.25,
+        0.3,
+        0.18
+      ],
+      "triangle_count": 92,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_flour_bag.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_bread",
+      "category": "resources",
+      "path": "game/assets/resources/resource_bread.glb",
+      "version": 1,
+      "sha256": "0069c9fae003e1fd05c7fdfa011310c662805efc3b6d6b4b12f043a15970e314",
+      "dimensions_m": [
+        0.34,
+        0.16,
+        0.18
+      ],
+      "triangle_count": 48,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_bread.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_animal_feed",
+      "category": "resources",
+      "path": "game/assets/resources/resource_animal_feed.glb",
+      "version": 1,
+      "sha256": "c0f4a22be303f6a2c07b40d29b5fea46d56d6a6de1bfe95de506479031c6fe83",
+      "dimensions_m": [
+        0.25,
+        0.3,
+        0.22
+      ],
+      "triangle_count": 92,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_animal_feed.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_cash_bundle",
+      "category": "resources",
+      "path": "game/assets/resources/resource_cash_bundle.glb",
+      "version": 1,
+      "sha256": "15aaad82f74dabfd7e3179eb5579cf6b43afc4f56c8b839ae37d89468c165949",
+      "dimensions_m": [
+        0.26,
+        0.08,
+        0.14
+      ],
+      "triangle_count": 92,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_cash_bundle.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "resource_coin",
+      "category": "resources",
+      "path": "game/assets/resources/resource_coin.glb",
+      "version": 1,
+      "sha256": "71ef310e39733a12aa42fe0884bdb5f6678c869d8e2c00828f63f01eb1f61ea9",
+      "dimensions_m": [
+        0.1712,
+        0.035,
+        0.18
+      ],
+      "triangle_count": 36,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/resources/resource_coin.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "grass_terrain",
+      "category": "environment",
+      "path": "game/assets/environment/grass_terrain.glb",
+      "version": 1,
+      "sha256": "a16ad8e8778f9934ec080075a9490a79aee95750265d7a5c9e224cd216f66013",
+      "dimensions_m": [
+        2.0,
+        0.05,
+        2.0
+      ],
+      "triangle_count": 44,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/grass_terrain.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "soil_plot",
+      "category": "environment",
+      "path": "game/assets/environment/soil_plot.glb",
+      "version": 1,
+      "sha256": "3b5aaa7c99c541dca4fc7ce769ac0298445dd728556452f4cad5a6b16c6ab8c0",
+      "dimensions_m": [
+        2.0,
+        0.08,
+        2.0
+      ],
+      "triangle_count": 264,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/soil_plot.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "dirt_path",
+      "category": "environment",
+      "path": "game/assets/environment/dirt_path.glb",
+      "version": 1,
+      "sha256": "d247fa66e4eca1f7ba7d92b481afeaf6efc79ed276405ca397c6b3a92a8deddd",
+      "dimensions_m": [
+        2.0,
+        0.05,
+        2.0
+      ],
+      "triangle_count": 44,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/dirt_path.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "fence",
+      "category": "environment",
+      "path": "game/assets/environment/fence.glb",
+      "version": 1,
+      "sha256": "fa40ba61cec4adfe0319417ab2daf66b6c2082dd9481089190bda29eec7b44df",
+      "dimensions_m": [
+        1.9,
+        0.9,
+        0.14
+      ],
+      "triangle_count": 176,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/fence.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "tree",
+      "category": "environment",
+      "path": "game/assets/environment/tree.glb",
+      "version": 1,
+      "sha256": "d6d685ee8e65b363c9476ae7b97b063d69a23507356f74bcfc839a3138d8b1d8",
+      "dimensions_m": [
+        1.25,
+        2.45,
+        1.1
+      ],
+      "triangle_count": 132,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/tree.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "bush",
+      "category": "environment",
+      "path": "game/assets/environment/bush.glb",
+      "version": 1,
+      "sha256": "48bdef748a9893db6cf56bb9fb472edcd45b249138ef685bcb8d4560ded34682",
+      "dimensions_m": [
+        1.1,
+        0.6,
+        0.6
+      ],
+      "triangle_count": 144,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/bush.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "rock",
+      "category": "environment",
+      "path": "game/assets/environment/rock.glb",
+      "version": 1,
+      "sha256": "8100c70791024184a1e5771da13da42e788cf6620c0bec1fee47941e072db07d",
+      "dimensions_m": [
+        0.7,
+        0.4,
+        0.6
+      ],
+      "triangle_count": 48,
+      "material_count": 1,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/rock.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "flowers",
+      "category": "environment",
+      "path": "game/assets/environment/flowers.glb",
+      "version": 1,
+      "sha256": "4463a69890acd7d50f9c157e3e009f162a6425093780bd360b3b36a8a35168c2",
+      "dimensions_m": [
+        0.48,
+        0.31,
+        0.14
+      ],
+      "triangle_count": 252,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/flowers.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "purchase_zone",
+      "category": "environment",
+      "path": "game/assets/environment/purchase_zone.glb",
+      "version": 1,
+      "sha256": "0bb9c1ca85942524200ccc8a2ba1e19b6a6c7e660b9472e193c7a83bc95a2fea",
+      "dimensions_m": [
+        2.0,
+        0.105,
+        2.0
+      ],
+      "triangle_count": 220,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/environment/purchase_zone.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "market_stall",
+      "category": "buildings",
+      "path": "game/assets/buildings/market_stall.glb",
+      "version": 1,
+      "sha256": "6a96c8b1fc5b6ff8ce1db0db3ca2932637d8379c23119bb74307823240aef655",
+      "dimensions_m": [
+        1.9,
+        2.04,
+        1.2
+      ],
+      "triangle_count": 176,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [
+        "socket_interact",
+        "socket_cargo"
+      ],
+      "preview_path": "game/assets/buildings/market_stall.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "cash_point",
+      "category": "buildings",
+      "path": "game/assets/buildings/cash_point.glb",
+      "version": 1,
+      "sha256": "a12bd599794cf73d2ca722a26ae114e8127dcdc52d6cfe5b6136330e14fe0583",
+      "dimensions_m": [
+        1.9,
+        2.04,
+        1.2
+      ],
+      "triangle_count": 176,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [
+        "socket_interact",
+        "socket_cargo"
+      ],
+      "preview_path": "game/assets/buildings/cash_point.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "farmhouse",
+      "category": "buildings",
+      "path": "game/assets/buildings/farmhouse.glb",
+      "version": 1,
+      "sha256": "fc877d9cc3b22665ec66dcb7f469d07c7713bbda3b561e25f939999df4a1bebc",
+      "dimensions_m": [
+        2.8124,
+        2.4536,
+        2.3
+      ],
+      "triangle_count": 264,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact"
+      ],
+      "preview_path": "game/assets/buildings/farmhouse.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "small_barn",
+      "category": "buildings",
+      "path": "game/assets/buildings/small_barn.glb",
+      "version": 1,
+      "sha256": "a10f9380139fb82a39f30d2adacd3ed0bd247dd4fc4bed19745a3450e1eb4351",
+      "dimensions_m": [
+        3.2357,
+        2.7075,
+        2.9
+      ],
+      "triangle_count": 264,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact"
+      ],
+      "preview_path": "game/assets/buildings/small_barn.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "storage_shed",
+      "category": "buildings",
+      "path": "game/assets/buildings/storage_shed.glb",
+      "version": 1,
+      "sha256": "6f32dc11c65e52fb7587921f95d0bce4b6b9d664c6b1aa959869920b38509842",
+      "dimensions_m": [
+        2.1774,
+        2.0727,
+        2.1
+      ],
+      "triangle_count": 264,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact"
+      ],
+      "preview_path": "game/assets/buildings/storage_shed.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "feed_mill",
+      "category": "buildings",
+      "path": "game/assets/buildings/feed_mill.glb",
+      "version": 1,
+      "sha256": "f1e4fb9b268faafa8685a5fa6169bae8626422fb57b26a45b90140aca4f5a472",
+      "dimensions_m": [
+        2.1774,
+        3.25,
+        2.3
+      ],
+      "triangle_count": 308,
+      "material_count": 4,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact",
+        "socket_input",
+        "socket_output"
+      ],
+      "preview_path": "game/assets/buildings/feed_mill.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "bakery",
+      "category": "buildings",
+      "path": "game/assets/buildings/bakery.glb",
+      "version": 1,
+      "sha256": "9bcd66c44c9a8dad71fc5aec4492317f6c0363c95a28de4587911e5118246aeb",
+      "dimensions_m": [
+        2.7066,
+        2.55,
+        2.3
+      ],
+      "triangle_count": 308,
+      "material_count": 4,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact",
+        "socket_input",
+        "socket_output"
+      ],
+      "preview_path": "game/assets/buildings/bakery.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "chicken_coop",
+      "category": "buildings",
+      "path": "game/assets/buildings/chicken_coop.glb",
+      "version": 1,
+      "sha256": "8c2636b11bb60653495ce540f844f910ba48430a764a5f4045e67ac8db040f67",
+      "dimensions_m": [
+        1.6483,
+        1.6053,
+        1.5
+      ],
+      "triangle_count": 264,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_entrance",
+        "socket_interact"
+      ],
+      "preview_path": "game/assets/buildings/chicken_coop.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "scythe",
+      "category": "equipment",
+      "path": "game/assets/equipment/scythe.glb",
+      "version": 1,
+      "sha256": "927d8d246a6049357b5ad278cafdf38e8ffcd2d52570525fe3f7dcfb3fb7653f",
+      "dimensions_m": [
+        0.5161,
+        1.086,
+        0.06
+      ],
+      "triangle_count": 80,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/equipment/scythe.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "sickle",
+      "category": "equipment",
+      "path": "game/assets/equipment/sickle.glb",
+      "version": 1,
+      "sha256": "e4b879181c7010d0559d6587aa379bb802172b1f1e86c72f3eb01a86f5d68f8e",
+      "dimensions_m": [
+        0.5161,
+        1.086,
+        0.06
+      ],
+      "triangle_count": 80,
+      "material_count": 2,
+      "animation_clips": [],
+      "sockets": [],
+      "preview_path": "game/assets/equipment/sickle.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "basic_tractor",
+      "category": "equipment",
+      "path": "game/assets/equipment/basic_tractor.glb",
+      "version": 1,
+      "sha256": "aa1c632ce9acb491bb51636748bab483683d605f246d226befa8aa0bb4d47fcc",
+      "dimensions_m": [
+        1.3,
+        1.4915,
+        1.6
+      ],
+      "triangle_count": 356,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_cargo",
+        "socket_driver"
+      ],
+      "preview_path": "game/assets/equipment/basic_tractor.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    },
+    {
+      "id": "utility_cart",
+      "category": "equipment",
+      "path": "game/assets/equipment/utility_cart.glb",
+      "version": 1,
+      "sha256": "a0480c99cc028e9d57c821180333eb8b18ad7cbfb182b1ae9fb8394084947f7b",
+      "dimensions_m": [
+        1.3,
+        1.0615,
+        1.6
+      ],
+      "triangle_count": 320,
+      "material_count": 3,
+      "animation_clips": [],
+      "sockets": [
+        "socket_cargo",
+        "socket_driver"
+      ],
+      "preview_path": "game/assets/equipment/utility_cart.png",
+      "license": "CC0-1.0",
+      "generator": "asset_factory/generate_assets.py",
+      "validation_status": "pass"
+    }
+  ]
 }

@@ -1,0 +1,23 @@
+{
+  "id": "market_stall",
+  "category": "buildings",
+  "path": "game/assets/buildings/market_stall.glb",
+  "version": 1,
+  "sha256": "6a96c8b1fc5b6ff8ce1db0db3ca2932637d8379c23119bb74307823240aef655",
+  "dimensions_m": [
+    1.9,
+    2.04,
+    1.2
+  ],
+  "triangle_count": 176,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [
+    "socket_interact",
+    "socket_cargo"
+  ],
+  "preview_path": "game/assets/buildings/market_stall.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

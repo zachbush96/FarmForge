@@ -1,0 +1,20 @@
+{
+  "id": "resource_carrot",
+  "category": "resources",
+  "path": "game/assets/resources/resource_carrot.glb",
+  "version": 1,
+  "sha256": "db2073ea360556cf8595a902252f768dcec8cbc645b428339515a09a94863ce0",
+  "dimensions_m": [
+    0.13,
+    0.32,
+    0.12
+  ],
+  "triangle_count": 76,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_carrot.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "small_barn",
+  "category": "buildings",
+  "path": "game/assets/buildings/small_barn.glb",
+  "version": 1,
+  "sha256": "a10f9380139fb82a39f30d2adacd3ed0bd247dd4fc4bed19745a3450e1eb4351",
+  "dimensions_m": [
+    3.2357,
+    2.7075,
+    2.9
+  ],
+  "triangle_count": 264,
+  "material_count": 3,
+  "animation_clips": [],
+  "sockets": [
+    "socket_entrance",
+    "socket_interact"
+  ],
+  "preview_path": "game/assets/buildings/small_barn.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

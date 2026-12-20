@@ -1,0 +1,20 @@
+{
+  "id": "resource_flour_bag",
+  "category": "resources",
+  "path": "game/assets/resources/resource_flour_bag.glb",
+  "version": 1,
+  "sha256": "41a3b9f1733e76684dfc1c75bcaf8231c2ca0876f57e3141572deddafa24ce11",
+  "dimensions_m": [
+    0.25,
+    0.3,
+    0.18
+  ],
+  "triangle_count": 92,
+  "material_count": 1,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/resources/resource_flour_bag.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}

@@ -14,3 +14,6 @@ xcuserdata/
 local.*
 *.ipa
 *.xcarchive
+
+asset_factory/reports/*.log
+*.tmp

@@ -1,0 +1,20 @@
+{
+  "id": "purchase_zone",
+  "category": "environment",
+  "path": "game/assets/environment/purchase_zone.glb",
+  "version": 1,
+  "sha256": "0bb9c1ca85942524200ccc8a2ba1e19b6a6c7e660b9472e193c7a83bc95a2fea",
+  "dimensions_m": [
+    2.0,
+    0.105,
+    2.0
+  ],
+  "triangle_count": 220,
+  "material_count": 2,
+  "animation_clips": [],
+  "sockets": [],
+  "preview_path": "game/assets/environment/purchase_zone.png",
+  "license": "CC0-1.0",
+  "generator": "asset_factory/generate_assets.py",
+  "validation_status": "pass"
+}
