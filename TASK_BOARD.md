@@ -73,9 +73,9 @@ Mac lead on main owns game/scripts/{farm,orchard,controls}.gd, game/tests/route.
 
 FF-020 closed at game source ce0d944. See reports/INTERACTIONS.md for the verification and README for same-build captures. Physical iPhone testing remains open.
 
-## FF-021 station interactions (active)
+## FF-021 station interactions (complete; physical iOS gate open)
 
-Lead branch `feat/station-interactions`, dedicated `stations` worktree, base 5d27a76. Remote refresh in progress. Existing unrelated duplicate files stay untouched. Lead alone integrates and publishes main. Original Cider Hollow geometry/audio only; no reference media.
+Lead branch `feat/station-interactions`, dedicated `stations` worktree, base 5d27a76. Remote main freshly verified at the base SHA before integration. Existing unrelated duplicate files stay untouched. Lead alone integrates and publishes main. Original Cider Hollow geometry/audio only; no reference media.
 
 | Owner | Exclusive files | Gate |
 |---|---|---|
@@ -86,10 +86,12 @@ Lead branch `feat/station-interactions`, dedicated `stations` worktree, base 5d2
 
 Contract: farm.station_view() returns array of dictionaries {id, position:Vector3, radius:float, title:String, detail:String, state:String, progress:float, visible:bool}; view uses exact transaction footprint. Stations.setup(farm), Stations.tick(farm,delta), Stations.feedback(id,text) are presentation only. Anchors: market(-5.8,0,4.6) r1.05; cash(-4,0,7) r0.9; mill_in(5.6,0,4) r1; mill_out(5.6,0,7) r1; capacity(-1,0,9.5) r0.9; worker(-8.8,0,9.7) r0.9; tractor(9,0,-3) r0.9. farm.purchase(kind)->bool delegates Sim.buy; farm.purchase_reason(kind)->String; farm.cancel_station_intent() cancels dwell and suppresses rearm until exit; farm.station_action() performs same latched purchase in current pad; farm.station_hint()->String. Purchase success once per entry, failure also latches until exit. Existing E ride fallback retained. Menus call cancellation before opening; runtime blocks all station actions while sheet is open or app unfocused. Sim.buy_reason(kind) explains atomic rejection. Runtime tests may drive farm.station_tick(dt) and farm.interact(pos,inv,limit) through checked API; no production cheats for graphical route.
 
-Pending: normal fresh graphical loop, simulated touch, save/reload, bounds/caps/overlap/pause checks, existing test suites, unsigned iOS build, screenshots, remote SHA verification. Physical iOS remains unverified unless hardware becomes available.
+Completed: fresh graphical economy loop and same-save reload, simulated touch, bounds/caps/overlap/pause/save checks, existing suites, unsigned generic iOS export/build, and same-source viewport screenshots. Physical iOS remains unverified; no connected CoreDevice tunnel was present and no signing changes or phone installation were performed.
 
 Graphical inspection refinement: market anchor moved clear of the loading crate/customer cluster; exact footprint remains runtime-owned. Lead takes station presentation ownership after specialist handoff for final caption spacing. Purchase success retains its local confirmation instead of being overwritten by the next upgrade shortfall.
 
 Final approach refinement: hire footprint placed on the clear apron south of the market, away from the tree canopy and common lane. Lead takes verification file ownership after test handoff to update this explicit geometry assertion and append final evidence.
 
 Lead additionally claims new game/tests/stations_play.gd, stations_touch.gd and UIDs, tools/stations.sh to retain the exact normal-input graphical reproduction used for this pass. These fresh isolated harnesses never seed funds, teleport actors or reset saves.
+
+FF-021 final handoff: gameplay source `ab9f9b314694148e3e05fd357fb247bed5eaa745`. All specialist claims closed and handed to lead. Checked suites: stations 173, simulation 30, economy 39, QA 17, assets 48/48; final graphical play/reload and simulated touch each 0 failures; final unsigned generic iOS export/build passed. Normal route 9,974 frames, median 16.929ms/p95 20.327ms at 60fps cap on Mac OpenGL. README and reports/STATIONS_REVIEW.md identify the actual five docs/media/stations-*.png viewport captures and reproducible isolated launchers. No personal slots were opened/reset. Original source/art/audio provenance retained; staged public diff reviewed for secrets, private paths, signing products, unrelated duplicates and reference media. Lead integrates/publishes main without force; exact remote main verification is reported with the completion handoff. Native CUA binding timed out; graphical evidence is real instrumented Godot rendering. Physical iPhone input/performance/haptics remain open.
