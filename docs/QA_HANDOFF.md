@@ -1,12 +1,21 @@
-# First playable QA handoff
-Requires Godot 4.5.2. Open game/project.godot and press F5, or run `godot --path game` from the project root.
+# Cider Hollow test handoff
 
-Controls: WASD/arrows or controller left stick; drag lower-left for floating touch joystick; E or Ride button near purchased tractor; approach ripe crops, market, cash and mill to interact. F10 opens a separate developer panel. Save slots 1–3 cycle with the slot button; each autosaves every ten simulated seconds. Do not use a personal slot for destructive QA. Runtime test uses temporary slot 99 and restores the original state.
+Use the official 4.5.2 Compatibility editor. Set FARMFORGE_GODOT to the executable and run from the repository root on macOS.
 
-Run `godot --headless --path game --script res://tests/simulation_test.gd` for conservation tests. Run `godot --path game -- --playtest` for a graphical scenario through actual runtime harvest and interaction methods. This scenario teleports between stations and grants development cash; it does not establish movement-control quality or normal progression balance.
+```sh
+"$FARMFORGE_GODOT" --headless --path game --import
+python3 asset_factory/validate_assets.py
+for suite in simulation_test qa_regressions economy asset_test
+do
+  "$FARMFORGE_GODOT" --headless --path game --script "res://tests/$suite.gd"
+done
+SOUNDTRACK=yes JOB=yes bash tools/route.sh
+GESTURES=yes SIZE=1340x620 bash tools/route.sh
+GESTURES=yes SIZE=1136x640 bash tools/route.sh
+```
 
-Independent pass requested: fresh harvest under 15s and sale under 45s; fill inventory and ensure crop remains; double cash collection; worker two harvest/delivery cycles and full market recovery; player/worker contention; mill input starvation and full output; save/restart mid-growth and production; slot isolation; keyboard/touch/controller release; narrow landscape HUD. Record pass/fail/not tested.
+Each graphical call prints a new directory. The launcher copies the imported game under a unique app name and starts with empty slots. Only its second process reads that run's save. Test screenshots, numbered JPEG frames and timing data go in cap, with restart screenshots separate. The gestures suite deliberately writes an invalid second slot only in this temporary profile and checks that autosave preserves it. Never run against personal slots.
 
-Known limitations: second region currently shares the same farm layout and economy; it is an unlockable playable theme preview, not a separate persistent region simulation. Stored stock/growth/mill process offline without a time cap; workers pause. No verified touch hardware or controller. Save schema validates quantities/crop identity before restore; backup recovery is incomplete. UI is designed at 1280×720 and safe-area handling remains incomplete. Check KNOWN_ISSUES.md for release status.
+Use `python3 tools/clip.py /path/to/cap output.mp4` with a complete first-process route. The timed portion ends at production. With JOB=yes the test continues after the clip, clicks the mill job, leaves the pickup range, checks worker delivery and verifies the job after restart. SHORT=yes stops after the first sales and menus. BENCH=yes skips repeated JPEG readback. The older --playtest development route uses warps and funds. Keep that route out of progression measurements.
 
-Regression handoff: run `godot --headless --path game --script res://tests/qa_regressions.gd` to reproduce the independent save-validation and long-tick findings against main. The scenario does not read or modify local save slots.
+Inspect input logs, the screenshots and the recording. Scripted events exercise bindings and controls, not physical switches or human discovery. Still test a real controller, an iPhone with a cutout, interrupted touches, haptics, first-time play and extended battery/thermal behavior.

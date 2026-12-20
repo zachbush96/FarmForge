@@ -18,6 +18,6 @@ with playlist.open('w') as f:
             print('duration', (times[index+1]-timestamp)/1000, file=f)
 cmd=['ffmpeg','-hide_banner','-loglevel','error','-f','concat','-i',str(playlist)]
 if (cap/'game.wav').exists():
-    cmd.extend(['-i',str(cap/'game.wav'),'-c:a','aac','-b:a','96k'])
-subprocess.run(cmd+['-vf','fps=30','-c:v','libx264','-threads','3','-pix_fmt','yuv420p',
-                    '-crf','23','-movflags','+faststart',str(args.output)],check=True)
+    cmd.extend(['-sseof',str((times[0]-times[-1])/1000),'-i',str(cap/'game.wav'),'-c:a','aac','-b:a','96k'])
+subprocess.run(cmd+['-vf','fps=20,scale=960:540:flags=lanczos','-c:v','libx264','-threads','3','-pix_fmt','yuv420p',
+                    '-crf','26','-movflags','+faststart',str(args.output)],check=True)

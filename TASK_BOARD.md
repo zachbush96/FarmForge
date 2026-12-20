@@ -56,3 +56,14 @@ FF-008 was claimed before edits by Mac on main for TASK_BOARD.md, AGENTS.md and 
 
 ## FF-019 integration follow-up
 C takes game/scripts/vehicle.gd only on hill/feel after FF-014. Lead retains farm.gd and coordinates vehicle call sites. Test seated position, direction and animation through keyboard route. A retains FF-012 for architecture follow-up. Lead reviews deck visibility and save refusal before main promotion.
+
+## Cider Hollow handoff, December 20
+
+FF-011 through FF-019 closed for this bounded pass. Specialist worktrees remain available. Main integration remains with the Mac lead. FF-009 stays archived and inaccessible. The two Mac handoffs satisfy the revised FF-010 art path. Windows assets/first-batch remains at fbdea8eb15b256ca17e994f65b8b111d1c96c502. Nothing was pulled from unpublished storage.
+
+| Mac producer SHA on assets/mac-harvest | Integrated SHA | Evidence |
+|---|---|---|
+| 6af79219d0f2faa14b0263fd3141cea7a5799b0b | ab8d6bb | Original atlas, two mature crops, three goods and market. See asset_factory/reports/cider-compare.png and cider-godot.json |
+| 2fc17c34c63b401d77480ee852d7931afadd1a4d | 6e1954e | Four buildings with separate rotor. See asset_factory/reports/homestead-compare.png and homestead-godot.json |
+
+Both reviewed in detached worktrees with 48/48 structural and runtime checks. Stable IDs, paths and sockets retained. Accepted mesh consolidation and crop depth migration in the manifest. CC0 sources and metadata accompany the revised payloads. No budget waivers. Combined consumer checks at 6ba54e680de56b86e7392e594977f23d5a3e8bf8 include full graphical routes, isolated saves, gestures and unsigned iOS export/build. See reports/HILL.md for the integrated checkpoint sequence, performance, remaining gates and evidence. Signed phone testing remains blocked on device availability. FF-007 remains partial. Do not treat this checkpoint as an approved release.

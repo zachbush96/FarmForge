@@ -1,31 +1,31 @@
-# FarmForge
+# FarmForge · Cider Hollow
 
-Original cozy 3D farming and automation game built with Godot 4.5.2 and GDScript. Fully offline, landscape, no monetization. Native iOS development is in progress; the current playable slice runs on desktop.
+Grow corn and wheat, fill a roadside stall and put a farmhand in charge of flour deliveries. This original Godot 4.5.2 farming game runs locally in landscape with no ads, accounts or purchases. The current farm is a playable development build.
 
-## Current desktop gameplay
+[![Cider Hollow at the start of a new farm](docs/media/cider-start.png)](docs/media/cider.mp4)
 
-These are actual game-viewport captures from playable source [`8e8776b`](https://github.com/zachbush96/FarmForge/tree/8e8776b1c09e5140c772f0b08e300e1bf4299986), using isolated saves and the published original base assets. They are not mockups, iPhone footage, or the unpublished Windows detail/texture revision.
+[Watch the desktop route with in-game sound](https://github.com/zachbush96/FarmForge/raw/refs/heads/main/docs/media/cider.mp4) · [Before and after](reports/HILL.md) · [Independent review](reports/CRITIC.md)
 
-**Harvest and carry.** Nearby ripe crops move into a visible backpack stack. Click this poster to open the gameplay video.
-
-[![Actual FarmForge desktop gameplay: harvesting crops with a visible six-item backpack stack](docs/media/harvest-stack.png)](docs/media/gameplay-desktop.mp4)
-
-[Play the 22-second gameplay clip](docs/media/gameplay-desktop.mp4) · [Download MP4](https://github.com/zachbush96/FarmForge/raw/refs/heads/main/docs/media/gameplay-desktop.mp4) — 1280×720, 30 FPS, about 2.9 MiB, no audio.
-
-The clip records the real scene and simulation through harvesting, market deposits, worker activity and tractor harvesting. Scripted controls and development funds bring the later actions into a short demonstration; this does not show normal progression timing or measured device performance.
-
-| Market and worker | Tractor harvesting |
+| Full pack | Tractor harvest |
 |---|---|
-| [![Actual desktop gameplay: player at the market while an autonomous worker harvests corn](docs/media/market-worker.png)](docs/media/market-worker.png) | [![Actual desktop gameplay: purchased tractor harvesting through the crop field](docs/media/tractor-overview.png)](docs/media/tractor-overview.png) |
+| ![Corn and wheat in a full backpack](docs/media/cider-load1.png) | ![Seated farmer driving the red tractor](docs/media/cider-ride.png) |
 
-Click either screenshot for the full-resolution image.
+Captured directly from [6ba54e6](https://github.com/zachbush96/FarmForge/tree/6ba54e680de56b86e7392e594977f23d5a3e8bf8) in the Mac viewport. The script uses keyboard events, clicks visible buttons and waits for customer purchases in real time. It starts empty. No development money, warps or speed changes. The recording ends at the first flour pickup. Device and human playtests are separate.
 
-## Run and test
+## Play
 
-Open `game/project.godot` in Godot 4.5.2 and press **F5** to run the project. Move with WASD/arrows or the virtual joystick; approach crops, market, cash and mill to interact. The current slice includes a worker, flour production, tractor and local save slots.
+Open game/project.godot with Godot 4.5.2 and press F5. With the Godot binary on PATH you can also run these commands from the repository root.
 
-See [controls and QA handoff](docs/QA_HANDOFF.md), [test results](PLAYTEST_RESULTS.md), [known limitations](KNOWN_ISSUES.md), and [iOS export status](docs/IOS_RELEASE.md). Signed phone installation, full offline worker simulation and independent farm regions remain incomplete or unverified. [TASK_BOARD.md](TASK_BOARD.md) is the canonical ownership and asset-integration board.
+```sh
+godot --headless --path game --import
+godot --path game
+```
 
-## Refresh these captures
+- Move with WASD, arrows, a controller left stick or the on-screen stick. Cut ripe crops by walking through them. The striped market takes goods automatically. Visit the gold till beside it to collect sales.
+- Open **Farm** for pack upgrades, hiring, assignments, the tractor and three local save slots. After purchase, walk east of the wheat to the tractor and tap **Ride tractor** or press E.
+- Bring wheat to the windmill. Each five-second batch uses two wheat. Wait nearby to collect flour, or assign **Mill flour** to your farmhand for harvesting, pickup and delivery. **Corn only** leaves wheat for manual milling.
+- **Settings** includes handedness, joystick position, sensitivity, fixed or floating controls, tap movement, zoom, frame cap, shadows, reduced motion, sound and haptics. F10 opens desktop development tools.
 
-After the validated Windows detail/texture revision is integrated, capture the exact new main commit in an isolated copy/save directory using Godot's viewport movie writer (`--write-movie`, `--fixed-fps 30`). Repeat harvest/stack, market/worker and tractor actions; encode a small H.264 MP4 without audio or private metadata and replace only the selected media. Inspect several video timestamps, decode the whole clip, verify README links, and update the source commit and asset-status caption.
+## Development
+
+See [native iOS instructions](docs/IOS_RELEASE.md), [QA](docs/QA_HANDOFF.md), [limitations](KNOWN_ISSUES.md), [the task board](TASK_BOARD.md) and [asset sources](asset_factory/README.md). Orchard is a theme preview. Offline simulation advances stored stock, crop growth and the mill without a time cap. The farmhand pauses while away.

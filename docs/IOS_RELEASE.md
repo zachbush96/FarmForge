@@ -1,8 +1,20 @@
 # Native iOS handoff
-Godot 4.5.2 official iOS templates, Xcode and a local authorized development team are required. Set FARMFORGE_GODOT and FARMFORGE_APPLE_TEAM locally, then run `python3 tools/export_ios.py`. The helper restores the tracked blank-team preset even on export failure. Do not run concurrent exports. Generated Xcode files and signing information stay under ignored build/ios.
 
-Open build/ios/FarmForge.xcodeproj in Xcode; choose the local development team and a connected trusted iPhone with Developer Mode enabled. Build and Run. Export uses landscape project orientation, iOS 15 minimum and an original project icon. Change the generic bundle ID locally if the team requires another identifier; do not commit device-specific configuration.
+On the build Mac, from the repository root, run the following commands.
 
-Verified: native project generation and unsigned generic iOS device Debug build. Not verified: signed build, installation, launch, touch hardware, safe areas or physical frame time. A signing identity alone does not establish provisioning success. The phone was unavailable during this session.
+```sh
+export FARMFORGE_GODOT="$HOME/Applications/FarmForgeTools/Godot.app/Contents/MacOS/Godot"
+"$FARMFORGE_GODOT" --headless --path game --import
+tools/native.sh --check
+tools/native.sh
+open build/ios/FarmForge.xcodeproj
+```
 
-Simulator: arm64 build fails because the supplied libgodot.a simulator slice is x86_64 despite its directory name. The tested Apple Silicon host has no Rosetta execution runtime. The x86_64 Simulator target compiles, but cannot execute on the tested host without Rosetta. No Simulator launch is claimed. Godot 4.5 documentation lists Simulator export as unsupported: https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_ios.html
+Use the official Godot 4.5.2 export templates. The script selects the single matching development team or accepts FARMFORGE_APPLE_TEAM from your local environment. The helper temporarily writes the team for export and restores the blank preset. Run one export at a time. Keep the resulting project, logs and signing settings local. Regeneration replaces the exported project.
+
+1. Connect and unlock the phone. Trust this computer if prompted. Enable Developer Mode in Settings → Privacy & Security if required, then restart and confirm.
+2. In Xcode sign in under Settings → Accounts. Select the FarmForge target → Signing & Capabilities, enable automatic signing and choose your Personal Team. If the bundle identifier is unavailable, use a unique local identifier.
+3. Select the connected phone as the run destination and press Command-R. Approve any normal developer trust prompt under Settings → General → VPN & Device Management. Return to FarmForge.
+4. Check landscape launch, edge insets, movement while tapping controls, farm purchases, haptics, background/resume and restart before accepting the build. Measure frame times on the phone.
+
+An unsigned generic build cannot be installed as-is. No signed install or phone launch has been verified. The earlier arm64 Simulator attempt failed with the template's x86_64 simulator slice. Use the device path above.
