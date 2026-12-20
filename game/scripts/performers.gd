@@ -77,8 +77,8 @@ func actor(farm,color:Color,role:String)->Node3D:
   form(Vector3(.154*s,-.044,-.331),Vector3(.047,.076,.039),ink)
   form(Vector3(.154*s,-.024,-.366),Vector3.ONE*.017,Color.WHITE,[],6)
   form(Vector3(.24*s,-.128,-.271),Vector3(.067,.04,.036),Color("ea775b"))
-  form(Vector3(.047*s,-.169,-.326),Vector3(.022,.023,.021),ink,[],6)
- form(Vector3(0,-.188,-.319),Vector3(.046,.022,.018),ink,[],6)
+  form(Vector3(.047*s,-.169,-.35),Vector3(.022,.023,.021),ink,[],6)
+ form(Vector3(0,-.188,-.35),Vector3(.046,.022,.018),ink,[],6)
  form(Vector3(-.13,.206,-.258),Vector3(.223,.125,.117),hair)
  if guest:
   form(Vector3(.22,.32,.116),Vector3(.188,.18,.172),hair)
@@ -114,8 +114,9 @@ func actor(farm,color:Color,role:String)->Node3D:
  if not guest:
   begin()
   form(Vector3(0,-.4,-.224),Vector3(.044,.044,.33),boots)
-  for i in range(5):
-   form(Vector3(.096*i,-.4,-.48+.018*i*i),Vector3(.087,.035,.075),Color("c1dfdd"),[],6)
+  for i in range(9):
+   var t=i/8.0
+   form(Vector3(.45*t,-.4,-.48+.24*t*t),Vector3(.081,.028,.09-.036*t),Color("c1dfdd"),[],6)
   finish(tool)
  cast[root]={"body":body,"head":head,"arms":arms,"legs":legs,"tool":tool,"pack":pack,"phase":float(cast.size()),"last":null,"timer":0.0,"swing":false,"role":role}
  return root
@@ -138,7 +139,7 @@ func tick(farm,dt):
   rig.tool.visible=not seated
   rig.body.position=Vector3(0,.53,.42) if seated else Vector3.UP*(.014*(1+sin(farm.elapsed*3+rig.phase))-.074*stride*stride if not reduced else 0.0)
   rig.body.rotation.x=-act*.26 if not seated and not reduced else 0.0
-  rig.head.rotation.x=.13+.05*sin(farm.elapsed*2+rig.phase) if not reduced else .13
+  rig.head.rotation.x=.23+.05*sin(farm.elapsed*2+rig.phase) if not reduced else .13
   for i in range(2):
    var leg=stride*(1 if i else -1)
    rig.legs[i].rotation.x=1.16 if seated else leg*.63
