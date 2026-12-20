@@ -25,3 +25,13 @@ Reviewed the lead's fresh 1280×720 Godot Compatibility viewport sequence and ro
 6. The 67.99 s tractor purchase leads to eight wheat in the bag at ride, yet neither driver nor cargo is visible. At production the mill hides almost the entire vehicle. Flour and $1 persisted across restart, and cash rose from $38 to $47 in line with the offline summary. No phone, sustained performance, failure recovery or long offline test in this evidence.
 
 **33/100** in table order 4 + 4 + 3 + 4 + 8 + 7 + 0 + 3. This is a functioning short route with substantial visibility and guidance defects.
+
+## Trade 53d7750 — 37/100
+
+6 + 4 + 5 + 4 + 8 + 7 + 0 + 3. In frame 31 and load0 a compact bundle replaces the solid slab. The farmer remains visible. From market0 to cash0 the buyer order changes and the till is clear of the queue. Counter stock and coins are still very small and pale. First sale by 10.09 s, $3 wallet persisted. Retain.
+
+## Valley b0e6004 — 44/100
+
+7 + 10 + 5 + 4 + 8 + 7 + 0 + 3. In frame 31 and load0 a tighter camera resolves ears of corn on the backpack and shows coherent paths, fruit trees and clear regrowth. At market0 the roof still conceals most of the farmer, the tree hides a buyer, and the right column covers the mill. Corn and wheat still look alike and the repeating scalloped soil looks mechanical. First sale by 9.73 s, $3 wallet persisted. Market sample fell from 692 to 487 draw calls. Retain, prioritize removing the right column and dealing with roof occlusion.
+
+Both follow-ups are short routes through collection and restart. Unretested late-loop scores carry forward pending a full rerun.
