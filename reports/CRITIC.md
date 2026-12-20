@@ -35,3 +35,13 @@ Reviewed the lead's fresh 1280×720 Godot Compatibility viewport sequence and ro
 7 + 10 + 5 + 4 + 8 + 7 + 0 + 3. In frame 31 and load0 a tighter camera resolves ears of corn on the backpack and shows coherent paths, fruit trees and clear regrowth. At market0 the roof still conceals most of the farmer, the tree hides a buyer, and the right column covers the mill. Corn and wheat still look alike and the repeating scalloped soil looks mechanical. First sale by 9.73 s, $3 wallet persisted. Market sample fell from 692 to 487 draw calls. Retain, prioritize removing the right column and dealing with roof occlusion.
 
 Both follow-ups are short routes through collection and restart. Unretested late-loop scores carry forward pending a full rerun.
+
+## HUD f1743b7 — 51/100
+
+7 + 11 + 5 + 10 + 9 + 6 + 0 + 3. Frame 31, load0, settings and management show a clear mill, legible full-pack objective, consistent buttons and readable two-column settings at 1280×720. The objective calls the solid pink roof striped. Labels on the terrain remain tiny. The route reached sale by 10.50 s and restored $6. Exit logs report leaked textures, canvas and font allocations. Keep the layout, investigate cleanup.
+
+## Cast 3bb050c — 61/100
+
+12 + 11 + 9 + 10 + 9 + 7 + 0 + 3. Frames 12, 25–27 and 31 show arm and tool rotation, turning and loaded backpack under a strongly readable hat. At cash0 the eyes, overalls and boots are distinct. Customers still share hairstyles, and at market0 much of the farmer disappears behind the roof. Settings remain readable. First sale by 12.51 s, $6 restored, previous exit warnings absent in this run. Keep, prioritize market visibility and distinguishing crops.
+
+Both are short routes. No audio, tactile response, physical safe-area fit or settings persistence inferred from these frames.
