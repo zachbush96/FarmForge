@@ -72,3 +72,18 @@ Both reviewed in detached worktrees with 48/48 structural and runtime checks. St
 Mac lead on main owns game/scripts/{farm,orchard,controls}.gd, game/tests/route.gd, README, docs/media/review-* and reports/INTERACTIONS.md for the e4ede1d review. Verify fresh taps, building visibility, purchase disclosure, objectives, route and unsigned build. No asset production or additional review round.
 
 FF-020 closed at game source ce0d944. See reports/INTERACTIONS.md for the verification and README for same-build captures. Physical iPhone testing remains open.
+
+## FF-021 station interactions (active)
+
+Lead branch `feat/station-interactions`, dedicated `stations` worktree, base 5d27a76. Remote refresh in progress. Existing unrelated duplicate files stay untouched. Lead alone integrates and publishes main. Original Cider Hollow geometry/audio only; no reference media.
+
+| Owner | Exclusive files | Gate |
+|---|---|---|
+| Lead runtime/integration | game/scripts/farm.gd, game/systems/simulation.gd, TASK_BOARD.md, README.md, docs/media/stations-*.png | Checked paced transfers, separate anchors, cancellable 0.8s purchases, exact final graphical/native checks and public diff |
+| Station specialist | NEW game/scripts/stations.gd and .uid | Data-only station presentation, original geometry, bounded effects; no economy mutation |
+| Controls specialist | game/scripts/controls.gd | Persistent failure reason, keyboard alternative, sheet/input cancellation, contextual guidance |
+| Verification specialist | NEW game/tests/stations_test.gd and .uid, reports/STATIONS_REVIEW.md | Conservation, dwell/latch, slot/theme/pause safety, regression checks; independent report, no main integration |
+
+Contract: farm.station_view() returns array of dictionaries {id, position:Vector3, radius:float, title:String, detail:String, state:String, progress:float, visible:bool}; view uses exact transaction footprint. Stations.setup(farm), Stations.tick(farm,delta), Stations.feedback(id,text) are presentation only. Anchors: market(-7,0,6) r1.05; cash(-4,0,7) r0.9; mill_in(5.6,0,4) r1; mill_out(5.6,0,7) r1; capacity(-1,0,9.5) r0.9; worker(-10,0,1) r0.9; tractor(9,0,-3) r0.9. farm.purchase(kind)->bool delegates Sim.buy; farm.purchase_reason(kind)->String; farm.cancel_station_intent() cancels dwell and suppresses rearm until exit; farm.station_action() performs same latched purchase in current pad; farm.station_hint()->String. Purchase success once per entry, failure also latches until exit. Existing E ride fallback retained. Menus call cancellation before opening; runtime blocks all station actions while sheet is open or app unfocused. Sim.buy_reason(kind) explains atomic rejection. Runtime tests may drive farm.station_tick(dt) and farm.interact(pos,inv,limit) through checked API; no production cheats for graphical route.
+
+Pending: normal fresh graphical loop, simulated touch, save/reload, bounds/caps/overlap/pause checks, existing test suites, unsigned iOS build, screenshots, remote SHA verification. Physical iOS remains unverified unless hardware becomes available.
