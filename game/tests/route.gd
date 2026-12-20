@@ -10,6 +10,8 @@ var samples=[]
 var last_frame=0
 var timestamps=[]
 var events={}
+var automated=false
+var delivered=false
 func checkpoint(tag):
  if not events.has(tag):
   events[tag]=true
@@ -61,6 +63,12 @@ func record():
  if farm.driving: checkpoint("driving")
  if sim.mill.wheat: checkpoint("milling")
  if sim.bag.flour: checkpoint("flour")
+ if sim.worker_job=="mill" and sim.worker_bag.flour>0:
+  automated=true
+  checkpoint("worker_flour")
+ if automated and sim.worker_bag.flour==0 and farm.worker.position.distance_to(farm.MARKET)<.7:
+  delivered=true
+  checkpoint("worker_delivery")
  if Time.get_ticks_msec()-last>=50 and OS.get_environment("BENCH")!="yes":
   last=Time.get_ticks_msec()
   root.get_texture().get_image().save_jpg(out+"/%05d.jpg"%frames,.88)
@@ -102,6 +110,9 @@ func play():
   return
  if OS.get_environment("RESTORE")=="yes":
   mark("restored")
+  if OS.get_environment("JOB")=="yes" and farm.sim.worker_job!="mill":
+   quit(10)
+   return
   if OS.get_environment("SHORT")!="yes" and (not farm.sim.worker or not farm.sim.tractor or not farm.sim.bag.flour):
    quit(6)
    return
@@ -147,8 +158,20 @@ func play():
  await create_timer(5.6).timeout
  print("driving ",farm.driving," mill ",farm.sim.mill," worker ",farm.sim.worker_bag)
  mark("production")
- farm.save_game()
  metrics()
+ if OS.get_environment("JOB")=="yes":
+  await click_button("Farm")
+  mark("jobs")
+  await click_button("Mill flour")
+  await go(1,4)
+  var deadline=farm.elapsed+40.0
+  while not delivered and farm.elapsed<deadline:
+   await process_frame
+  mark("delivery")
+  if not delivered:
+   quit(9)
+   return
+ farm.save_game()
  if not farm.driving or not farm.sim.worker or not farm.sim.bag.flour: quit(5)
  else: quit()
 func touch(index,point,down):

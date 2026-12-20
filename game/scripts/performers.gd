@@ -54,6 +54,8 @@ func actor(farm,color:Color,role:String)->Node3D:
  var helper=role=="worker"
  var skin=Color("b76843") if helper or (guest and color.g>.35) else Color("ffb77e")
  var hair=Color("522932") if not helper else Color("302237")
+ if guest and color.g>.35: hair=Color("402533")
+ if guest and color.r>.7: hair=Color("e3a552")
  var ink=Color("241933")
  var trim=Color("ffc046")
  var cloth=Color("fff0c4") if not helper else Color("badcc7")
@@ -80,7 +82,13 @@ func actor(farm,color:Color,role:String)->Node3D:
   form(Vector3(.047*s,-.169,-.35),Vector3(.022,.023,.021),ink,[],6)
  form(Vector3(0,-.188,-.35),Vector3(.046,.022,.018),ink,[],6)
  form(Vector3(-.13,.206,-.258),Vector3(.223,.125,.117),hair)
- if guest:
+ if guest and color.g>.35:
+  form(Vector3(0,.22,.08),Vector3(.45,.22,.40),hair)
+  form(Vector3(0,.29,-.22),Vector3(.44,.07,.24),color)
+ elif guest and color.r>.7:
+  for s in [-1,1]:
+   form(Vector3(.35*s,.02,.23),Vector3(.15,.20,.15),hair)
+ elif guest:
   form(Vector3(.22,.32,.116),Vector3(.188,.18,.172),hair)
   form(Vector3(.20,.273,-.05),Vector3(.222,.068,.128),color)
  elif helper:

@@ -83,10 +83,13 @@ func sign_at(text:String,pos:Vector3):
  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  add_child(label)
  label.position=pos
+ return label
 var troupe=preload("res://scripts/performers.gd").new()
 var orchard=preload("res://scripts/orchard.gd").new()
 var rig=preload("res://scripts/vehicle.gd").new()
 var rotor:Node3D
+var parking:Label3D
+var till:Label3D
 func _ready():
  asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
  Engine.max_fps=60
@@ -139,7 +142,7 @@ func _ready():
  for i in range(5):
   var coin=asset_model("resource_coin",cash_mesh,3.6)
   coin.position=Vector3(.07*sin(i),i*.125,0)
- sign_at("Till",cash_mesh.position+Vector3(0,1.55,0))
+ till=sign_at("Till",cash_mesh.position+Vector3(0,1.55,0))
  var mill_root=Node3D.new()
  add_child(mill_root)
  mill_root.position=MILL+Vector3(2.15,0,-.35)
@@ -160,7 +163,7 @@ func _ready():
  for x in [8,10]:
   for z in [-1,1]:
    box(self,Vector3(x,.04,z),Vector3(.54,.08,.16),Color("fff1b5"))
- sign_at("Tractor",Vector3(9,2.55,0))
+ parking=sign_at("Tractor",Vector3(9,2.55,0))
  for i in range(3):
   var customer=troupe.actor(self,[Color("935192"),Color("297065"),Color("bc5832")][i],"customer")
   customer.position=STALL+Vector3(.72-i*1.12,0,1.95)
@@ -205,7 +208,7 @@ func toggle_vehicle():
    var side=tractor.basis.x*1.8
    if absf(player.position.x+side.x)>12 or absf(player.position.z+side.z)>11: side=-side
    player.position+=side
-  notice="Tractor: faster movement and wider harvesting" if driving else "Walking"
+  notice="Tractor • wide harvest" if driving else "Walking"
  else: notice="Walk to the red tractor, then Ride."
 func switch_slot():
  save_game()
@@ -237,7 +240,8 @@ func save_game():
 func load_game():
  protected_slot=false
  if FileAccess.file_exists(save_path()):
-  var data=JSON.parse_string(FileAccess.get_file_as_string(save_path()))
+  var decoder=JSON.new()
+  var data=decoder.data if decoder.parse(FileAccess.get_file_as_string(save_path()))==OK else null
   if data is Dictionary and sim.restore(data):
    var seconds=maxf(0,Time.get_unix_time_from_system()-float(data.get("saved_at",Time.get_unix_time_from_system())))
    var summary=sim.offline(seconds)
@@ -292,6 +296,9 @@ func _process(delta):
  player.visible=true
  worker.visible=sim.worker
  tractor.visible=sim.tractor
+ var pixel=camera.unproject_position(tractor.position+Vector3.UP*2.55)
+ parking.visible=sim.tractor and not driving and pixel.x>85 and pixel.x<get_viewport().get_visible_rect().size.x-85 and pixel.y>106
+ parking.position=tractor.position+Vector3.UP*2.55
  if harvest_clock>=0.18:
   harvest_clock=0
   for i in range(crops.size()):
@@ -304,6 +311,7 @@ func _process(delta):
  display_stock(stack,tractor if driving else player,sim.bag,6)
  display_stock(worker_stack,worker,sim.worker_bag,4)
  display_stock(goods,self,sim.market,8)
+ till.visible=player.position.distance_to(CASH)>2.2
  cash_mesh.visible=sim.cash>0
  cash_mesh.scale.y=.6+minf(sim.cash/30.0,1.2)
  for i in range(customers.size()):
@@ -340,12 +348,13 @@ func display_stock(group:Array[Node3D],parent:Node3D,inv:Dictionary,limit:int):
    item.position=Vector3((i%3-1)*.21,.67+(i/3)*.33,.41+(i/3)*.14)
    if parent==tractor: item.position+=Vector3(0,.15,.54)
    item.rotation.z=(1-i%3)*.24
-func bounce(pos:Vector3,destination:Node3D,kind:String):
- if destination==player or destination==worker:
+func bounce(pos:Vector3,destination:Node3D,kind:String,source:Node3D=null):
+ if source: troupe.action(self,source,"deposit")
+ elif destination==player or destination==worker:
   troupe.action(self,destination,"harvest")
  else: troupe.action(self,player if pos.distance_to(player.position)<1.2 else worker,"deposit")
  if controls.reduced_motion: return
- if destination==player or destination==worker:
+ if not source and (destination==player or destination==worker):
   for j in range(4):
    var peak=Vector3(cos(j*1.57)*.42,.32+.1*j,sin(j*1.57)*.42)
    var petal=box(self,pos,Vector3(.07,.16,.055),Color("ffda55") if j%2 else Color("9bb33f"))
@@ -383,34 +392,61 @@ func self_marker(pos:Vector3)->Node3D:
  return n
 func worker_tick(dt:float):
  if not sim.worker: return
+ var cargo=sim.worker_bag
+ var milling=sim.worker_job=="mill"
  var destination=MARKET
+ var loaded=sim.total(cargo)
+ var market_ready=sim.total(sim.market)<100
+ var mill_ready=sim.total(sim.mill)<40
  worker_reason="Delivering to market"
- if sim.total(sim.worker_bag)<6 and sim.total(sim.market)<95:
+ if milling and loaded==6 and not mill_ready:
+  # Clear the cargo bed rather than deadlocking with full output storage.
+  worker_reason="Mill full • selling load"
+ elif milling and cargo.corn==0 and cargo.flour==0 and (sim.mill.flour>0 or loaded>=6 or not mill_ready):
+  destination=MILL
+  worker_reason="Collecting flour" if sim.mill.flour else "Supplying mill"
+  if not mill_ready and not sim.mill.flour:
+   worker_reason="Waiting for mill space"
+   return
+ elif loaded<6 and (market_ready or milling) and not (milling and (cargo.corn or cargo.flour)):
   if worker_target<0 or sim.crops[worker_target].growth<1:
    worker_target=-1
-   var best:float=10000
+   var best:float=INF
    for i in range(crops.size()):
+    if sim.crops[i].growth<1: continue
+    if milling and sim.crops[i].type!="wheat": continue
+    if sim.worker_job=="corn" and sim.crops[i].type!="corn": continue
     var distance=worker.position.distance_to(crops[i].position)
     if crops[i].position.distance_to(player.position)<2.1: distance+=6
-    if sim.crops[i].growth>=1 and distance<best: best=distance; worker_target=i
+    if distance<best:
+     best=distance
+     worker_target=i
   if worker_target>=0:
    destination=crops[worker_target].position
    worker_reason="Harvesting "+str(sim.crops[worker_target].type)
-  elif sim.total(sim.worker_bag)==0:
+  elif loaded==0:
    worker_reason="Waiting for ripe crops"
    return
- else: worker_reason="Delivering to market" if sim.total(sim.market)<100 else "Market full; waiting for customers"
+  elif milling:
+   destination=MILL
+   worker_reason="Supplying mill"
+ if destination==MARKET and not market_ready:
+  worker_reason="Waiting for market space"
+  return
  var dir=destination-worker.position
  if dir.length()>0.5:
   worker.position+=dir.normalized()*minf(dt*3,dir.length())
   worker.rotation.y=lerp_angle(worker.rotation.y,atan2(-dir.x,-dir.z),1-exp(-dt*12))
- elif destination==MARKET:
-  for key in ["corn","wheat","flour"]:
-   if sim.transfer_up_to(sim.worker_bag,sim.market,key,100)>0:
-    bounce(worker.position+Vector3.UP,self_marker(STALL+Vector3(1,0,.75)),key)
+ elif destination==MARKET or destination==MILL:
+  var prior=cargo.duplicate()
+  if sim.worker_transfer("market" if destination==MARKET else "mill")>0:
+   var counter=STALL+Vector3(1,0,.75) if destination==MARKET else MILL+Vector3.RIGHT
+   for key in prior:
+    if prior[key]>cargo[key]: bounce(worker.position+Vector3.UP,self_marker(counter),key,worker)
+    if prior[key]<cargo[key]: bounce(counter+Vector3.UP,worker,key,worker)
   worker_target=-1
  elif worker_target>=0:
-  if sim.harvest(worker_target,sim.worker_bag,6): bounce(crops[worker_target].position+Vector3.UP,worker,sim.crops[worker_target].type)
+  if sim.harvest(worker_target,cargo,6): bounce(crops[worker_target].position+Vector3.UP,worker,sim.crops[worker_target].type)
   worker_target=-1
 func run_playtest():
  # Routes through actual runtime interactions; intentionally isolated from normal save slots.

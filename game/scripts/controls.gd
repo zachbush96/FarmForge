@@ -266,6 +266,12 @@ func buy(kind):
  farm.purchase(kind)
  sheet.hide()
 
+func assign(job):
+ farm.sim.worker_job=job
+ farm.worker_target=-1
+ farm.save_game()
+ sheet.hide()
+
 func show_farm():
  begin("Greenfield" if farm.sim.region==0 else "Orchard preview")
  status=Label.new()
@@ -279,6 +285,11 @@ func show_farm():
   action(row,"Travel",func(): farm.travel(); sheet.hide())
  else: action(row,"Unlock orchard   $120",buy.bind("region"))
  row=line()
+ if farm.sim.worker:
+  for key in ["market","corn","mill"]:
+   var title={"market":"All crops","corn":"Corn only","mill":"Mill flour"}[key]
+   action(row,title,assign.bind(key),Button.new(),GOLD if key==farm.sim.worker_job else PAPER)
+  row=line()
  action(row,"Save now",func(): farm.save_game(); sheet.hide())
  action(row,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); sheet.hide())
 
@@ -306,6 +317,8 @@ func tick(f,delta):
  elif remaining>0: objective.text=last_notice
  elif n>=sim.capacity: objective.text="Pack full  •  Deliver to market"
  elif sim.mill.wheat>=2 and f.player.position.distance_to(f.MILL)<2.5: objective.text="Milling  •  %d wheat left"%sim.mill.wheat
+ elif not sim.tractor and sim.money>=90: objective.text="Farm  •  Buy a tractor for $90"
+ elif sim.tractor and not f.driving and f.tractor.position==Vector3(9,0,0) and sim.total(sim.bag)==0 and sim.cash==0: objective.text="Find the tractor east of the wheat"
  elif sim.cash>0: objective.text="Collect $%d beside the market"%sim.cash
  elif sim.bag.wheat>=2: objective.text="Take wheat to the mill"
  elif n: objective.text="Deliver to the striped stall"
