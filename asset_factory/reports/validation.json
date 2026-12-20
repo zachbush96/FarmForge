@@ -249,25 +249,25 @@
       "id": "farmhouse",
       "status": "pass",
       "errors": [],
-      "triangles": 264
+      "triangles": 3020
     },
     {
       "id": "small_barn",
       "status": "pass",
       "errors": [],
-      "triangles": 264
+      "triangles": 3004
     },
     {
       "id": "storage_shed",
       "status": "pass",
       "errors": [],
-      "triangles": 264
+      "triangles": 2196
     },
     {
       "id": "feed_mill",
       "status": "pass",
       "errors": [],
-      "triangles": 308
+      "triangles": 3116
     },
     {
       "id": "bakery",

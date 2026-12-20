@@ -868,15 +868,15 @@
       "id": "farmhouse",
       "category": "buildings",
       "path": "game/assets/buildings/farmhouse.glb",
-      "version": 1,
-      "sha256": "fc877d9cc3b22665ec66dcb7f469d07c7713bbda3b561e25f939999df4a1bebc",
+      "version": 2,
+      "sha256": "4e8f667290d228a8a2739fce4173eabe093a586c4e8c649b28ed4b46b9e14a0d",
       "dimensions_m": [
         2.8124,
         2.4536,
         2.3
       ],
-      "triangle_count": 264,
-      "material_count": 3,
+      "triangle_count": 3020,
+      "material_count": 1,
       "animation_clips": [],
       "sockets": [
         "socket_entrance",
@@ -884,22 +884,38 @@
       ],
       "preview_path": "game/assets/buildings/farmhouse.png",
       "license": "CC0-1.0",
-      "generator": "asset_factory/generate_assets.py",
-      "validation_status": "pass"
+      "generator": "asset_factory/source/homestead.py",
+      "validation_status": "pass",
+      "source_hash": "61ee99ee8c61bab4b2342e101bd61fd942979ff12b0bb91dc999398df1600e50",
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/source/cider.png",
+          "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+          "role": "baseColor",
+          "size": [
+            128,
+            128
+          ],
+          "format": "sRGB PNG opaque",
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "migration": "Single mesh by ID replaces internal components and materials. Mill rotor separate. Sockets unchanged. Use existing game proximity zones."
     },
     {
       "id": "small_barn",
       "category": "buildings",
       "path": "game/assets/buildings/small_barn.glb",
-      "version": 1,
-      "sha256": "a10f9380139fb82a39f30d2adacd3ed0bd247dd4fc4bed19745a3450e1eb4351",
+      "version": 2,
+      "sha256": "02ffab02f1cc97c98df85c727db033ad3cbcbd471e8df44cfe1b44b3c31e03f2",
       "dimensions_m": [
         3.2357,
         2.7075,
         2.9
       ],
-      "triangle_count": 264,
-      "material_count": 3,
+      "triangle_count": 3004,
+      "material_count": 1,
       "animation_clips": [],
       "sockets": [
         "socket_entrance",
@@ -907,22 +923,38 @@
       ],
       "preview_path": "game/assets/buildings/small_barn.png",
       "license": "CC0-1.0",
-      "generator": "asset_factory/generate_assets.py",
-      "validation_status": "pass"
+      "generator": "asset_factory/source/homestead.py",
+      "validation_status": "pass",
+      "source_hash": "61ee99ee8c61bab4b2342e101bd61fd942979ff12b0bb91dc999398df1600e50",
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/source/cider.png",
+          "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+          "role": "baseColor",
+          "size": [
+            128,
+            128
+          ],
+          "format": "sRGB PNG opaque",
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "migration": "Single mesh by ID replaces internal components and materials. Mill rotor separate. Sockets unchanged. Use existing game proximity zones."
     },
     {
       "id": "storage_shed",
       "category": "buildings",
       "path": "game/assets/buildings/storage_shed.glb",
-      "version": 1,
-      "sha256": "6f32dc11c65e52fb7587921f95d0bce4b6b9d664c6b1aa959869920b38509842",
+      "version": 2,
+      "sha256": "3315a76322570e2f64e19741adc707aae85adb882b6ddc68f6d3fab621f3eadc",
       "dimensions_m": [
         2.1774,
         2.0727,
         2.1
       ],
-      "triangle_count": 264,
-      "material_count": 3,
+      "triangle_count": 2196,
+      "material_count": 1,
       "animation_clips": [],
       "sockets": [
         "socket_entrance",
@@ -930,22 +962,38 @@
       ],
       "preview_path": "game/assets/buildings/storage_shed.png",
       "license": "CC0-1.0",
-      "generator": "asset_factory/generate_assets.py",
-      "validation_status": "pass"
+      "generator": "asset_factory/source/homestead.py",
+      "validation_status": "pass",
+      "source_hash": "61ee99ee8c61bab4b2342e101bd61fd942979ff12b0bb91dc999398df1600e50",
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/source/cider.png",
+          "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+          "role": "baseColor",
+          "size": [
+            128,
+            128
+          ],
+          "format": "sRGB PNG opaque",
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "migration": "Single mesh by ID replaces internal components and materials. Mill rotor separate. Sockets unchanged. Use existing game proximity zones."
     },
     {
       "id": "feed_mill",
       "category": "buildings",
       "path": "game/assets/buildings/feed_mill.glb",
-      "version": 1,
-      "sha256": "f1e4fb9b268faafa8685a5fa6169bae8626422fb57b26a45b90140aca4f5a472",
+      "version": 2,
+      "sha256": "c54c1547bda306a4e74bf4a44490c5f4256c22a0f7cf3a3a3b795ef977802795",
       "dimensions_m": [
         2.1774,
         3.25,
         2.3
       ],
-      "triangle_count": 308,
-      "material_count": 4,
+      "triangle_count": 3116,
+      "material_count": 1,
       "animation_clips": [],
       "sockets": [
         "socket_entrance",
@@ -955,8 +1003,24 @@
       ],
       "preview_path": "game/assets/buildings/feed_mill.png",
       "license": "CC0-1.0",
-      "generator": "asset_factory/generate_assets.py",
-      "validation_status": "pass"
+      "generator": "asset_factory/source/homestead.py",
+      "validation_status": "pass",
+      "source_hash": "61ee99ee8c61bab4b2342e101bd61fd942979ff12b0bb91dc999398df1600e50",
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/source/cider.png",
+          "sha256": "cc5204201f441dc7445e06c0d0d3452f58bbdc9c8e79693140c7aec77126418e",
+          "role": "baseColor",
+          "size": [
+            128,
+            128
+          ],
+          "format": "sRGB PNG opaque",
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "migration": "Single mesh by ID replaces internal components and materials. Mill rotor separate. Sockets unchanged. Use existing game proximity zones."
     },
     {
       "id": "bakery",
