@@ -1,0 +1,27 @@
+# Independent visual review
+
+These subjective scores use the same anchors throughout. Zero means absent or unverified. Half credit means usable in the tested case with visible limitations. Full credit requires the following observations.
+
+| Area | Max | Full credit |
+|---|---:|---|
+| Art | 20 | Faces, roles, architecture and cargo legible at gameplay scale |
+| World | 15 | Cohesive lighting, clear routes and unobstructed focal points |
+| Motion | 15 | Grounded movement and synchronized audiovisual response to transactions |
+| Interface | 15 | Legible contextual controls, objective, safe areas and tested mobile gestures |
+| Loop | 15 | Complete, well-paced manual to automated progression with meaningful decisions |
+| Reliability | 10 | Repeated successful transactions, contention recovery and no blocking defects |
+| Phone | 5 | Sustained measured 60 FPS on device |
+| Persistence | 5 | Verified restart, resource integrity and long offline accounting |
+
+## Baseline c98427e
+
+Reviewed the lead's fresh 1280×720 Godot Compatibility viewport sequence and route telemetry independently. This is synthetic key input with direct purchase and ride handlers. It does not exercise button hit areas, hardware input or discoverability.
+
+1. At frame 31, the white objective disappears into the shed roof. The market and mill signs intersect roofs. At cash0 the farmer overlaps the purple queue and the collection point disappears. Make markers visible above roofs and separate buyers from the collection point.
+2. At load1 the bag contains 12 corn and 8 wheat. It reads as one tall yellow bar, almost completely hiding the farmer. At frame 318 the growing crop rows look like pinpricks. Increase crop mass and show a compact mixed load.
+3. Ten permanent buttons crowd the right side. The flat floating rectangle, similar pale buildings and straight path give few clues to production. Use a tighter camera with readable landmarks.
+4. First corn visible by 2.21 s, first sale by 10.41 s and capacity upgrade at 18.69 s wall time. About seven seconds pass waiting near cash for this upgrade. The welcome message still asks for corn after deposit.
+5. At 41.70 s the worker is already hired, far earlier than the design hypothesis on this optimized route. Frames 472 and 502 show red versus blue roles and a status change from harvesting to delivering, but the rigid limbs still look like sliding blocks. Route lap three collects just 12 of 20 as the worker competes for the same rows.
+6. The 67.99 s tractor purchase leads to eight wheat in the bag at ride, yet neither driver nor cargo is visible. At production the mill hides almost the entire vehicle. Flour and $1 persisted across restart, and cash rose from $38 to $47 in line with the offline summary. No phone, sustained performance, failure recovery or long offline test in this evidence.
+
+**33/100** in table order 4 + 4 + 3 + 4 + 8 + 7 + 0 + 3. This is a functioning short route with substantial visibility and guidance defects.
