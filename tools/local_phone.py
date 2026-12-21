@@ -121,9 +121,12 @@ def clean_generated_finder_metadata():
     # Quarantine, keychain material, source files and other attributes stay intact.
     if SIGNED.exists():
         for path in [SIGNED, *SIGNED.rglob("*")]:
+            if path.is_symlink():
+                continue
+            names = output("xattr", str(path)).decode().splitlines()
             for name in ["com.apple.FinderInfo", "com.apple.ResourceFork"]:
-                if name in os.listxattr(path):
-                    os.removexattr(path, name)
+                if name in names:
+                    output("xattr", "-d", name, str(path))
 
 
 def stage_signed():
