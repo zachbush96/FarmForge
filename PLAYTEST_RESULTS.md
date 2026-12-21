@@ -1,4 +1,4 @@
-> Historical first-playable results. See [Cider Hollow](reports/HILL.md) for the current build and [QA instructions](docs/QA_HANDOFF.md) for reproduction.
+> Historical first-playable results. See [Field to counter](reports/FIELD_VERIFICATION.md) for the current build and [QA instructions](docs/QA_HANDOFF.md) for reproduction.
 
 # Playtest results
 Godot 4.5.2: headless import passed. Authoritative simulation suite: 30 checks passed, zero failed. Tests cover transactions, harvest/growth, capacity/output backpressure, purchases, schema/negative save rejection, JSON roundtrip and finite-stock offline intervals of 1 hour, 1 day, 7 days, 30 days and 1 year. Offline workers are paused, so these are not full offline-farm acceptance tests.

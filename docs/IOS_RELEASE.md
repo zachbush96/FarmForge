@@ -13,7 +13,7 @@ python3 tools/local_phone.py status
 
 Preparation runs the current Godot iOS export and unsigned native build, then attempts development signing with an existing local identity/profile. Xcode-managed profiles retain automatic signing. No device registration or installation occurs in preparation. If no usable profile exists, the helper records an unsigned-ready state and leaves owner provisioning as a separate step.
 
-The current session also allowed Xcode to update this app's profile using the existing team/account and certificate, without registering any device. See the dated [readiness report](../reports/PHONE_READY.md) for the actual signed result; never infer signing success merely from an unsigned build.
+See the [current verification report](../reports/FIELD_VERIFICATION.md) for the build and signing result. The earlier [phone readiness report](../reports/PHONE_READY.md) covers build 3. Recheck the prepared game tree and signature whenever the game changes.
 
 Generated projects, logs, profile details, target identifiers and state stay under ignored `build/`. A verified signed app is staged privately outside the synced project directory; its exact path is recorded in `build/local-phone-state.json`. The public repository contains no generated app, profile, certificate, account or device identifier. Regeneration replaces the generated Xcode project, so preserve deliberate local edits before rerunning preparation.
 
@@ -30,7 +30,7 @@ The helper requires a unique paired, connected, physical iPhone with that exact 
 
 Only then does it install and launch FarmForge. It never erases app data or installs on another device. If an interrupted install has an uncertain outcome, check installed apps on the selected phone before repeating it. If installation succeeded but launch needs developer trust, finish that prompt and launch; do not reinstall blindly.
 
-Run a physical landscape movement, purchase/cancel, station, haptics, background/resume and restart check after launch. Desktop fixtures and signing do not establish phone input or performance. The earlier arm64 Simulator template-slice limitation is separate from this physical-device path.
+After launch, check portrait and landscape movement, rotation during a drag, button clearance, transfers, spending cancellation, haptics, audio, background progress and restart. Preserve the existing installation and saves. Use a separate empty slot for progression only if the owner wants one. Desktop fixtures and signing do not establish physical phone behavior.
 
 ## Finder metadata
 

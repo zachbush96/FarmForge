@@ -1,6 +1,7 @@
-# Progress
-First playable: original procedural 3D farm; accelerating movement and camera follow; virtual joystick, keyboard and controller inputs; corn/wheat harvesting and growth; representative backpack stacks and transfer tweens; market, moving customers and collectible cash; capacity/worker/tractor purchases; visible autonomous worker; drivable tractor; mill converts wheat to flour; three atomic-write save slots; theme travel; zoom and FPS controls; developer controls.
+# Cider Hollow progress
 
-Partial: theme travel shares economy/layout; mill uses one recipe; worker scheduler is single-worker/direct navigation on obstacle-free terrain. Broader content, independent regions, rich scheduling, accessibility, audio, full offline worker simulation and signed native release are outstanding. See test evidence and QA handoff.
+The Field to counter update adds two staffed markets, a harvesting crew, a shared pallet, upgrade tiers and a walkable north garden. The same farm works in portrait and landscape. The first field stays in place when the garden opens. The markets have independent customer lines, stock and tills. Both pay into one wallet when you collect the proceeds.
 
-Integrated 48 original asset files from assets/first-batch; actual scene uses corn/wheat, market, mill, tractor, trees and farm buildings through a cached asset registry with fallback geometry. Native export and unsigned device build pass. Analytical finite-stock offline processing has no elapsed-time cap; workers pause.
+The farm uses the original models, new procedural geometry, synthesized effects and an instrumental score. Older saves migrate to the expanded inventory in memory before a validated snapshot is written. Transfer animations follow committed movements of goods and money.
+
+See [the design and prices](GAME_DESIGN.md), [the gameplay study](reports/FIELD_NOTES.md), [independent testing](reports/FIELD_QA.md), [the final verification report](reports/FIELD_VERIFICATION.md) and [current limits](KNOWN_ISSUES.md). Earlier development reports describe their named revisions.
