@@ -46,5 +46,13 @@
   "scythe": "res://assets/equipment/scythe.glb",
   "sickle": "res://assets/equipment/sickle.glb",
   "basic_tractor": "res://assets/equipment/basic_tractor.glb",
-  "utility_cart": "res://assets/equipment/utility_cart.glb"
+  "utility_cart": "res://assets/equipment/utility_cart.glb",
+  "valley_delivery_van": "res://assets/valley/valley_delivery_van.glb",
+  "valley_water_tower": "res://assets/valley/valley_water_tower.glb",
+  "valley_silo": "res://assets/valley/valley_silo.glb",
+  "valley_dispatch": "res://assets/valley/valley_dispatch.glb",
+  "valley_press": "res://assets/valley/valley_press.glb",
+  "valley_packhouse": "res://assets/valley/valley_packhouse.glb",
+  "valley_windpump": "res://assets/valley/valley_windpump.glb",
+  "valley_greenhouse": "res://assets/valley/valley_greenhouse.glb"
 }
