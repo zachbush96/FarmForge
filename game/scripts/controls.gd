@@ -522,13 +522,21 @@ func line_note(value:String):
  l.custom_minimum_size.y=44
  return l
 
+func change_tab(tab:int):
+ # A physical touch dispatches an emulated mouse release before its own
+ # release. Keep the pressed button alive until both have finished.
+ if tab!=current_tab: finish_tab_change.call_deferred(tab)
+
+func finish_tab_change(tab:int):
+ if sheet.visible: show_farm(tab)
+
 func show_farm(tab:int=0):
  current_tab=tab
  var s=farm.sim
  begin("Cider Hollow")
  var tabs=line()
  for i in range(3):
-  action(tabs,["Upgrades","Team","Saves"][i],show_farm.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
+  action(tabs,["Upgrades","Team","Saves"][i],change_tab.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
  status.show()
  if tab==0:
   store_button("worker","Hire hands","2 pickers and a driver")

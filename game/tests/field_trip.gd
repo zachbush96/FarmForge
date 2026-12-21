@@ -44,6 +44,40 @@ func trace(path:Array):
 func pause(seconds:float):
  await create_timer(seconds).timeout
 
+func tap_button(title:String):
+ var c=farm.controls
+ var panel=c.sheet if c.sheet.visible else c.safe
+ for button in panel.find_children("*","Button",true,false):
+  if not button.is_visible_in_tree() or (button.text!=title and button.tooltip_text!=title): continue
+  if c.sheet_scroll.is_ancestor_of(button):
+   c.sheet_scroll.ensure_control_visible(button)
+   await process_frame
+   await process_frame
+  var screen=root.get_final_transform()*button.get_global_rect().get_center()
+  for pressed in [true,false]:
+   var e=InputEventScreenTouch.new()
+   e.index=6
+   e.position=screen
+   e.pressed=pressed
+   Input.parse_input_event(e)
+   Input.flush_buffered_events()
+   await process_frame
+  await pause(.38)
+  return
+ check(false,"no visible button for "+title)
+ beat("missing-"+title)
+ quit(1)
+
+func assign_team(label:String,job:String):
+ await tap_button("Farm")
+ await tap_button("Team")
+ beat("team-menu-"+job)
+ await pause(.66)
+ await tap_button(label)
+ var ok=s.worker_job==job and not farm.controls.sheet.visible
+ check(ok,"Team selected "+label)
+ if not ok: quit(1)
+
 func fill_rows():
  for x in [-6,-2,2]:
   var path=[]
@@ -129,19 +163,11 @@ func play():
  await pause(1.33)
  check(s.worker and s.level("crew")==0 and s.remaining("crew")==50,"hiring did not auto-buy training")
  beat("team")
- await click("Farm")
- await click("Team")
- beat("team-menu")
- await pause(.85)
- await click("Stock pallet")
- check(s.worker_job=="pallet","selected collection-only work in the Team menu")
+ await assign_team("Stock pallet","pallet")
  await pause(3.5)
  beat("team-pile")
  await raise_money(s.remaining("seller"))
- await click("Farm")
- await click("Team")
- await click("All crops")
- check(s.worker_job=="market","driver resumed deliveries")
+ await assign_team("All crops","market")
  await trace([Vector3(-9.6,0,4.85)])
  await invest("seller")
  check(is_equal_approx(s.sale_interval(),.25),"hired seller doubles counter speed")
