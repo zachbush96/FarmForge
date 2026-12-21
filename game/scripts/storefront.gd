@@ -1,5 +1,5 @@
 extends RefCounted
-# Original Cider Hollow counter, CC0-1.0. A single reusable line of shoppers.
+# Original Cider Hollow counter, CC0-1.0. Each shop has its own line of shoppers.
 # Receipts come from the simulation even while customers are walking away.
 const COLORS=["cf5254","276383","7e59a8","278577","e58c21","5a83ab","bd5277","e16636","3988a5","4f9c79"]
 const ORDERS=[4,3,4,2,3,4,4,2]
@@ -15,6 +15,11 @@ var boards:Node3D
 var surface:SurfaceTool
 var label_anchor:Control
 var shape=BoxMesh.new()
+var garden=false
+var line:Array[Node3D]=[]
+var anchor:Vector3
+var stock_id="market"
+var cash_id="till"
 
 # Bake static painted slats into a single vertex-coloured mesh per object.
 func begin():
@@ -100,57 +105,76 @@ func pallet(farm):
    plank(Vector3(0,y,0),Vector3(.94,.09,.85),"f3b965")
   finish(farm,at)
 
-func setup(farm):
- counter(farm)
- pallet(farm)
- for tint in COLORS:
-  farm.customers.append(farm.troupe.actor(farm,Color(tint),"customer"))
- seller=farm.troupe.actor(farm,Color("237365"),"seller")
- seller.position=farm.STALL+Vector3(-2.05,0,-2.15)
- seller.rotation.y=PI
+func setup(farm,north:bool=false):
+ garden=north
+ anchor=farm.GARDEN_COUNTER if garden else farm.STALL
+ if garden:
+  stock_id="garden_market"
+  cash_id="garden_till"
+ else:
+  counter(farm)
+  pallet(farm)
+  line=farm.customers
+  make_cast(farm)
  label_anchor=Control.new()
  label_anchor.mouse_filter=Control.MOUSE_FILTER_IGNORE
  farm.controls.add_child(label_anchor)
  farm.controls.move_child(label_anchor,0)
  label_anchor.draw.connect(draw_order.bind(farm))
 
+func make_cast(farm):
+ if seller: return
+ for i in range(COLORS.size()):
+  var tint=COLORS[(i+4 if garden else i)%COLORS.size()]
+  line.append(farm.troupe.actor(farm,Color(tint),"customer"))
+ seller=farm.troupe.actor(farm,Color("ba4e55" if garden else "237365"),"seller")
+ seller.position=Vector3(5.97,0,-14.9) if garden else anchor+Vector3(-2.05,0,-2.15)
+ seller.rotation.y=PI
+
 func restore(farm):
  party=0
  left=ORDERS[0]
- kind="corn"
+ kind="tomato" if garden else "corn"
  flash=0
  leaving.clear()
  seller_age=10.0
- seller.visible=farm.sim.seller
+ label_anchor.hide()
+ var operating=not garden or farm.sim.greengrocer
+ if operating: make_cast(farm)
+ if not seller: return
+ seller.visible=farm.sim.greengrocer if garden else farm.sim.seller
  seller.scale=Vector3.ONE
- boards.visible=farm.sim.worker
- for i in range(farm.customers.size()):
-  var node=farm.customers[i]
+ seller.position.y=0
+ if boards: boards.visible=farm.sim.worker
+ for i in range(line.size()):
+  var node=line[i]
   node.position=spot(farm,i)
   node.rotation.y=0
-  node.visible=i<5
+  node.visible=operating and i<5
 
 func hire(farm):
+ if garden: restore(farm)
  seller_age=0
  seller.show()
  farm.stations.burst(farm,seller.position,Color("ffe065"),true)
 
 func spot(farm,rank:int)->Vector3:
- return farm.STALL+Vector3(.22+sin(rank*3.3)*.08,0,1.44+rank*1.38)
+ return anchor+Vector3(.22+sin(rank*3.3)*.08,0,1.44+rank*1.38)
 
 func handoff(farm,key:String):
- var buyer=farm.customers[0]
+ var buyer=line[0]
  kind=key
  left-=1
  flash=.24
- farm.cargo.move(farm,key,"market",buyer)
- farm.cargo.move(farm,"cash",buyer,"till",farm.sim.unit_price(key))
+ var price=farm.sim.garden_price(key) if garden else farm.sim.unit_price(key)
+ farm.cargo.move(farm,key,stock_id,buyer)
+ farm.cargo.move(farm,"cash",buyer,cash_id,price)
  farm.troupe.action(farm,buyer,"sale")
- if farm.sim.seller: farm.troupe.action(farm,seller,"serve")
+ if seller.visible: farm.troupe.action(farm,seller,"serve")
  if left==0:
   leaving[buyer]=0.0
-  farm.customers.pop_front()
-  farm.customers.append(buyer)
+  line.pop_front()
+  line.append(buyer)
   party=(party+1)%ORDERS.size()
   left=ORDERS[party]
 
@@ -164,8 +188,10 @@ func walk(node:Node3D,target:Vector3,dt:float,speed:float):
 
 func tick(farm,dt:float):
  var s=farm.sim
- seller.visible=s.seller
- boards.visible=s.worker
+ if garden and not s.greengrocer: return
+ if not seller: restore(farm)
+ seller.visible=s.greengrocer if garden else s.seller
+ if boards: boards.visible=s.worker
  seller_age+=dt
  if seller.visible:
   var t=minf(1.0,seller_age/.6)
@@ -174,18 +200,19 @@ func tick(farm,dt:float):
   seller.position.y=0 if calm else sin(PI*t)*.36
   seller.rotation.y=PI-.36+(.17*sin(farm.elapsed*1.8) if not calm else 0.0)
  flash=maxf(0,flash-dt)
- for receipt in s.sale_events:
+ var receipts=s.garden_events if garden else s.sale_events
+ for receipt in receipts:
   for i in range(receipt.units): handoff(farm,receipt.kind)
- sign_light.material_override.albedo_color=Color("6dffad") if s.seller or flash else Color("ffc35e")
- for i in range(farm.customers.size()):
-  var node=farm.customers[i]
+ if sign_light: sign_light.material_override.albedo_color=Color("6dffad") if s.seller or flash else Color("ffc35e")
+ for i in range(line.size()):
+  var node=line[i]
   if leaving.has(node):
    leaving[node]+=dt
    var age=leaving[node]
    if age<.34: continue
-   var target=farm.STALL+Vector3(2.64,0,2.0) if age<1.12 else farm.STALL+Vector3(3.38,0,8)
+   var target=anchor+Vector3(2.64,0,2.0) if age<1.12 else anchor+Vector3(3.38,0,8)
    walk(node,target,dt,3.45)
-   if node.position.z>13.65:
+   if node.position.z>anchor.z+6.6:
     leaving.erase(node)
     farm.cargo.release(node)
     node.position=spot(farm,i)
@@ -198,17 +225,15 @@ func tick(farm,dt:float):
   else:
    node.position=spot(farm,i)
    node.hide()
- for item in s.SALE_ORDER:
-  if s.market[item]>0:
+ var order=s.GARDEN_GOODS if garden else s.SALE_ORDER
+ var stock=s.garden_market if garden else s.market
+ var next=stock if s.total(stock)>0 else s.bag
+ for item in order:
+  if next[item]>0:
    kind=item
    break
- if s.total(s.market)==0:
-  for item in s.SALE_ORDER:
-   if s.bag[item]>0:
-    kind=item
-    break
  var c=farm.controls
- var p=farm.camera.unproject_position(farm.customers[0].position+Vector3.UP*2.36)
+ var p=farm.camera.unproject_position(line[0].position+Vector3.UP*2.36)
  label_anchor.position=p+Vector2(73,43)*c.ui_scale
  label_anchor.scale=Vector2.ONE*c.ui_scale
  label_anchor.visible=not c.sheet.visible and c.usable_bounds.grow(-42*c.ui_scale).has_point(label_anchor.position)

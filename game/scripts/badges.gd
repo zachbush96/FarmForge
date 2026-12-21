@@ -25,6 +25,8 @@ const SHAPES={
 func get_icon(id:String)->Texture2D:
  if not cache.has(id):
   var symbol=SHAPES.get(id,SHAPES.farm)
+  if id=="greengrocer":
+   symbol=SHAPES.seller.replace("#f56c4b","#6bb460")+'<g transform="translate(31 32) scale(.5)">'+SHAPES.tomato+'</g>'
   if id=="crew":
    symbol='<g transform="translate(-2 3) scale(.84)">'+SHAPES.worker+'</g><path d="M49 5V25M39 15H59" stroke="#fff6c7" stroke-width="8"/>'
   var xml='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><g stroke="#173d39" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5">'+symbol+'</g></svg>'

@@ -11,6 +11,10 @@ const MILL=Vector3(6,0,5)
 const MILL_IN=Vector3(5.6,0,4)
 const MILL_OUT=Vector3(5.6,0,7)
 const GATE=Vector3(-1,0,-7.45)
+const GARDEN_COUNTER=Vector3(7.85,0,-13.05)
+const GARDEN_TILL=Vector3(10.67,0,-13.05)
+const GARDEN_SELL=Vector3(7.7,0,-15.42)
+const GARDEN_CASH=Vector3(10.67,0,-15.42)
 const START=Vector3(-5,0,2.5)
 const TRACTOR_HOME=Vector3(9,0,0)
 const PURCHASE_DWELL=.46
@@ -27,6 +31,9 @@ const ZONES=[
  {"id":"crew","position":Vector3(-10.15,0,2.85),"half":Vector2(1.5,1.26),"title":"Train team"},
  {"id":"tractor","position":Vector3(9,0,-3),"half":Vector2(1.6,1.35),"title":"Tractor"},
  {"id":"region","position":GATE,"half":Vector2(2.12,1.18),"title":"North garden"},
+ {"id":"greengrocer","position":GARDEN_SELL,"half":Vector2(1.33,1.1),"title":"Garden seller"},
+ {"id":"garden_sell","position":GARDEN_SELL,"half":Vector2(1.33,1.1),"title":"Garden sale"},
+ {"id":"garden_cash","position":GARDEN_CASH,"half":Vector2(1.12,.96),"title":"Garden till"},
  {"id":"seller","position":Vector3(-10.60,0,8.34),"half":Vector2(1.33,1.23),"title":"Hire seller"},
  {"id":"mill_speed","position":Vector3(9,0,8.6),"half":Vector2(1.55,1.29),"title":"Mill power"},
  {"id":"irrigation","position":Vector3(-9.35,0,-4),"half":Vector2(1.58,1.31),"title":"Irrigation"}
@@ -63,6 +70,8 @@ var stations=preload("res://scripts/stations.gd").new()
 var cargo=preload("res://scripts/cargo.gd").new()
 var music=preload("res://scripts/music.gd").new()
 var shop=preload("res://scripts/storefront.gd").new()
+var garden_shop=preload("res://scripts/storefront.gd").new()
+var garden_stand=preload("res://scripts/garden_stand.gd").new()
 var team=preload("res://scripts/team.gd").new()
 var rotor:Node3D
 var station_id:String=""
@@ -203,7 +212,10 @@ func _ready():
  music.set_volume(float(controls.pref("music",.45)))
  team.setup(self)
  shop.setup(self)
+ garden_stand.setup(self)
+ garden_shop.setup(self,true)
  cargo.setup(self,STALL+Vector3.UP*1.05,TILL+Vector3.UP*.66)
+ cargo.garden_checkout(GARDEN_COUNTER+Vector3.UP*1.05,GARDEN_TILL+Vector3.UP*.66)
  stations.setup(self)
  initialized=true
  sync_slot()
@@ -214,6 +226,8 @@ func sync_slot():
  cargo.clear()
  cargo.register_pile("pallet",PALLET+Vector3.UP*.17,sim.pallet)
  shop.restore(self)
+ garden_shop.restore(self)
+ garden_stand.restore(self)
  team.restore(self)
  stations.restore()
  tractor.visible=sim.tractor
@@ -246,22 +260,27 @@ func complete_purchase(kind:String):
   "tractor":"Tractor ready to ride",
   "region":"North garden open!",
   "seller":"Seller hired  •  2× sales",
+  "greengrocer":"Garden seller  •  $2 extra per crop",
   "crew":"Faster crew  •  %d per trip"%sim.worker_capacity(),
   "mill_speed":"Flour in %d seconds"%int(sim.mill_duration()),
   "irrigation":"Crops grow %s× faster"%str(sim.growth_rate())
  }
  notice=success.get(kind,"Purchased")
- var sound="hire" if kind in ["seller","worker"] else "unlock" if kind=="region" else "buy"
+ var sound="hire" if kind in ["seller","worker","greengrocer"] else "unlock" if kind=="region" else "buy"
  troupe.action(self,player,sound)
  stations.feedback(kind,notice)
  stations.celebrate(self,kind)
  if kind=="worker": team.arrive(self)
  if kind=="seller": shop.hire(self)
+ if kind=="greengrocer":
+  garden_stand.open(self)
+  garden_shop.hire(self)
  if kind=="tractor": tractor.visible=true
  save_game()
 
 func station_open(id:String)->bool:
  if id=="pallet": return sim.worker
+ if id in ["garden_sell","garden_cash"]: return sim.greengrocer
  if Sim.PRICES.has(id): return sim.available(id)
  return true
 
@@ -290,6 +309,8 @@ func enter_station(current:String):
  match current:
   "market": station_total=sim.total(sim.bag)
   "cash": station_total=sim.cash
+  "garden_sell": station_total=sim.fresh_count()
+  "garden_cash": station_total=sim.garden_cash
   "mill_in": station_total=sim.bag.wheat
   "mill_out": station_total=mini(sim.mill.flour,sim.capacity-sim.total(sim.bag))
   "pallet": station_total=mini(sim.total(sim.pallet),sim.capacity-sim.total(sim.bag))
@@ -360,9 +381,9 @@ func station_tick(delta:float):
   return
  station_clock+=dt
  var interval=TRANSFER_INTERVAL
- if current=="cash": interval=.072
+ if current in ["cash","garden_cash"]: interval=.072
  elif current=="pallet": interval=.073
- elif current=="market": interval=lerpf(.098,.06,clampf(station_volume/20.0,0,1))
+ elif current in ["market","garden_sell"]: interval=lerpf(.098,.06,clampf(station_volume/20.0,0,1))
  if station_clock>=interval:
   station_clock=fmod(station_clock,interval)
   interact(player.position,sim.bag,sim.capacity)
@@ -390,6 +411,15 @@ func station_view()->Array:
    "cash":
     view.amount=sim.cash
     detail="Collect $%d"%sim.cash if sim.cash else "Till empty • bring produce to Sell"
+   "garden_sell":
+    view.amount=sim.total(sim.garden_market)
+    if view.amount>=sim.GARDEN_CAPACITY: detail="Garden counter full • wait for a sale"
+    elif sim.fresh_count(): detail="Unloading  •  %d veggies left"%sim.fresh_count()
+    elif view.amount: detail="Selling %d  •  collect at garden till"%view.amount
+    else: detail="Carrots $8  •  Tomatoes $10"
+   "garden_cash":
+    view.amount=sim.garden_cash
+    detail="Garden till  •  $%d ready"%sim.garden_cash if sim.garden_cash else "Garden till empty"
    "pallet":
     view.amount=sim.total(sim.pallet)
     detail="%d ready to carry"%view.amount if view.amount else "Your team stacks goods here"
@@ -577,6 +607,8 @@ func _process(delta):
  harvest_clock+=dt
  if not protected_slot: sim.tick(dt)
  shop.tick(self,dt)
+ garden_stand.tick(self,dt)
+ garden_shop.tick(self,dt)
  move_player(dt)
  tractor.visible=sim.tractor
  if harvest_clock>=.115 and not controls.sheet.visible and not protected_slot:
@@ -610,32 +642,37 @@ func interact(pos:Vector3,inv:Dictionary,limit:int):
    if sim.transfer(sim.mill,inv,"flour",1,limit):
     cargo.move(self,"flour",MILL_OUT+Vector3(1.29,.9,-.7),"player")
     moved=1
-  "market","pallet":
-   var unload=here=="market"
+  "market","garden_sell","pallet":
+   var unload=here!="pallet"
+   var garden=here=="garden_sell"
    var source=inv if unload else sim.pallet
-   var destination=sim.market if unload else inv
-   var cap=sim.MARKET_CAPACITY if unload else limit
+   var destination=sim.garden_market if garden else sim.market if unload else inv
+   var cap=sim.GARDEN_CAPACITY if garden else sim.MARKET_CAPACITY if unload else limit
    var top=cargo.top_kind("player") if unload else ""
-   var item=top if source.get(top,0)>0 else ""
+   var item=top if source.get(top,0)>0 and destination.has(top) else ""
    if item.is_empty():
-    for key in Sim.GOODS:
+    for key in (Sim.GARDEN_GOODS if garden else Sim.GOODS):
      if source.get(key,0)>0:
       item=key
       break
    if not item.is_empty() and sim.transfer(source,destination,item,1,cap):
-    cargo.move(self,item,"player" if unload else "pallet","market" if unload else "player")
+    var endpoint="garden_market" if garden else "market" if unload else "player"
+    cargo.move(self,item,"player" if unload else "pallet",endpoint)
     moved=1
-  "cash":
+  "cash","garden_cash":
    if is_same(inv,sim.bag):
     # A full tray takes a short run of packets even when a large sale arrives.
-    var packet=maxi(3,ceili(maxi(station_total,sim.cash)/18.0))
-    moved=sim.collect(packet)
-    if moved: cargo.move(self,"cash","till","player",moved)
+    var garden=here=="garden_cash"
+    var due=sim.garden_cash if garden else sim.cash
+    var packet=maxi(3,ceili(maxi(station_total,due)/18.0))
+    moved=sim.collect(packet,garden)
+    if moved: cargo.move(self,"cash","garden_till" if garden else "till","player",moved)
  if moved:
   station_volume+=moved
-  troupe.action(self,player,"cash" if here=="cash" else "deposit")
+  var collecting=here in ["cash","garden_cash"]
+  troupe.action(self,player,"cash" if collecting else "deposit")
   stations.pulse(here)
-  if here=="cash": notice="+$%d collected"%station_volume
+  if collecting: notice="+$%d collected"%station_volume
 
 func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
  # Respect a ground target even if the camera looks past an overhanging roof.
@@ -643,6 +680,8 @@ func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
  if not id.is_empty(): return station_position(id)
  if hit.distance_to(STALL)<1.83: return MARKET
  if hit.distance_to(TILL)<1.15: return CASH
+ if sim.unlocked and hit.distance_to(GARDEN_COUNTER)<1.6: return GARDEN_SELL
+ if sim.greengrocer and hit.distance_to(GARDEN_TILL)<1.15: return GARDEN_CASH
  for house in buildings:
   if house.loading!=null and house.bounds.intersects_ray(ray,dir)!=null:
    return house.loading

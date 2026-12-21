@@ -224,7 +224,7 @@ func migration():
 # Each bag of flour represents two harvested units. Run with -- --stress.
 func input_units(s)->int:
  var stock:int=0
- for inv in [s.bag,s.worker_bag,s.pallet,s.market,s.mill]:
+ for inv in [s.bag,s.worker_bag,s.pallet,s.market,s.garden_market,s.mill]:
   for kind in inv:
    stock+=int(inv[kind])*(2 if kind=="flour" else 1)
  return stock
@@ -252,12 +252,13 @@ func stress():
     if s.worker and action==1: inv=s.pallet
     if s.harvest(rng.randi_range(-1,48),inv,150000): harvests+=1
    7,8:
-    s.transfer_up_to(s.bag,s.market,resource,150000,chip)
+    var destination=s.garden_market if action==8 and s.greengrocer and resource in s.GARDEN_GOODS else s.market
+    s.transfer_up_to(s.bag,destination,resource,150000,chip)
    9: s.transfer_up_to(s.bag,s.mill,"wheat",150000,chip)
    10: s.transfer_up_to(s.mill,s.bag,"flour",150000,chip)
    11: s.worker_transfer("mill" if rng.randf()<.25 else "market",chip)
    12: s.transfer_up_to(s.pallet,s.bag if rng.randf()<.5 else s.worker_bag,resource,150000,chip)
-   13: s.collect(chip)
+   13: s.collect(chip,s.garden_cash>0 and i%2==0)
    14:
     var before=s.remaining(kind)
     var paid=s.fund(kind,chip)
@@ -273,6 +274,9 @@ func stress():
     for event in s.sale_events:
      sold+=event.units*(2 if event.kind=="flour" else 1)
      revenue+=s.unit_price(event.kind)*event.units
+    for event in s.garden_events:
+     sold+=event.units
+     revenue+=(s.unit_price(event.kind)+2)*event.units
    20:
     var copy=Sim.new()
     if not copy.restore(JSON.parse_string(JSON.stringify(s.snapshot()))):
@@ -280,19 +284,60 @@ func stress():
      return
     restored+=1
     s=copy
-  var conserved=(revenue==s.earned+s.cash and s.earned==s.money+spent and harvests==sold+input_units(s))
+  var conserved=(revenue==s.earned+s.cash+s.garden_cash and s.earned==s.money+spent and harvests==sold+input_units(s))
   var bounded=(s.total(s.bag)<=s.capacity and s.total(s.worker_bag)<=s.worker_capacity()
-   and s.total(s.market)<=100 and s.total(s.pallet)<=48 and s.total(s.mill)<=40)
+   and s.total(s.market)<=100 and s.total(s.garden_market)<=36 and s.total(s.pallet)<=48 and s.total(s.mill)<=40)
   if not conserved or not bounded:
    check(false,"Conservation failed on tick "+str(i))
    return
- print("PROGRESSION_STRESS_PASS actions=25000 reloads=",restored," harvests=",harvests," sold_input_units=",sold," earned=",s.earned," revenue=",revenue," spent=",spent," wallet=",s.money," till=",s.cash)
+ print("PROGRESSION_STRESS_PASS actions=25000 reloads=",restored," harvests=",harvests," sold_input_units=",sold," earned=",s.earned," revenue=",revenue," spent=",spent," wallet=",s.money," till=",s.cash," garden_till=",s.garden_cash)
 
 func _init():
  funding()
  land_and_logistics()
  timing()
  migration()
+ northern_trade()
  if "--stress" in OS.get_cmdline_user_args(): stress()
  print("PROGRESSION_RESULT passed=",passed," failed=",failed)
  quit(1 if failed else 0)
+
+func northern_trade():
+ var s=Sim.new()
+ s.money=300
+ check(not s.available("greengrocer") and s.fund("greengrocer",125)==0,"garden seller requires an unlocked gate")
+ check(s.buy("region") and s.remaining("greengrocer")==125,"opening the gate offers a second seller")
+ s.bag.carrot=4
+ s.bag.tomato=3
+ s.bag.wheat=5
+ check(not s.transfer(s.bag,s.garden_market,"carrot",1,100),"closed counter accepts nothing")
+ check(s.fund("greengrocer",100)==100 and not s.greengrocer and s.remaining("greengrocer")==25,"locked kiosk keeps the partial investment")
+ s=reloaded(s)
+ check(s.buy("greengrocer") and s.greengrocer and s.money==55,"garden hire spends exactly the last $25 after reload")
+ check(not s.transfer(s.bag,s.garden_market,"wheat",1,100) and s.bag.wheat==5,"garden market leaves grain in the pack")
+ check(s.transfer_up_to(s.bag,s.garden_market,"carrot",100)==4 and s.transfer_up_to(s.bag,s.garden_market,"tomato",100)==3,"new seller accepts fresh vegetables")
+ check(s.transfer_up_to(s.bag,s.market,"wheat",100)==5,"regular counter still accepts grain")
+ s.tick(1.)
+ check(s.cash==8 and s.garden_cash==30 and s.sales_count==5 and s.sales_revenue==38,"two concurrent lines have independent rates and receipts")
+ check(s.garden_events==[{"kind":"tomato","units":3,"revenue":30}] and s.sale_events==[{"kind":"wheat","units":2,"revenue":8}],"each buyer queue sees only its own handoffs")
+ check(s.collect(9,true)==9 and s.garden_cash==21 and s.cash==8 and s.money==64,"partial collection only debits the chosen till")
+ var copy=reloaded(s)
+ var report=copy.offline(86400)
+ check(report.sold==7 and report.revenue==44 and copy.garden_cash==53 and copy.cash==20,"away time sells remaining stock at local prices")
+ check(copy.collect(100,true)==53 and copy.collect(100,true)==0 and copy.cash==20,"no duplicate payment from garden till")
+ check(copy.collect()==20 and copy.earned==82 and copy.money==137,"total earnings reconcile across both counters")
+ copy.bag.carrot=100
+ copy.capacity=108
+ check(copy.transfer_up_to(copy.bag,copy.garden_market,"carrot",999)==36 and copy.bag.carrot==64,"garden stock capacity checked before transfer")
+ var good=stable(copy)
+ for key in ["greengrocer","garden_clock","garden_market","garden_cash"]:
+  var broken=copy.snapshot()
+  broken.erase(key)
+  check(not copy.restore(broken) and stable(copy)==good,"missing garden field rejected atomically "+key)
+ for row in [["greengrocer",false],["garden_cash",-1],["garden_clock",NAN],["garden_market",{"tomato":37,"carrot":0}],["unlocked",false]]:
+  var broken=copy.snapshot()
+  broken[row[0]]=row[1]
+  check(not copy.restore(broken) and stable(copy)==good,"reject damaged garden account "+str(row[0]))
+ var early=Sim.new().snapshot()
+ for key in ["greengrocer","garden_clock","garden_market","garden_cash"]: early.erase(key)
+ check(copy.restore(early) and not copy.greengrocer and copy.garden_cash==0 and copy.total(copy.garden_market)==0,"pre-stand v2 snapshots retain an empty closed stall")

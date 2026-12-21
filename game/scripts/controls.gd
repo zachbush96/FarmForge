@@ -543,6 +543,7 @@ func show_farm(tab:int=0):
   store_button("capacity","Pack +8","Carry %d items"%(s.capacity+8))
   store_button("seller","Hire seller","Sell twice as fast")
   store_button("region","North garden","Carrots and tomatoes")
+  store_button("greengrocer","Garden seller","+$2 per carrot or tomato")
   store_button("tractor","Tractor","Drive to cut wider rows")
   store_button("crew","Team training","Faster trips • carry %d"%(s.worker_capacity()+2))
   store_button("irrigation","Irrigation","Crops grow faster")
@@ -562,6 +563,8 @@ func show_farm(tab:int=0):
    store_button("worker","Hire hands","2 pickers and a driver")
   if s.seller: line_note("Seller on duty  •  4 items per second")
   else: store_button("seller","Hire seller","Sell twice as fast")
+  if s.greengrocer: line_note("Garden seller  •  Carrots $8  /  Tomatoes $10")
+  else: store_button("greengrocer","Garden seller","+$2 per carrot or tomato")
   line_note("Mill  •  %d wheat   /   %d flour   •   %ds per bag"%[s.mill.wheat,s.mill.flour,s.mill_duration()])
   line_note("Irrigation  •  %s× growth"%str(s.growth_rate()))
  else:
@@ -591,12 +594,23 @@ func guide(f,n:int)->String:
   if f.station_latched and f.station_success: return f.notice if remaining>0 else "Step off the pad before buying again"
   return f.station_hint()
  if here=="market" and n>0 or here=="cash" and s.cash>0: return f.station_hint()
+ if here=="garden_sell" and s.fresh_count()>0 or here=="garden_cash" and s.garden_cash>0: return f.station_hint()
+ if s.greengrocer and s.region==1:
+  if s.fresh_count() and (n>=4 or n>=s.capacity or f.player.position.x>5):
+   return goal_at(f.GARDEN_SELL,"Sell garden crops  •  +$2 each")
+  if s.garden_cash or s.total(s.garden_market):
+   return goal_at(f.GARDEN_CASH,"Collect at the garden till")
+  if here in ["garden_sell","garden_cash"] and n==0: return f.station_hint()
+ if s.unlocked and not s.greengrocer and s.money>=s.remaining("greengrocer") and s.region==1:
+  return goal_at(f.GARDEN_SELL,"Hire garden seller  •  $%d"%s.remaining("greengrocer"))
  if here in ["mill_in","mill_out","pallet"] and n<s.capacity: return f.station_hint()
  if n>=s.capacity: return goal_at(f.MARKET,"Pack full  •  Take it to Sell")
  if n and (n>=4 or f.player.position.z>2.2 or s.bag.flour>0):
   return goal_at(f.MARKET,"Deliver %d to the counter"%n)
  if s.cash>0 and (n==0 or f.player.position.z>2):
   return goal_at(f.CASH,"Collect $%d at the till"%s.cash)
+ if s.garden_cash>0 and n==0:
+  return goal_at(f.GARDEN_CASH,"Garden till  •  $%d ready"%s.garden_cash)
  if s.total(s.market)>0 and not n and not s.worker: return goal_at(f.CASH,"Collect sales at the till")
  if not s.worker and s.money>=mini(s.remaining("worker"),25) and n==0:
   return goal_at(f.station_position("worker"),"Hire the team  •  $%d left"%s.remaining("worker"))
@@ -667,6 +681,7 @@ func tick(f,delta):
  pad.modulate.a=1.0 if fixed or finger>=0 else .55
  thumb.modulate.a=pad.modulate.a
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
-  status.text=purchase_feedback if not purchase_feedback.is_empty() else "$%d   •   Stock %d   •   Till $%d"%[sim.money,sim.total(sim.market),sim.cash]
+  var tills="Tills" if sim.greengrocer else "Till"
+  status.text=purchase_feedback if not purchase_feedback.is_empty() else "$%d   •   Stock %d   •   %s $%d"%[sim.money,sim.total(sim.market)+sim.total(sim.garden_market),tills,sim.cash+sim.garden_cash]
   status.modulate=GOLD if not purchase_feedback.is_empty() else Color.WHITE
  layout_goal()

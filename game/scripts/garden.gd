@@ -342,6 +342,7 @@ func yard(parent:Node3D):
  for side in [-1,1]:
   var x=9.72*side
   for z in [-10.2,-17.5]:
+   if side>0 and z>-11: continue # Access to the garden counter.
    var mid=Vector3(x,0,z)
    block(mid,Vector3(3.07,.11,.74),"4f8436")
    block(mid+Vector3.UP*.128,Vector3(2.96,.19,.668),"71b139")

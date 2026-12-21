@@ -31,6 +31,7 @@ func ink_texture(texture:Texture2D)->StandardMaterial3D:
 
 func make(farm,view:Dictionary):
  var id=view.id
+ var selling=id in ["market","garden_sell"]
  var ext=view.half
  var root=Node3D.new()
  root.name="Station_"+id
@@ -42,14 +43,14 @@ func make(farm,view:Dictionary):
  shader.set_shader_parameter("extent",ext)
  shader.set_shader_parameter("corner",farm.CORNER)
  shader.set_shader_parameter("trade",not view.buy)
- shader.set_shader_parameter("sell",id=="market")
+ shader.set_shader_parameter("sell",selling)
  shader.set_shader_parameter("timber",id=="pallet")
  flat(root,2.0*ext,Vector3.ZERO,shader)
  var size=1.30 if view.buy else 1.04
  var icon=Node3D.new()
  root.add_child(icon)
- if id!="market":
-  var key={"mill_in":"wheat","mill_out":"flour"}.get(id,id)
+ if not selling:
+  var key={"mill_in":"wheat","mill_out":"flour","garden_cash":"cash"}.get(id,id)
   var width=size*minf(1.05,ext.y*.88)
   flat(icon,Vector2(width,width*1.10),Vector3(0,.017,-.34*ext.y),ink_texture(farm.controls.icons.get_icon(key)))
  var label=Label3D.new()
@@ -62,9 +63,9 @@ func make(farm,view:Dictionary):
  label.render_priority=3
  label.outline_render_priority=2
  label.rotation.x=-PI*.5
- label.pixel_size=.0109 if id=="market" else .0086 if view.buy else .0071
+ label.pixel_size=.0109 if selling else .0086 if view.buy else .0071
  label.scale.y=1.15
- label.position=Vector3(0,.024,0 if id=="market" else ext.y*.46)
+ label.position=Vector3(0,.024,0 if selling else ext.y*.46)
  label.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  pads[id]={"root":root,"mat":shader,"icon":icon,"label":label,"age":0.0,"pulse":0.0,"last_feedback":"","highlight":0.0}
 
@@ -87,8 +88,8 @@ func restore():
 func text_for(view:Dictionary)->String:
  if view.buy: return "$"+str(view.amount)
  match view.id:
-  "market": return "SELL"
-  "cash": return "$"+str(view.amount)
+  "market","garden_sell": return "SELL"
+  "cash","garden_cash": return "$"+str(view.amount)
   "mill_in": return "IN  "+str(view.amount)
   "mill_out": return "OUT  "+str(view.amount)
   "pallet": return str(view.amount) if view.amount>0 else "PICK UP"
@@ -111,7 +112,7 @@ func tick(farm,dt:float):
   pad.mat.set_shader_parameter("progress",view.progress)
   pad.mat.set_shader_parameter("charge",float(view.get("intent",0)))
   pad.label.text=text_for(view)
-  if id=="cash":
+  if id in ["cash","garden_cash"]:
    pad.label.pixel_size=minf(.0071,.031/maxf(1,pad.label.text.length()))
   var pulse_scale=1.0 if calm else 1.0+pad.pulse*.09
   pad.icon.scale=Vector3.ONE*pulse_scale

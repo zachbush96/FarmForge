@@ -6,11 +6,14 @@ const MAX_CAPACITY=100000
 const CLOCK_EPSILON=1e-9
 const PALLET_CAPACITY=48
 const MARKET_CAPACITY=100
+const GARDEN_CAPACITY=36
+const GARDEN_GOODS=["tomato","carrot"]
+const GARDEN_INTERVAL=1./3.
 const MILL_CAPACITY=40
 const FIRST_FIELD_SIZE=24
 const GOODS=["corn","wheat","flour","carrot","tomato"]
 const SALE_ORDER=["flour","tomato","carrot","wheat","corn"]
-const PRICES={"capacity":25,"worker":45,"tractor":90,"region":120,"seller":65,"crew":50,"mill_speed":40,"irrigation":35}
+const PRICES={"capacity":25,"worker":45,"tractor":90,"region":120,"seller":65,"crew":50,"mill_speed":40,"irrigation":35,"greengrocer":125}
 const UPGRADES={
  "crew":[PRICES.crew,90,140],
  "mill_speed":[PRICES.mill_speed,75,110],
@@ -20,7 +23,8 @@ const SAVE_VERSION=2
 const SAVE_KEYS=[
  "money","cash","capacity","bag","market","worker_bag","pallet","mill",
  "worker","worker_job","tractor","region","unlocked","crops","sale_clock",
- "mill_clock","earned","seller","upgrades","funded"
+ "mill_clock","earned","seller","upgrades","funded",
+ "greengrocer","garden_market","garden_cash","garden_clock"
 ]
 var money:int=0
 var cash:int=0
@@ -34,6 +38,10 @@ var worker:bool=false
 var worker_job:String="market"
 var tractor:bool=false
 var seller:bool=false
+var greengrocer:bool=false
+var garden_market:Dictionary={"tomato":0,"carrot":0}
+var garden_cash:int=0
+var garden_clock:float=0.
 var region:int=0
 var unlocked:bool=false
 var crops:Array=[]
@@ -47,6 +55,7 @@ var upgrades:Dictionary={"crew":0,"mill_speed":0,"irrigation":0}
 var funded:Dictionary={}
 # Transient receipts from the last tick. At most one per product, even offline.
 var sale_events:Array=[]
+var garden_events:Array=[]
 var sales_count:int=0
 var sales_revenue:int=0
 
@@ -90,11 +99,18 @@ func unit_price(kind:String)->int:
  if content.recipes.has(kind): return int(content.recipes[kind].price)
  return 0
 
+func garden_price(kind:String)->int:
+ return unit_price(kind)+2 if kind in GARDEN_GOODS else 0
+
+func fresh_count()->int:
+ return bag.tomato+bag.carrot
+
 # A route can request a smaller load, but cannot exceed a station's capacity.
 func _limit(inv:Dictionary,requested:int)->int:
  if is_same(inv,bag): return mini(requested,capacity)
  if is_same(inv,worker_bag): return mini(requested,worker_capacity())
  if is_same(inv,market): return mini(requested,MARKET_CAPACITY)
+ if is_same(inv,garden_market): return mini(requested,GARDEN_CAPACITY) if greengrocer else 0
  if is_same(inv,pallet): return mini(requested,PALLET_CAPACITY) if worker else 0
  if is_same(inv,mill): return mini(requested,MILL_CAPACITY)
  return requested
@@ -141,6 +157,7 @@ func level(kind:String)->int:
   "tractor": return int(tractor)
   "region": return int(unlocked)
   "seller": return int(seller)
+  "greengrocer": return int(greengrocer)
  return int(upgrades.get(kind,0))
 
 func max_level(kind:String)->int:
@@ -151,6 +168,7 @@ func max_level(kind:String)->int:
 func _blocked(kind:String)->String:
  if not PRICES.has(kind): return "Unknown purchase"
  if kind=="crew" and not worker: return "Hire the team first"
+ if kind=="greengrocer" and not unlocked: return "Open the north garden first"
  if kind=="capacity":
   return "Pack capacity limit reached" if capacity+8>MAX_CAPACITY else ""
  if level(kind)>=max_level(kind):
@@ -197,6 +215,7 @@ func fund(kind:String,maximum:int)->int:
   "worker": worker=true
   "tractor": tractor=true
   "region": unlocked=true
+  "greengrocer": greengrocer=true
   "seller":
    var old_interval=sale_interval()
    seller=true
@@ -208,17 +227,34 @@ func fund(kind:String,maximum:int)->int:
   "crew","irrigation": upgrades[kind]+=1
  return paid
 
-func collect(maximum:int=9223372036854775807)->int:
- var n:int=mini(cash,maxi(0,maximum))
+func collect(maximum:int=9223372036854775807,garden:bool=false)->int:
+ var n:int=mini(garden_cash if garden else cash,maxi(0,maximum))
  money+=n
  earned+=n
- cash-=n
+ if garden: garden_cash-=n
+ else: cash-=n
  return n
 
 func _clear_sales():
  sale_events.clear()
+ garden_events.clear()
  sales_count=0
  sales_revenue=0
+
+func sell_stock(inv:Dictionary,events:Array,order:Array,demand:float,garden:bool)->int:
+ var proceeds=0
+ for key in order:
+  if demand<1: break
+  var n:int=int(minf(demand,float(inv.get(key,0))))
+  if n<=0: continue
+  var revenue=n*(garden_price(key) if garden else unit_price(key))
+  inv[key]-=n
+  proceeds+=revenue
+  sales_count+=n
+  sales_revenue+=revenue
+  events.append({"kind":key,"units":n,"revenue":revenue})
+  demand-=n
+ return proceeds
 
 func tick(dt:float):
  _clear_sales()
@@ -231,17 +267,11 @@ func tick(dt:float):
  var interval=sale_interval()
  var demand:float=floor((sale_clock+dt+CLOCK_EPSILON)/interval)
  sale_clock=maxf(0.0,sale_clock+dt-demand*interval)
- for key in SALE_ORDER:
-  if demand<1: break
-  var n:int=int(minf(demand,float(market.get(key,0))))
-  if n<=0: continue
-  var revenue=n*unit_price(key)
-  market[key]-=n
-  cash+=revenue
-  sales_count+=n
-  sales_revenue+=revenue
-  sale_events.append({"kind":key,"units":n,"revenue":revenue})
-  demand-=n
+ cash+=sell_stock(market,sale_events,SALE_ORDER,demand,false)
+ if greengrocer:
+  var orders:float=floor((garden_clock+dt+CLOCK_EPSILON)/GARDEN_INTERVAL)
+  garden_clock=maxf(0.,garden_clock+dt-orders*GARDEN_INTERVAL)
+  garden_cash+=sell_stock(garden_market,garden_events,GARDEN_GOODS,orders,true)
  produce("flour",dt)
 
 func produce(recipe_id:String,dt:float):
@@ -320,6 +350,17 @@ func _read_save(s:Dictionary)->bool:
  if not legacy:
   if not s.get("seller") is bool: return false
   seller=s.seller
+  # Early v2 fixtures had only one checkout. Never recover an incomplete
+  # second checkout by silently throwing away its outstanding receipts.
+  if s.has("greengrocer") or s.has("garden_market") or s.has("garden_clock") or s.has("garden_cash"):
+   if not s.get("greengrocer") is bool: return false
+   greengrocer=s.greengrocer
+   if greengrocer and not unlocked: return false
+   if not _read_inventory(s.get("garden_market"),garden_market,GARDEN_GOODS,GARDEN_CAPACITY if greengrocer else 0): return false
+   if not valid_count(s.get("garden_cash")) or not _nonnegative(s.get("garden_clock")): return false
+   garden_cash=int(s.garden_cash)
+   garden_clock=float(s.garden_clock)
+   if not greengrocer and (garden_cash>0 or garden_clock>0): return false
   if not s.get("upgrades") is Dictionary or s.upgrades.size()!=UPGRADES.size(): return false
   for kind in UPGRADES:
    var tier=s.upgrades.get(kind)

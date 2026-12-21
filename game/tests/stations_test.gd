@@ -46,6 +46,7 @@ func run():
  lifecycle_checks()
  crew_checks()
  installment_checks()
+ garden_checks()
  await input_checks()
  view_checks()
  print("STATIONS_RESULT passed=",passed," failed=",failed)
@@ -465,6 +466,54 @@ func key_event(code:int,pressed:bool,echo:bool=false):
  e.pressed=pressed
  e.echo=echo
  root.push_input(e,true)
+
+func garden_checks():
+ fresh_fixture()
+ var s=farm.sim
+ var pad=farm.GARDEN_SELL
+ var till=farm.GARDEN_CASH
+ check(farm.station_at(pad)=="" and farm.station_at(till)=="" and not farm.garden_stand.booth.visible,"garden facilities unavailable behind the gate")
+ s.unlocked=true
+ s.money=50
+ farm.sync_slot()
+ check(farm.station_at(pad)=="greengrocer" and farm.station_at(till)=="" and farm.garden_stand.lock.visible,"only the hiring pad works while the second counter is locked")
+ farm.player.position=pad
+ settle(2.5)
+ check(s.money==0 and s.remaining("greengrocer")==75 and not s.greengrocer,"second counter keeps a partial hire")
+ leave()
+ s.money=100
+ s.bag.tomato=4
+ s.bag.carrot=3
+ s.bag.wheat=5
+ farm.player.position=pad
+ settle(3)
+ check(s.greengrocer and s.money==25 and farm.station_at(pad)=="garden_sell","the paid spot becomes a real selling zone")
+ check(farm.garden_shop.seller.visible and farm.garden_shop.seller!=farm.shop.seller and not farm.shop.seller.visible,"staffing the garden does not hire the main cashier")
+ farm.garden_stand.tick(farm,1.1)
+ check(not farm.garden_stand.lock.visible and farm.garden_stand.canopy.visible,"the new seller opens a separate canopy")
+ check(s.garden_market.carrot==3 and s.garden_market.tomato==4 and s.bag.wheat==5 and s.fresh_count()==0,"the garden sells only vegetables")
+ s.market.corn=4
+ s.tick(.5)
+ farm.shop.tick(farm,.5)
+ farm.garden_shop.tick(farm,.5)
+ check(s.cash==3 and s.garden_cash==10 and farm.garden_shop.left==3 and farm.shop.left==3,"both visible orders update on real simultaneous receipts")
+ s.tick(3.)
+ check(s.garden_cash==64 and s.cash==12,"complete sale proceeds land in the corresponding tills")
+ farm.player.position=till
+ settle(.22)
+ check(s.garden_cash<64 and s.garden_cash>0 and s.cash==12,"garden cash moves in packets without touching the original till")
+ settle(3.)
+ check(s.garden_cash==0 and s.cash==12 and s.money==89,"the full local payment clears once")
+ farm.player.position=farm.CASH
+ settle(1.)
+ check(s.money==101 and s.earned==76 and s.cash==0,"regular till also settles once after the second shop opens")
+ s.garden_market.tomato=36
+ s.bag.carrot=1
+ farm.player.position=pad
+ settle(1.)
+ check(s.bag.carrot==1 and s.total(s.garden_market)==36,"a full garden shelf cannot eat the last carrot")
+ fresh_fixture()
+ check(not farm.garden_stand.booth.visible and not farm.garden_shop.seller.visible and not farm.garden_shop.label_anchor.visible,"changing to an earlier farm hides the entire second shop")
 
 func input_checks():
  fresh_fixture()

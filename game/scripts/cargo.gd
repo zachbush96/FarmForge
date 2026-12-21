@@ -151,6 +151,11 @@ func register_pile(id:String, top:Vector3, inventory:Dictionary, yaw:float=0.0):
  pile.sync(inventory)
  piles[id] = pile
 
+func garden_checkout(counter_top:Vector3, till_top:Vector3):
+ piles.garden_market = Pile.new(counter_top,0,36,Vector2i(2,2),Vector3(.77,.24,.43),.74)
+ piles.garden_market.height_limit = 1.57
+ piles.garden_till = Pile.new(till_top,0,36,Vector2i(2,2),Vector3(.706,.188,.464),.80,true)
+
 func active_count() -> int:
  return flights.size()
 
@@ -325,6 +330,9 @@ func _sync(farm, dt:float, calm:bool):
  piles.worker.inventory = farm.sim.worker_bag
  piles.market.inventory = farm.sim.market
  piles.till.inventory = {"cash":farm.sim.cash}
+ if piles.has("garden_market"):
+  piles.garden_market.inventory = farm.sim.garden_market
+  piles.garden_till.inventory = {"cash":farm.sim.garden_cash}
  var pending := {}
  for flight in flights:
   var key = flight.target
@@ -445,7 +453,7 @@ func _batch(farm, kind:String, mesh:Mesh):
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
  batch.mesh = mesh
- batch.instance_count = MAX_CHIPS if kind=="leaf" else 2 if kind=="rack" else 256
+ batch.instance_count = MAX_CHIPS if kind=="leaf" else 2 if kind=="rack" else 336
  batch.visible_instance_count = 0
  node.multimesh = batch
  node.name = "Cargo_" + kind

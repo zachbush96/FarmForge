@@ -12,7 +12,7 @@ func _initialize():
  call_deferred("play")
 
 func beat(tag:String):
- print("TRIP ",tag," frame=",Engine.get_frames_drawn()," t=%.2f"%farm.elapsed," wallet=",s.money," pack=",s.total(s.bag)," at_counter=",s.total(s.market)," till=",s.cash," pallet=",s.total(s.pallet)," paid=",s.funded)
+ print("TRIP ",tag," frame=",Engine.get_frames_drawn()," t=%.2f"%farm.elapsed," wallet=",s.money," pack=",s.total(s.bag)," at_counter=",s.total(s.market)," till=",s.cash," pallet=",s.total(s.pallet)," north=",s.total(s.garden_market)," north_till=",s.garden_cash," paid=",s.funded)
  root.get_texture().get_image().save_png(out+"/"+tag+".png")
 
 func trace(path:Array):
@@ -128,12 +128,56 @@ func invest(kind:String):
  check(s.level(kind)==tier+1 and s.earned-s.money-spent==expected,kind+" charged once at the posted price")
  beat(kind+"-bought")
 
+func open_booth():
+ var initial=s.money
+ var spent=s.earned-s.money
+ var price=s.remaining("greengrocer")
+ await trace([farm.GARDEN_SELL])
+ await pause(.72)
+ beat("booth-invest")
+ await trace([Vector3(5.95,0,-15.5)])
+ var partial=price-s.remaining("greengrocer")
+ check(partial>0 and partial<price and initial-s.money==partial and not s.greengrocer,"left the new locked shop with an installment saved")
+ beat("booth-locked")
+ # Keep the new crop on the pack and collect the driver's regular sales.
+ await trace([Vector3(5.95,0,2.75),farm.CASH])
+ var end=farm.elapsed+18.
+ while s.money<s.remaining("greengrocer") and farm.elapsed<end: await process_frame
+ await pause(.63)
+ check(s.money>=s.remaining("greengrocer") and s.fresh_count()>0,"earned the remaining money without unloading the vegetables")
+ await trace([Vector3(5.95,0,2.75),Vector3(5.95,0,-15.5),farm.GARDEN_SELL])
+ var proceeds=0
+ for key in s.GARDEN_GOODS: proceeds+=s.bag[key]*s.garden_price(key)
+ end=farm.elapsed+2.6
+ while not s.greengrocer and farm.elapsed<end: await process_frame
+ check(s.greengrocer and s.earned-s.money-spent==price,"hired the garden seller for the exact posted amount")
+ await pause(.31)
+ beat("booth-opening")
+ await pause(.67)
+ beat("booth-selling")
+ end=farm.elapsed+3.
+ while s.fresh_count()>0 and farm.elapsed<end: await process_frame
+ check(s.fresh_count()==0 and s.garden_cash+s.total(s.garden_market)>0,"first load reaches the new counter")
+ var wallet=s.money
+ var old_till=s.cash
+ await trace([farm.GARDEN_CASH])
+ beat("booth-collect")
+ end=farm.elapsed+11.
+ while (s.garden_cash or s.total(s.garden_market)) and farm.elapsed<end: await process_frame
+ await pause(.69)
+ check(s.garden_cash==0 and s.total(s.garden_market)==0 and s.money==wallet+proceeds and s.cash>=old_till,"collected the garden premium without draining the other till")
+ beat("booth-paid")
+ await trace([Vector3(2,0,-16),Vector3(-4,0,-16),Vector3(-4,0,-10),Vector3(0,0,-10)])
+ await pause(.68)
+ check(s.fresh_count()>0,"new load after the garden sale")
+ beat("homeward")
+
 func play():
  mount_farm()
  s=farm.sim
  await pause(.77)
  if OS.get_environment("PHONE_RESTORE")=="yes":
-  check(s.worker and s.seller and s.unlocked and s.capacity>=20,"team, seller, pack and garden saved")
+  check(s.worker and s.seller and s.greengrocer and s.unlocked and s.capacity>=20,"team, both sellers, pack and garden saved")
   check(s.level("crew")==1 and s.level("mill_speed")==1 and s.level("irrigation")==1,"utility and team tiers saved")
   check(s.total(s.bag)>0 and (s.bag.carrot+s.bag.tomato)>0,"harvested garden produce saved")
   beat("trip-reload")
@@ -199,6 +243,7 @@ func play():
  check(s.region==1 and s.bag.tomato>0 and s.bag.carrot>0,"walked through the gate and gathered both garden crops")
  check(collected_from_pallet,"transferred the crew's real stock to the pack")
  beat("garden-harvest")
+ await open_booth()
  farm.save_game()
  print("TRIP_RESULT failures=",failures," earned=",s.earned," trips=",lap," duration=",farm.elapsed," size=",root.size)
  farm.music.stop()
