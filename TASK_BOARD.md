@@ -159,3 +159,15 @@ The owner reached about $4,000 in a few minutes and ran out of meaningful purcha
 | Independent QA | road/review | Separate worktree, reports/ROAD_QA.md only | Independent review against integrated game revision, progression, save and UI regressions. Report findings to lead. |
 
 Mac lead accepts exact specialist commit handoffs before editing those files. Other owners have no overlapping claims. Only reviewed batches and reports are eligible for integration. Any Windows review uses the immutable published SHA and the existing asset checks. Keep the older assets/first-batch branch and unpublished Windows files intact. Checkpoints go to the existing GitHub repository. Do not include credentials, signing products, personal data or player saves.
+
+### FF-025 handoffs and additional claims
+
+| Work | Exact source | Mac integration | Evidence |
+|---|---|---|---|
+| Workshop | `road/workshop` at `04d232e17d91003e0f5dcb0f24b9e1920c258191` | `9eefc24167b1f9613b49d95d89aad0a885056510` | 6,328 frames per producer route. Mac portrait gameplay ran the press, deliveries and tills. |
+| Windows valley kit | Published `assets/valley-kit` at `42496e150446034dda43460b87e649cebcd6d3f2` | `009022efb039bf42afe638b09cfa5fae5d3de808` | Detached review, source regeneration matched all eight GLBs byte for byte, sidecar structure and graphical Godot imports passed. All eight scenes and input, output and rotor sockets present in the mature-farm fixture. |
+| Landscape | `road/landscape` at `cd11f3e22284e6044370d9c3d9206d8b301f1315` | `5f0474adbcf9dda8b55e5d273e0c9d41dde62877` | 95,672 stress assertions and eight regional fixtures. Lead owns the accepted scripts, including the producer-tested adjustment for trees along the distant ridge. |
+
+An early integrated touch route from a disposable v2 save bought the orchard, pickers, truck, workshop and auto deposit for $3,806. It made 167 sales, processed 44 batches, expanded the field, hired a manager, travelled and reopened the resulting v3 save. Full regression, independent review, native export, release and device gates remain open here.
+
+Additional specialist claim for FF-025 on `road/freight` · Mac workshop producer owns only new `game/scripts/freight_art.gd`, optional `game/scripts/freight_models.gd` and their UIDs. Build original moving rail stock and a tiered export siding using the accepted palette and geometry. Check normal and reduced motion graphically in a disposable project, then hand off the exact local commit. Mac lead owns the freight economy, south lane clearance, other systems, menus, tests and integration. No overlapping claims.
