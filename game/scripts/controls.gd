@@ -436,6 +436,8 @@ func choice(row,title,key,values,names):
   button.text=title+"  "+names[i]
   apply()
  ,button)
+ # Leave room for the longest paired settings on a 320-point portrait.
+ button.add_theme_font_size_override("font_size",18)
 
 func open_settings():
  begin("Settings")
