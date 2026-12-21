@@ -13,6 +13,7 @@ from pathlib import Path
 import plistlib
 import re
 import subprocess as sp
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
@@ -84,7 +85,7 @@ def devices():
     return json.loads(path.read_text()).get("result", {}).get("devices", [])
 
 
-def validate(app, team, phone=None):
+def validate(app, team, phone=None, fingerprint=None):
     if not app.is_dir() or run(["codesign", "--verify", "--deep", "--strict", str(app)], "local-phone-signature.log", 30):
         raise ValueError("No valid development-signed app bundle")
     embedded = app / "embedded.mobileprovision"
@@ -92,6 +93,8 @@ def validate(app, team, phone=None):
         raise ValueError("No embedded iPhone development provisioning profile")
     profile = decode_profile(embedded)
     ent = profile.get("Entitlements", {})
+    if fingerprint and fingerprint.upper() not in {hashlib.sha1(c).hexdigest().upper() for c in profile.get("DeveloperCertificates", [])}:
+        raise ValueError("Existing signing certificate is not permitted by the profile")
     if profile["ExpirationDate"].replace(tzinfo=dt.timezone.utc) <= dt.datetime.now(dt.timezone.utc):
         raise ValueError("Development provisioning profile expired")
     if team not in profile.get("TeamIdentifier", []) or not ent.get("get-task-allow") or not fnmatch.fnmatchcase(team + "." + BUNDLE, ent.get("application-identifier", "")):
@@ -113,7 +116,30 @@ def validate(app, team, phone=None):
     return {"version": info.get("CFBundleShortVersionString"), "build": info.get("CFBundleVersion"), "profile_expiry": profile["ExpirationDate"].isoformat(), "device_count": len(profile.get("ProvisionedDevices", []))}
 
 
+def clean_generated_finder_metadata():
+    # Apple QA1940: only generated product FinderInfo/resource forks are removed.
+    # Quarantine, keychain material, source files and other attributes stay intact.
+    if SIGNED.exists():
+        for path in [SIGNED, *SIGNED.rglob("*")]:
+            for name in ["com.apple.FinderInfo", "com.apple.ResourceFork"]:
+                if name in os.listxattr(path):
+                    os.removexattr(path, name)
+
+
+def stage_signed():
+    # A private nonsynced copy avoids Finder metadata reappearing after CodeSign.
+    cache = Path.home() / "Library/Developer/FarmForgePhoneReady"
+    cache.mkdir(parents=True, exist_ok=True)
+    cache.chmod(0o700)
+    folder = Path(tempfile.mkdtemp(prefix="verified-", dir=cache))
+    staged = folder / "FarmForge.app"
+    if run(["ditto", "--norsrc", "--qtn", str(SIGNED), str(staged)], "local-phone-stage.log", 60):
+        raise ValueError("Could not stage the signed generated app")
+    return staged
+
+
 def signed_build(team, fingerprint, profile=None, phone=None, provision=False):
+    clean_generated_finder_metadata()
     args = ["xcodebuild", "-project", str(PROJECT), "-scheme", "FarmForge", "-configuration", "Debug", "-destination", "id=" + phone["hardwareProperties"]["udid"] if phone else "generic/platform=iOS", "-derivedDataPath", str(BUILD / "PhoneSigned"), "-jobs", "2", "CODE_SIGNING_ALLOWED=YES", "DEVELOPMENT_TEAM=" + team, "CODE_SIGN_IDENTITY=" + (fingerprint if profile else "Apple Development")]
     if profile:
         args += ["CODE_SIGN_STYLE=Manual", "PROVISIONING_PROFILE_SPECIFIER=" + profile["UUID"]]
@@ -134,11 +160,13 @@ def prepare():
         raise SystemExit("The as-built bundle is not eligible for iPhone; inspect local Xcode output.")
     fingerprint, team = identity()
     available = profiles(team, fingerprint)
-    state = {"source_commit": output("git", "rev-parse", "HEAD").decode().strip(), "game_tree": output("git", "rev-parse", "HEAD:game").decode().strip(), "unsigned_app": str(UNSIGNED.relative_to(ROOT)), "signed_app": str(SIGNED.relative_to(ROOT)), "status": "unsigned-ready", "install_performed": False, "version": info.get("CFBundleShortVersionString"), "build": info.get("CFBundleVersion")}
+    state = {"source_commit": output("git", "rev-parse", "HEAD").decode().strip(), "game_tree": output("git", "rev-parse", "HEAD:game").decode().strip(), "unsigned_app": str(UNSIGNED.relative_to(ROOT)), "signed_app": None, "status": "unsigned-ready", "install_performed": False, "version": info.get("CFBundleShortVersionString"), "build": info.get("CFBundleVersion")}
     profile = max(available, key=lambda p: p["ExpirationDate"]) if available else None
     result = signed_build(team, fingerprint, profile=profile)
     if result == 0:
-        state["signature"] = validate(SIGNED, team)
+        staged = stage_signed()
+        state["signed_app"] = str(staged)
+        state["signature"] = validate(staged, team, fingerprint=fingerprint)
         state["status"] = "development-signed; phone eligibility still requires selected-device check"
     else:
         state["signing_blocker"] = "No matching installed provisioning profile" if not available else "Xcode signing failed; inspect local-phone-signed-build.log"
@@ -146,6 +174,12 @@ def prepare():
     physical = [p for p in known if p.get("hardwareProperties", {}).get("deviceType") == "iPhone" and p.get("hardwareProperties", {}).get("reality") == "physical"]
     if len(physical) == 1:
         state["expected_phone"] = {"name": physical[0].get("deviceProperties", {}).get("name"), "udid": physical[0].get("hardwareProperties", {}).get("udid")}
+        if state["signed_app"]:
+            try:
+                validate(Path(state["signed_app"]), team, physical[0], fingerprint)
+                state["cached_phone_profile_eligible"] = True
+            except ValueError:
+                state["cached_phone_profile_eligible"] = False
     save(state)
     connected = sum(p.get("connectionProperties", {}).get("tunnelState") == "connected" for p in physical)
     print("Unsigned local iOS export/build ready.")
@@ -179,15 +213,26 @@ def install(name):
         elif isinstance(value, list):
             for child in value:
                 yield from mode_values(child)
-    if "enabled" not in list(mode_values(json.loads(details.read_text()))):
+    mode = list(mode_values(json.loads(details.read_text())))
+    if "disabled" in mode:
         raise SystemExit("Enable/confirm Developer Mode on the selected iPhone, restart it if asked, then retry. No installation performed.")
+    if "enabled" not in mode:
+        raise SystemExit("Developer Mode could not be verified from local device details. Inspect the selected phone in Xcode; no install attempted.")
     fingerprint, team = identity()
-    available = profiles(team, fingerprint)
-    eligible = [p for p in available if phone.get("hardwareProperties", {}).get("udid") in p.get("ProvisionedDevices", [])]
-    profile = max(eligible, key=lambda p: p["ExpirationDate"]) if eligible else None
-    if signed_build(team, fingerprint, profile=profile, phone=phone, provision=profile is None):
-        raise SystemExit("Xcode needs owner provisioning/account/Apple approval. Stop at the normal prompt; inspect ignored local-phone-signed-build.log. No install attempted.")
-    state["signature"] = validate(SIGNED, team, phone)
+    staged = Path(state["signed_app"]) if state.get("signed_app") else None
+    try:
+        if staged is None:
+            raise ValueError("No prepared signed app")
+        state["signature"] = validate(staged, team, phone, fingerprint)
+    except (ValueError, OSError, sp.CalledProcessError):
+        available = profiles(team, fingerprint)
+        eligible = [p for p in available if phone.get("hardwareProperties", {}).get("udid") in p.get("ProvisionedDevices", [])]
+        profile = max(eligible, key=lambda p: p["ExpirationDate"]) if eligible else None
+        if signed_build(team, fingerprint, profile=profile, phone=phone, provision=profile is None):
+            raise SystemExit("Xcode needs owner provisioning/account/Apple approval. Stop at the normal prompt; inspect ignored local-phone-signed-build.log. No install attempted.")
+        staged = stage_signed()
+        state["signature"] = validate(staged, team, phone, fingerprint)
+        state["signed_app"] = str(staged)
     if (state["signature"]["version"], state["signature"]["build"]) != (state["version"], state["build"]):
         raise SystemExit("Signed bundle version differs from the prepared build. No install attempted.")
     state["status"] = "development-signed; selected phone eligible"
@@ -195,7 +240,7 @@ def install(name):
     # Revalidate presence immediately before touching only the selected device.
     if not any(p["identifier"] == phone["identifier"] and p.get("connectionProperties", {}).get("tunnelState") == "connected" for p in devices()):
         raise SystemExit("Selected phone disconnected before install; signed build retained.")
-    if run(["xcrun", "devicectl", "device", "install", "app", "--device", phone["identifier"], str(SIGNED), "--json-output", str(BUILD / "local-phone-install.json")], "local-phone-install.log", 180):
+    if run(["xcrun", "devicectl", "device", "install", "app", "--device", phone["identifier"], str(staged), "--json-output", str(BUILD / "local-phone-install.json")], "local-phone-install.log", 180):
         raise SystemExit("Installation did not confirm success. Check selected-device installed apps before retrying; see private install log.")
     state["install_performed"] = True
     save(state)

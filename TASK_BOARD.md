@@ -107,3 +107,5 @@ FF-022 scope refinement before edits: controls display-metrics seam for real poi
 FF-022 readability seam: retire the redundant legacy Till caption because the marked cash pickup already supplies its name/count and the old caption overlaps first-launch delivery instructions.
 
 FF-022 test launcher seam: tools/stations.sh gains a phone-fixture mode (explicit point-sized display metrics, fresh isolated saves and reload); it does not spoof a physical-device run.
+
+FF-022 native blocker: local Xcode profile update succeeded with the existing certificate and includes the prepared named phone. Strict verification found generated FinderInfo metadata (Apple QA1940); the helper now cleans only FinderInfo/resource forks on its generated product and stages a private nonsynced copy with quarantine preserved, then requires strict signature/profile checks. A valid prepared app is reused after phone confirmation; registration/build is only needed if eligibility expires or changes. No install in this preparation turn.
