@@ -77,7 +77,7 @@ func _init():
  check(route.worker_transfer("mill")==4 and route.worker_bag.wheat==4 and route.worker_bag.flour==2 and route.mill.wheat==38,"Partial deposit and output pickup")
  route.market.corn=100
  check(route.worker_transfer("market")==0 and route.total(route.worker_bag)==6,"Full market retains worker goods")
- route.tick(1)
+ route.tick(route.sale_interval())
  check(route.worker_transfer("market")==1 and route.total(route.worker_bag)==5 and route.total(route.market)==100,"Sell into one open space")
  check(route.worker_transfer("unknown")==0,"Unknown destination")
  print("ECONOMY_RESULT passed=",passed," failed=",failed)

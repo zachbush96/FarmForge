@@ -2,6 +2,13 @@ extends SceneTree
 var farm
 var failures=0
 var out=OS.get_environment("STATION_CAPTURE")
+# Keep an isolated render running if another desktop window receives focus.
+# The station suite separately injects focus loss and checks cancellation.
+func _process(_dt:float)->bool:
+ if is_instance_valid(farm) and farm.station_suspended:
+  farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+ return false
+
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgeStationsTouch-") or out.is_empty(): quit(2);return
  call_deferred("play")
@@ -14,7 +21,11 @@ func drag(i,p):
  var e=InputEventScreenDrag.new();e.index=i;e.position=p;root.push_input(e,true)
 func click(title):
  for b in farm.controls.find_children("*","Button",true,false):
-  if b.is_visible_in_tree() and b.text.begins_with(title):
+  if b.is_visible_in_tree() and (b.text.begins_with(title) or b.tooltip_text==title):
+   if farm.controls.sheet.visible and farm.controls.sheet_scroll.is_ancestor_of(b):
+    farm.controls.sheet_scroll.ensure_control_visible(b)
+    await process_frame
+    await process_frame
    for down in [true,false]:
     var e=InputEventMouseButton.new();e.position=b.get_global_rect().get_center();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down;root.push_input(e,true)
     await process_frame
@@ -42,7 +53,7 @@ func play():
  touch(2,p,true);touch(2,p,false)
  check(c.finger==1 and farm.joystick.x>.3 and farm.joystick.y<-.3 and farm.joystick.length()<=1.001,"diagonal stick ignores second finger")
  await create_timer(.45).timeout
- check(farm.player.position.x>before.x+.4 and farm.player.position.z<before.z-.4,"simulated touch moves farmer diagonally")
+ check(farm.world_to_stick(farm.player.position-before).x>.4 and farm.world_to_stick(farm.player.position-before).y<-.4,"simulated touch moves farmer diagonally")
  mark("touch-stick")
  touch(1,p,false)
  check(c.finger==-1 and farm.joystick.is_zero_approx(),"touch up stops joystick")

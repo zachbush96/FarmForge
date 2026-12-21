@@ -5,7 +5,8 @@ class PhoneControls extends "res://scripts/controls.gd":
   var pixels=Vector2(get_viewport().size)
   var side=float(OS.get_environment("PHONE_SIDE"))
   var bottom=float(OS.get_environment("PHONE_BOTTOM"))
-  return {"mobile":true,"area":Rect2(Vector2(side,0),pixels-Vector2(side*2,bottom)),"scale":1.0}
+  var top=float(OS.get_environment("PHONE_TOP"))
+  return {"mobile":true,"area":Rect2(Vector2(side,top),pixels-Vector2(side*2,bottom+top)),"scale":1.0}
 
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgePhone-") or out.is_empty():
@@ -68,18 +69,18 @@ func play():
  layout_checks()
  mark("phone-failure")
  await click("Done")
- await go(-1,8.0)
+ await go(-1,7.7)
  var money_before=farm.sim.money
  await go(-1,9.5)
- check(farm.station_dwell>0 and farm.station_dwell<.8,"visible partial phone purchase dwell")
+ check(farm.station_dwell>0 and farm.station_dwell<farm.PURCHASE_DWELL,"visible partial phone purchase dwell")
  mark("phone-dwell")
- await go(-1,8.0)
+ await go(-1,7.7)
  check(farm.sim.money==money_before and farm.sim.capacity==12,"leaving phone purchase spot cancels without debit")
  await go(-1,9.5)
- await create_timer(1).timeout
+ await create_timer(2.0).timeout
  check(farm.sim.capacity==20 and farm.sim.money==11,"phone purchase completes through real standing input")
  mark("phone-purchase")
- await create_timer(1).timeout
+ await create_timer(2.0).timeout
  check(farm.sim.capacity==20 and farm.sim.money==11,"phone entry latch prevents repeat purchase")
  await click("Settings");await click("Hand");await click("Tap to move");await click("Done")
  var c=farm.controls

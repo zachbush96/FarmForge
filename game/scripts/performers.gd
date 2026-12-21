@@ -12,7 +12,7 @@ var step_clock=0.0
 var last_buzz=-1.0
 var phrase={}
 const NOTES={
- "step":[122],"engine":[72,68],"harvest":[587,880],"cash":[784,1175],
+ "step":[122],"engine":[72,68],"harvest":[587,880],"cash":[659,880],
  "pay":[659],"deposit":[523,392],"sale":[784,988],"mill":[220,330],
  "buy":[392,494,587,784],"hire":[440,554,659,880],"unlock":[523,659,784,1047,1319]
 }
@@ -293,5 +293,5 @@ func play(farm,kind:String):
  sound.pitch_scale=1.0
  if kind in ["deposit","harvest","cash"]: sound.pitch_scale=[1.0,1.125,1.26,1.125,1.0][run]
  if kind=="pay": sound.pitch_scale=[1.0,.891,.75,.667,.75][run]
- sound.volume_db=linear_to_db(farm.controls.sfx)-(22 if kind in ["sale","engine","step"] else 11)
+ sound.volume_db=linear_to_db(farm.controls.sfx)-(23 if kind in ["sale","engine","step"] else 16 if kind in ["cash","deposit","pay"] else 12)
  sound.play()

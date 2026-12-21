@@ -1,8 +1,8 @@
 extends CanvasLayer
 
-const INK = Color("183d36")
+const INK = Color("143e3b")
 const PAPER = Color("fff5dc")
-const GOLD = Color("ffc765")
+const GOLD = Color("ffc44e")
 const PREFS = "user://cider.cfg"
 var farm
 var reduced_motion := false
@@ -31,13 +31,31 @@ var walking := false
 var waypoint := Vector3.ZERO
 var last_notice := ""
 var remaining := 0.0
-var zoom := 14.2
+var zoom := 12.3
 var status:Label
 var purchase_feedback := ""
 var ui_scale := 1.0
 var mobile_ui := false
 var usable_bounds := Rect2()
 const MIN_TOUCH_POINTS=44.0
+
+var icons=preload("res://scripts/badges.gd").new()
+var bold=FontVariation.new()
+var guiding=false
+var goal=Vector3.ZERO
+var target_icon:TextureRect
+var farm_button:Button
+var settings_button:Button
+var badges:HBoxContainer
+var top_actions:HBoxContainer
+var guide_time=0.0
+var guide_text=""
+var last_cash=0
+var last_n=0
+var bump=0.0
+var pack_bump=0.0
+var current_tab=0
+var move_started=false
 
 func pref(key, fallback):
  return prefs.get_value("controls",key,fallback)
@@ -46,8 +64,8 @@ func skin(fill:Color,r:int=20,depth:int=3):
  var shape=StyleBoxFlat.new()
  shape.bg_color=fill
  shape.set_corner_radius_all(r)
- shape.content_margin_left=16
- shape.content_margin_right=16
+ shape.content_margin_left=12
+ shape.content_margin_right=12
  shape.shadow_color=Color("10272060")
  shape.shadow_size=depth
  shape.shadow_offset=Vector2(0,depth)
@@ -59,6 +77,7 @@ func label(parent,l:Label,value:String,size:int,color:Color):
  l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  l.add_theme_color_override("font_color",color)
+ l.add_theme_font_override("font",bold)
  l.add_theme_font_size_override("font_size",size)
  l.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
@@ -67,7 +86,9 @@ func action(parent,title:String,fn:Callable,b:=Button.new(),fill:=PAPER):
  b.text=title
  b.custom_minimum_size=Vector2(84,62)
  b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- b.add_theme_font_size_override("font_size",23)
+ b.add_theme_font_override("font",bold)
+ b.add_theme_font_size_override("font_size",21)
+ b.add_theme_constant_override("icon_max_width",37)
  for state in ["normal","hover","pressed","hover_pressed","focus"]:
   b.add_theme_stylebox_override(state,skin(GOLD if state=="pressed" else fill.lightened(.1) if state=="hover" else fill))
  for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
@@ -84,71 +105,100 @@ func badge(parent,l:Label,pack:bool):
  var card=PanelContainer.new()
  parent.add_child(card)
  card.mouse_filter=Control.MOUSE_FILTER_IGNORE
- card.add_theme_stylebox_override("panel",skin(PAPER,30))
+ var style=skin(Color("103b38ed"),32,3)
+ style.content_margin_left=5
+ style.content_margin_right=17
+ style.border_color=Color("feffdc80")
+ style.set_border_width_all(2)
+ card.add_theme_stylebox_override("panel",style)
  var bar=HBoxContainer.new()
  card.add_child(bar)
+ bar.alignment=BoxContainer.ALIGNMENT_CENTER
  bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
- var icon=Control.new()
+ var icon=TextureRect.new()
  bar.add_child(icon)
+ icon.texture=icons.get_icon("capacity" if pack else "cash")
  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
- icon.custom_minimum_size=Vector2(41,62)
- icon.draw.connect(func():
-  if pack:
-   icon.draw_arc(Vector2(18,21),7,PI,TAU,14,INK,4,true)
-   icon.draw_style_box(skin(INK,8,0),Rect2(2,20,32,28))
-   icon.draw_style_box(skin(Color("e99058"),6,0),Rect2(5,22,26,23))
-   icon.draw_line(Vector2(5,32),Vector2(31,32),INK,3)
-   icon.draw_rect(Rect2(15,29,6,8),GOLD)
-  else:
-   icon.draw_circle(Vector2(18,31),17,Color("cb772b"),true,-1,true)
-   icon.draw_circle(Vector2(18,29),15,GOLD,true,-1,true)
-   icon.draw_line(Vector2(18,22),Vector2(18,36),Color("bf7126"),5,true)
- )
- label(bar,l,"",26,INK)
+ icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ icon.custom_minimum_size=Vector2(45,46)
+ label(bar,l,"",24,PAPER if pack else Color.WHITE)
+ card.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+
+func hud_button(title:String,fn:Callable):
+ var b=action(top_actions,"",fn,Button.new(),GOLD if title=="Farm" else PAPER)
+ b.tooltip_text=title
+ b.icon=icons.get_icon(title.to_lower())
+ b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ b.custom_minimum_size=Vector2(64,64)
+ b.add_theme_constant_override("icon_max_width",38)
+ return b
 
 func setup(f):
  farm=f
  prefs.load(PREFS)
- zoom=farm.camera.size
+ # The camera stretches a landscape canvas in portrait. Rasterize the HUD
+ # independently so scaled touch targets do not magnify a tiny glyph atlas.
+ var typeface=ThemeDB.fallback_font.duplicate()
+ if typeface is FontFile:
+  typeface.oversampling=2.5
+  typeface.generate_mipmaps=true
+ bold.base_font=typeface
+ bold.variation_embolden=.64
  add_child(safe)
  safe.mouse_filter=Control.MOUSE_FILTER_IGNORE
- var row=HBoxContainer.new()
- safe.add_child(row)
- row.mouse_filter=Control.MOUSE_FILTER_IGNORE
- row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
- row.add_theme_constant_override("separation",12)
- badge(row,money,false)
- badge(row,load_text,true)
- label(row,objective,"",22,PAPER)
- objective.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ badges=HBoxContainer.new()
+ safe.add_child(badges)
+ badges.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ badges.add_theme_constant_override("separation",10)
+ badge(badges,money,false)
+ badge(badges,load_text,true)
+ top_actions=HBoxContainer.new()
+ top_actions.add_theme_constant_override("separation",12)
+ top_actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ safe.add_child(top_actions)
+ farm_button=hud_button("Farm",show_farm)
+ settings_button=hud_button("Settings",open_settings)
+ label(safe,objective,"",21,PAPER)
  objective.clip_text=true
- objective.add_theme_stylebox_override("normal",skin(Color("183d36ef"),30))
- for title in ["Farm","Settings"]:
-  var button=action(row,title,show_farm if title=="Farm" else open_settings,Button.new(),GOLD if title=="Farm" else PAPER)
-  button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+ objective.add_theme_stylebox_override("normal",skin(Color("113937e5"),26,2))
+ target_icon=TextureRect.new()
+ safe.add_child(target_icon)
+ target_icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ target_icon.texture=icons.get_icon("arrow")
+ target_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ target_icon.size=Vector2(53,53)
+ target_icon.pivot_offset=target_icon.size*.5
+ target_icon.hide()
  for item in [pad,thumb]:
   safe.add_child(item)
   item.mouse_filter=Control.MOUSE_FILTER_IGNORE
- pad.add_theme_stylebox_override("panel",skin(Color("153e3759"),110,0))
- thumb.add_theme_stylebox_override("panel",skin(Color("fff5dcaa"),55,1))
+ var base=skin(Color("25483e4e"),130,1)
+ base.set_border_width_all(3)
+ base.border_color=Color("fffde6ab")
+ pad.add_theme_stylebox_override("panel",base)
+ thumb.add_theme_stylebox_override("panel",skin(Color("fffff3bd"),90,3))
  action(safe,"Ride",farm.toggle_vehicle,ride,GOLD)
- ride.size=Vector2(196,74)
+ ride.size=Vector2(196,68)
  action(safe,"Buy now",farm.station_action,station_buy,GOLD)
- station_buy.size=Vector2(246,66)
+ station_buy.size=Vector2(209,66)
  station_buy.hide()
  add_child(sheet)
  sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  sheet.color=Color("12312688")
  sheet.hide()
  sheet.add_child(sheet_panel)
- sheet_panel.add_theme_stylebox_override("panel",skin(INK,32,6))
+ var frame=skin(INK,30,8)
+ frame.set_content_margin_all(16)
+ frame.border_color=Color("faf4ce")
+ frame.set_border_width_all(3)
+ sheet_panel.add_theme_stylebox_override("panel",frame)
  sheet_panel.add_child(sheet_scroll)
  sheet_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  sheet_scroll.follow_focus=true
  sheet_scroll.add_child(page)
  page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- page.custom_minimum_size.x=660
- page.add_theme_constant_override("separation",14)
+ page.add_theme_constant_override("separation",10)
  get_viewport().size_changed.connect(layout)
  apply()
  tick(f,0)
@@ -171,26 +221,67 @@ func layout():
   if metrics.area.has_area(): bounds=bounds.intersection(pixel_transform.affine_inverse()*metrics.area)
   # Godot canvas units → physical pixels → UIKit points. Keep buttons >=44pt.
   ui_scale=touch_scale(pixel_transform.get_scale().x,float(metrics.scale))
+ elif size.y>size.x:
+  ui_scale=touch_scale(pixel_transform.get_scale().x,1.0)
  usable_bounds=bounds
  safe.scale=Vector2.ONE*ui_scale
- safe.position=bounds.position+Vector2(22,18)*ui_scale
- safe.size=bounds.size/ui_scale-Vector2(44,36)
+ safe.position=bounds.position+Vector2(16,16)*ui_scale
+ safe.size=bounds.size/ui_scale-Vector2(32,32)
  var right=bool(pref("right",false))
- ride.position=Vector2(8 if right else safe.size.x-204,safe.size.y-104)
- station_buy.position=Vector2(8 if right else safe.size.x-254,safe.size.y-184)
+ ride.position=Vector2(8 if right else safe.size.x-204,safe.size.y-93)
+ station_buy.position=Vector2(8 if right else safe.size.x-217,safe.size.y-168)
  var radius=float(pref("radius",80))
  pad.size=Vector2.ONE*radius*2
- thumb.size=Vector2.ONE*radius*.82
+ thumb.size=Vector2.ONE*radius*.83
  var edge=radius+float(pref("inset",42))
  origin=Vector2(safe.size.x-edge if right else edge,safe.size.y-edge)
+ var compact=safe.size.x<770
+ farm_button.text="" if compact else "Farm"
+ farm_button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if compact else HORIZONTAL_ALIGNMENT_LEFT
+ settings_button.text=""
+ top_actions.size=top_actions.get_combined_minimum_size()
+ top_actions.position=Vector2(safe.size.x-top_actions.size.x,0)
+ badges.position=Vector2(0,5)
  layout_sheet(bounds)
  place_pad()
 
 func layout_sheet(bounds:Rect2):
- var wanted=page.get_combined_minimum_size()+Vector2(32,32)
+ var wanted=page.get_combined_minimum_size()+Vector2(46,38)
+ var width=minf(681,bounds.size.x/ui_scale-26)
  sheet_panel.scale=Vector2.ONE*ui_scale
- sheet_panel.size=Vector2(minf(704,bounds.size.x/ui_scale-36),minf(wanted.y,bounds.size.y/ui_scale-36))
+ sheet_panel.size=Vector2(width,minf(wanted.y,bounds.size.y/ui_scale-26))
  sheet_panel.position=bounds.position+(bounds.size-sheet_panel.size*ui_scale)*.5
+
+func layout_goal():
+ var normal=badges.get_combined_minimum_size()
+ var max_badge_size=maxf(120.0,top_actions.position.x-12)
+ badges.size=normal
+ badges.scale=Vector2.ONE*minf(1.0,max_badge_size/maxf(1.0,normal.x))
+ var lower=badges.size.x*badges.scale.x+14
+ var upper=top_actions.position.x-14
+ var row2=upper-lower<376
+ var width=safe.size.x if row2 else upper-lower
+ var font_size=21
+ var preferred=bold.get_string_size(objective.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+32
+ while preferred>width and font_size>16:
+  font_size-=1
+  preferred=bold.get_string_size(objective.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+32
+ objective.add_theme_font_size_override("font_size",font_size)
+ objective.size=Vector2(minf(width,preferred),46)
+ var center=clampf(safe.size.x*.5,lower+objective.size.x*.5,upper-objective.size.x*.5) if not row2 else safe.size.x*.5
+ objective.position=Vector2(center-objective.size.x*.5,78 if row2 else 9)
+ objective.visible=not objective.text.is_empty() and not sheet.visible
+ target_icon.visible=guiding and not sheet.visible and goal.distance_to(farm.player.position)>2.85 and pref("guide",true)
+ if not target_icon.visible: return
+ var p=control_point(farm.camera.unproject_position(goal+Vector3.UP*1.7))
+ var bounds=Rect2(Vector2(33,157 if row2 else 103),safe.size-Vector2(66,196 if row2 else 144))
+ var clipped=p.clamp(bounds.position,bounds.end)
+ if clipped.distance_to(p)>1:
+  target_icon.rotation=(p-clipped).angle()+PI*.5
+ else:
+  target_icon.rotation=PI
+ var bob=0.0 if reduced_motion else 4.5*sin(farm.elapsed*4)
+ target_icon.position=clipped-target_icon.size*.5+Vector2(0,bob)
 
 func control_point(point:Vector2)->Vector2:
  return (point-safe.position)/ui_scale
@@ -203,7 +294,7 @@ func apply():
  sfx=pref("sound",.8)
  haptics=pref("buzz",true)
  reduced_motion=pref("calm",false)
- farm.camera.size=zoom*pref("zoom",1.0)
+ if farm.get("music"): farm.music.set_volume(float(pref("music",.45)))
  Engine.max_fps=pref("fps",60)
  for child in farm.get_children():
   if child is DirectionalLight3D: child.shadow_enabled=pref("shadows",true)
@@ -256,15 +347,19 @@ func _unhandled_input(e):
  var p=control_point(e.position)
  var side=p.x/safe.size.x
  if pref("right",false): side=1-side
- stick_allowed=p.y>safe.size.y*.35 and side<.45 and (not pref("fixed",false) or p.distance_to(origin)<pad.size.x*.68)
+ var fixed=pref("fixed",false)
+ stick_allowed=p.distance_to(origin)<pad.size.x*.68 if fixed else p.y>safe.size.y*.27
+ if not fixed and pref("tap",false) and side>.64: stick_allowed=false
  pending_tap=pref("tap",false)
  if not stick_allowed and not pending_tap: return
  stop_motion()
  finger=e.index
  pressed_at=e.position
  if stick_allowed:
+  move_started=true
   if not pref("fixed",false): origin=p.clamp(pad.size*.5,safe.size-pad.size*.5)
-  if not pending_tap: move_stick(e.position)
+  if not pending_tap and pref("fixed",false): move_stick(e.position)
+  place_pad()
 
 func stop_motion():
  walking=false
@@ -291,14 +386,19 @@ func begin(title:String):
  var head=line()
  var name_label=Label.new()
  label(head,name_label,title,28,PAPER)
- name_label.custom_minimum_size=Vector2(466,84)
+ name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ name_label.custom_minimum_size=Vector2(0,66)
+ name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
  var done=action(head,"Done",close_sheet,Button.new(),GOLD)
+ done.size_flags_horizontal=Control.SIZE_SHRINK_END
+ done.custom_minimum_size.x=126
  done.grab_focus()
+ sheet_scroll.scroll_vertical=0
 
 func line():
  var row=HBoxContainer.new()
  page.add_child(row)
- row.add_theme_constant_override("separation",14)
+ row.add_theme_constant_override("separation",9)
  return row
 
 func choice(row,title,key,values,names):
@@ -333,6 +433,9 @@ func open_settings():
  choice(row,"Zoom","zoom",[1.0,.74,1.35],["Mid","Near","Far"])
  choice(row,"FPS","fps",[60,30],["60","30"])
  choice(row,"Shadows","shadows",[true,false],["On","Off"])
+ row=line()
+ choice(row,"Music","music",[.45,.7,1.0,0.0,.2],["45%","70%","100%","Off","20%"])
+ choice(row,"Guide","guide",[true,false],["On","Off"])
 
 func buy(kind):
  if farm.purchase(kind):
@@ -349,74 +452,185 @@ func assign(job):
  farm.save_game()
  close_sheet()
 
-func show_farm():
- begin("Greenfield" if farm.sim.region==0 else "Orchard preview")
+
+func store_button(kind:String,title:String,benefit:String):
+ var s=farm.sim
+ if not s.available(kind): return
+ var b=action(page,title,buy.bind(kind),Button.new(),PAPER)
+ b.icon=icons.get_icon(kind)
+ b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+ b.add_theme_constant_override("icon_max_width",48)
+ b.add_theme_constant_override("h_separation",13)
+ b.custom_minimum_size=Vector2(0,87)
+ b.add_theme_constant_override("outline_size",0)
+ for key in ["normal","pressed","focus","hover","hover_pressed"]:
+  var style=b.get_theme_stylebox(key)
+  style.content_margin_top=11
+  style.content_margin_bottom=39
+  style.content_margin_left=14
+ var note=Label.new()
+ label(b,note,benefit,17,Color("3b6560"))
+ note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+ note.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+ note.offset_top=-39
+ note.offset_bottom=-9
+ note.offset_left=22
+ var cost=Label.new()
+ label(b,cost,"$"+str(s.remaining(kind)),23,INK)
+ cost.add_theme_stylebox_override("normal",skin(GOLD if s.money>=s.remaining(kind) else Color("f4dfb5"),19,1))
+ cost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+ cost.offset_left=-108
+ cost.offset_right=-13
+ cost.offset_top=-24
+ cost.offset_bottom=24
+ note.offset_right=-110
+ note.clip_text=true
+ if s.funded.get(kind,0)>0:
+  note.text="$%d paid  •  $%d left"%[s.funded[kind],s.remaining(kind)]
+
+func line_note(value:String):
+ var l=Label.new()
+ label(page,l,value,19,Color("d0efdc"))
+ l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ l.custom_minimum_size.y=44
+ return l
+
+func show_farm(tab:int=0):
+ current_tab=tab
+ var s=farm.sim
+ begin("Cider Hollow")
+ var tabs=line()
+ for i in range(3):
+  action(tabs,["Upgrades","Team","Saves"][i],show_farm.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
  status=Label.new()
- label(page,status,"",21,PAPER)
- var row=line()
- action(row,"Pack +8   $25",buy.bind("capacity"))
- if not farm.sim.worker: action(row,"Hire hand   $45",buy.bind("worker"))
- row=line()
- if not farm.sim.tractor: action(row,"Tractor   $90",buy.bind("tractor"))
- if farm.sim.unlocked:
-  action(row,"Switch theme",func(): farm.travel(); close_sheet())
- else: action(row,"Orchard theme   $120",buy.bind("region"))
- label(page,Label.new(),"Orchard changes the scenery only. Crops, workers and money stay shared.",18,PAPER)
- row=line()
- if farm.sim.worker:
-  for key in ["market","corn","mill"]:
-   var title={"market":"All crops","corn":"Corn only","mill":"Mill flour"}[key]
-   action(row,title,assign.bind(key),Button.new(),GOLD if key==farm.sim.worker_job else PAPER)
-  row=line()
- action(row,"Save now",func(): farm.save_game(); close_sheet())
- action(row,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); close_sheet())
+ label(page,status,"",20,PAPER)
+ status.custom_minimum_size.y=48
+ if tab==0:
+  store_button("worker","Hire hands","2 pickers and a driver")
+  store_button("capacity","Pack +8","Carry %d items"%(s.capacity+8))
+  store_button("seller","Hire seller","Sell twice as fast")
+  store_button("region","North garden","Carrots and tomatoes")
+  store_button("tractor","Tractor","Drive to cut wider rows")
+  store_button("crew","Team training","Faster trips • carry %d"%(s.worker_capacity()+2))
+  store_button("irrigation","Irrigation","Crops grow faster")
+  store_button("mill_speed","Mill power","Flour in %d seconds"%int(s.mill_duration()-1))
+  line_note("Stand on a spot to pay in parts.")
+ elif tab==1:
+  if s.worker:
+   line_note("Your team   •   %d per trip   •   %d on the pallet"%[s.worker_capacity(),s.total(s.pallet)])
+   for key in ["market","corn","mill"]:
+    var title={"market":"All crops","corn":"Corn only","mill":"Mill flour"}[key]
+    action(page,title,assign.bind(key),Button.new(),GOLD if key==s.worker_job else PAPER)
+   line_note(farm.worker_reason)
+   store_button("crew","Team training","Faster trips • carry %d"%(s.worker_capacity()+2))
+  else:
+   line_note("Two pickers fill the pallet. The driver brings goods to the counter or mill.")
+   store_button("worker","Hire hands","2 pickers and a driver")
+  if s.seller: line_note("Seller on duty  •  4 items per second")
+  else: store_button("seller","Hire seller","Sell twice as fast")
+  line_note("Mill  •  %d wheat   /   %d flour   •   %ds per bag"%[s.mill.wheat,s.mill.flour,s.mill_duration()])
+  line_note("Irrigation  •  %s× growth"%str(s.growth_rate()))
+ else:
+  line_note("Slot %d  •  %s"%[farm.slot,"North garden" if s.region else "Greenfield"])
+  if not farm.protected_slot: action(page,"Save now",func(): farm.save_game(); close_sheet())
+  action(page,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); close_sheet())
+  if s.unlocked:
+   action(page,"Visit Greenfield" if s.region else "Visit north garden",func(): farm.travel(); close_sheet())
+  line_note("Saved every 10 seconds and when you leave. Existing stock sells, crops grow and the mill runs while you’re away.")
+ tick(farm,0)
 
 func developer():
  begin("Development")
  action(page,"Add $200",func(): farm.sim.money+=200)
  action(page,"Toggle 5×",func(): farm.speed=5 if farm.speed==1 else 1)
 
+func goal_at(pos:Vector3,hint:String)->String:
+ guiding=true
+ goal=pos
+ return hint
+
+func guide(f,n:int)->String:
+ var s=f.sim
+ guiding=false
+ var here=f.station_id
+ if s.PRICES.has(here):
+  if f.station_latched and f.station_success: return f.notice if remaining>0 else "Step off the pad before buying again"
+  return f.station_hint()
+ if here=="market" and n>0 or here=="cash" and s.cash>0: return f.station_hint()
+ if here in ["mill_in","mill_out","pallet"] and n<s.capacity: return f.station_hint()
+ if n>=s.capacity: return goal_at(f.MARKET,"Pack full  •  Take it to Sell")
+ if n and (n>=4 or f.player.position.z>2.2 or s.bag.flour>0):
+  return goal_at(f.MARKET,"Deliver %d to the counter"%n)
+ if s.cash>0 and (n==0 or f.player.position.z>2):
+  return goal_at(f.CASH,"Collect $%d at the till"%s.cash)
+ if s.total(s.market)>0 and not n and not s.worker: return goal_at(f.CASH,"Collect sales at the till")
+ if not s.worker and s.money>=mini(s.remaining("worker"),25) and n==0:
+  return goal_at(f.station_position("worker"),"Hire the team  •  $%d left"%s.remaining("worker"))
+ if s.mill.flour and not n: return goal_at(f.MILL_OUT,"Pick up %d flour"%s.mill.flour)
+ if s.worker and not s.seller and s.money>=s.remaining("seller") and not n:
+  return goal_at(f.station_position("seller"),"Hire a seller  •  $%d"%s.remaining("seller"))
+ if not s.unlocked and s.worker and s.money>=minf(60,s.remaining("region")) and not n:
+  return goal_at(f.GATE,"Open the garden  •  $%d left"%s.remaining("region"))
+ if s.total(s.pallet)>=3 and not n: return goal_at(f.PALLET,"Load from the team’s pallet")
+ if n==0 and s.total(s.market)>0 and here!="cash": return goal_at(f.CASH,"Collect your sales")
+ if n: return "Walk through ripe crops"
+ var nearest=INF
+ var crop=null
+ for i in range(s.crops.size()):
+  if not s.crop_open(i) or s.crops[i].growth<1: continue
+  var distance=f.crops[i].position.distance_to(f.player.position)
+  if distance<nearest:
+   nearest=distance
+   crop=f.crops[i]
+ if crop and s.earned==0 and f.player.position.distance_to(f.START)<1: return goal_at(Vector3(-5,0,-1),"Walk through the ripe crops")
+ if crop: return goal_at(crop.position,"Walk through the ripe crops")
+ return "Crops are growing"
+
 func tick(f,delta):
  if sheet.visible: layout_sheet(usable_bounds)
  if walking and not sheet.visible:
   var d=waypoint-f.player.position
-  if d.length()<.35+f.velocity.length_squared()/44: stop()
-  else: f.joystick=Vector2(d.x,d.z).normalized()
+  if d.length()<.28+f.velocity.length_squared()/44: stop()
+  else: f.joystick=f.world_to_stick(d).normalized()
  var sim=f.sim
  var n=sim.total(sim.bag)
+ if last_cash!=sim.money:
+  bump=1.0
+  last_cash=sim.money
+ if last_n!=n:
+  pack_bump=1.0
+  last_n=n
+ bump=maxf(0,bump-delta*5)
+ pack_bump=maxf(0,pack_bump-delta*5)
  money.text="$%d"%sim.money
- load_text.text="%d / %d"%[n,sim.capacity]
+ load_text.text="%d/%d"%[n,sim.capacity]
+ for l in [money,load_text]:
+  l.pivot_offset=l.size*.5
+  var k=bump if l==money else pack_bump
+  l.scale=Vector2.ONE if reduced_motion else Vector2.ONE*(1+.12*sin(k*PI))
+ load_text.modulate=GOLD if n>=sim.capacity else Color.WHITE
  ride.visible=f.driving or (sim.tractor and f.player.position.distance_to(f.tractor.position)<3)
  ride.text="Step down" if f.driving else "Ride tractor"
  if last_notice!=f.notice:
   last_notice=f.notice
-  if delta>0 or last_notice.begins_with("Away"): remaining=2.2
+  if delta>0 or last_notice.begins_with("Away"): remaining=1.8
  remaining-=delta
- # Keep transaction notices ahead of routine goals. A rejected menu purchase
- # also stays in the sheet until the next attempt or close.
- var hint:String=f.station_hint()
+ var hint=guide(f,n)
  if f.protected_slot: objective.text="Unreadable save • switch slots"
- elif remaining>0: objective.text=last_notice
- elif not hint.is_empty(): objective.text=hint
- elif n>=sim.capacity: objective.text="Pack full  •  Deliver produce or mill wheat"
- elif sim.capacity==12 and sim.money>=25: objective.text="Stand on Pack +8 • $25, or open Farm"
- elif sim.cash>0: objective.text="Collect $%d on the till footprint"%sim.cash
- elif sim.mill.flour>0 and n<sim.capacity: objective.text="Flour ready • visit the mill output"
- elif sim.bag.wheat>0: objective.text="Wheat → mill input, or deliver to market"
- elif n: objective.text="Deliver produce on the market footprint"
- elif sim.total(sim.market): objective.text="Selling • %d left on display"%sim.total(sim.market)
- elif sim.mill.wheat>=2: objective.text="Milling • flour arrives at the output"
- elif sim.mill.wheat==1: objective.text="Mill needs 1 more wheat"
- elif sim.money>=45 and not sim.worker: objective.text="Hire a hand • stand on $45 pad or open Farm"
- elif not sim.tractor and sim.money>=90: objective.text="Tractor • stand on $90 pad or open Farm"
- elif sim.worker: objective.text="Hand • "+f.worker_reason
- else: objective.text="Walk through the golden corn"
- station_buy.visible=false
- if not sheet.visible and not f.driving:
-  for view in f.station_view():
-   if view.id in ["capacity","worker","tractor"] and view.visible and f.player.position.distance_to(view.position)<=float(view.radius):
-    station_buy.text="Buy now • $%d"%f.sim.PRICES[view.id]
-    station_buy.visible=not bool(view.get("latched",false))
-    break
+ elif remaining>0 and (not sim.PRICES.has(f.station_id) or f.station_latched): objective.text=last_notice
+ else: objective.text=hint
+ if not pref("guide",true):
+  guiding=false
+  if remaining<=0 and f.station_id.is_empty() and not f.protected_slot: objective.text=""
+ station_buy.visible=not sheet.visible and not f.driving and not f.station_latched and sim.PRICES.has(f.station_id) and f.purchase_reason(f.station_id).is_empty()
+ if station_buy.visible: station_buy.text="Buy now  $%d"%sim.remaining(f.station_id)
+ var fixed=pref("fixed",false)
+ var visible_stick=fixed or (finger>=0 and stick_allowed)
+ pad.visible=visible_stick
+ thumb.visible=visible_stick
+ pad.modulate.a=1.0 if fixed or finger>=0 else .55
+ thumb.modulate.a=pad.modulate.a
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
-  status.text="$%d   •   Market %d   •   Till $%d   •   Mill %d wheat / %d flour\n%s"%[sim.money,sim.total(sim.market),sim.cash,sim.mill.wheat,sim.mill.flour,purchase_feedback if not purchase_feedback.is_empty() else f.worker_reason if sim.worker else "No hired hand"]
+  status.text=purchase_feedback if not purchase_feedback.is_empty() else "$%d   •   Stock %d   •   Till $%d"%[sim.money,sim.total(sim.market),sim.cash]
+  status.modulate=GOLD if not purchase_feedback.is_empty() else Color.WHITE
+ layout_goal()

@@ -83,7 +83,7 @@ func growth_rate()->float:
  return [1.0,1.25,1.5,2.0][int(upgrades.irrigation)]
 
 func sale_interval()->float:
- return 0.5 if seller else 1.0
+ return 0.25 if seller else 0.5
 
 func unit_price(kind:String)->int:
  if content.crops.has(kind): return int(content.crops[kind].price)
@@ -313,6 +313,9 @@ func _read_save(s:Dictionary)->bool:
  for key in ["sale_clock","mill_clock"]:
   if not _nonnegative(s.get(key)): return false
   set(key,float(s[key]))
+ if legacy:
+  # An old till took one second per sale. Preserve the fraction in progress.
+  sale_clock*=sale_interval()
  if not legacy:
   if not s.get("seller") is bool: return false
   seller=s.seller

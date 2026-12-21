@@ -108,14 +108,14 @@ func timing():
  s.money=500
  s.market.corn=10
  s.mill.wheat=8
- s.tick(2.5)
- check(s.sales_count==2 and s.cash==6 and s.mill_clock==2.5 and s.sale_clock==0.5,"Base sale and recipe timing")
- check(s.buy("seller") and s.sale_interval()==0.5 and s.sale_clock==0.25 and s.cash==6,"Seller preserves progress through a sale")
- check(s.buy("mill_speed") and s.mill_duration()==4 and s.mill_clock==2 and s.mill.flour==0,"Motor preserves progress through a batch")
- s.tick(0.25)
+ s.tick(1.25)
+ check(s.sales_count==2 and s.cash==6 and s.mill_clock==1.25 and s.sale_clock==0.25,"Base sale and recipe timing")
+ check(s.buy("seller") and s.sale_interval()==0.25 and s.sale_clock==0.125 and s.cash==6,"Seller preserves progress through a sale")
+ check(s.buy("mill_speed") and s.mill_duration()==4 and s.mill_clock==1 and s.mill.flour==0,"Motor preserves progress through a batch")
+ s.tick(0.125)
  check(s.sales_count==1 and s.cash==9,"Staffed checkout completes the next sale faster")
- s.tick(1.75)
- check(s.cash==18 and s.mill.wheat==6 and s.mill.flour==1,"Upgraded mill consumes two wheat per batch")
+ s.tick(2.875)
+ check(s.cash==30 and s.mill.wheat==6 and s.mill.flour==1,"Upgraded mill consumes two wheat per batch")
  check(s.harvest(0,s.bag,12) and s.buy("irrigation"),"Sprinklers unlock mid-harvest")
  s.tick(3.2)
  check(is_equal_approx(s.crops[0].growth,0.5),"Irrigation changes growth speed")
@@ -131,15 +131,15 @@ func timing():
   active.buy("seller")
   active.buy("mill_speed")
   active.buy("irrigation")
-  active.market.wheat=30
+  active.market.wheat=40
   active.mill.wheat=20
   active.harvest(3,active.bag,12)
   var away=reloaded(active)
   var report=away.offline(8)
   for i in range(8*fps): active.tick(1.0/fps)
-  check(report.sold==16 and report.revenue==64 and report.flour_produced==2 and report.wheat_consumed==4,"Offline interval uses purchased rates")
+  check(report.sold==32 and report.revenue==128 and report.flour_produced==2 and report.wheat_consumed==4,"Offline interval uses purchased rates")
   check(active.cash==away.cash and active.market==away.market and active.mill==away.mill and active.crops[3].growth==1,"Live and offline agree at %d fps"%fps)
-  check(away.offline(0).revenue==0 and away.cash==64,"No duplicate offline revenue")
+  check(away.offline(0).revenue==0 and away.cash==128,"No duplicate offline revenue")
  var year=Sim.new()
  year.money=1000
  for kind in ["seller","mill_speed","worker","irrigation","region"]: year.buy(kind)
@@ -175,7 +175,7 @@ func migration():
  var original=JSON.stringify(legacy)
  check(s.restore(legacy) and JSON.stringify(legacy)==original,"Legacy JSON migrates without changing input")
  check(s.money==37 and s.cash==12 and s.earned==133 and s.capacity==20 and s.region==1 and s.tractor and s.worker and s.worker_job=="mill","Legacy balances, gear, region and assignment retained")
- check(s.total(s.bag)==6 and s.total(s.market)==37 and s.total(s.worker_bag)==5 and s.total(s.mill)==22 and s.mill_clock==1.5 and s.sale_clock==0.25,"Existing inventories and clocks retained")
+ check(s.total(s.bag)==6 and s.total(s.market)==37 and s.total(s.worker_bag)==5 and s.total(s.mill)==22 and s.mill_clock==1.5 and s.sale_clock==0.125,"Existing inventories and fraction of sale retained")
  check(s.crop_open(24) and s.crops[0].growth==0.75 and s.crops[24].growth==1 and s.crops.size()==48,"Existing region owner receives real plots with original regrowth intact")
  check(not s.seller and s.level("irrigation")==0 and s.funded.is_empty() and s.total(s.pallet)==0 and s.bag.tomato==0 and s.market.carrot==0,"New fields start clean even over an upgraded slot")
  check(s.snapshot().version==2 and stable(reloaded(s))==stable(s),"Migrated farm round-trips as version 2")

@@ -11,6 +11,6 @@
   },
   "regions": [
     {"id": "greenfield", "name": "Greenfield Valley", "cost": 0},
-    {"id": "orchard", "name": "Orchard County", "cost": 120}
+    {"id": "orchard", "name": "North Garden", "cost": 120}
   ]
 }

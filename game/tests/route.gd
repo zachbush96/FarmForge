@@ -18,7 +18,11 @@ func checkpoint(tag):
   print("event ",tag," wall ",(Time.get_ticks_msec()-start)*.001," game ",farm.elapsed)
 func click_button(title):
  for button in farm.controls.find_children("*","Button",true,false):
-  if button.is_visible_in_tree() and button.text.begins_with(title):
+  if button.is_visible_in_tree() and (button.text.begins_with(title) or button.tooltip_text==title):
+   if farm.controls.sheet.visible and farm.controls.sheet_scroll.is_ancestor_of(button):
+    farm.controls.sheet_scroll.ensure_control_visible(button)
+    await process_frame
+    await process_frame
    for down in [true,false]:
     var click=InputEventMouseButton.new()
     click.position=button.get_global_rect().get_center()
@@ -40,6 +44,13 @@ func metrics():
  f.close()
  samples.sort()
  print("render samples ",samples.size()," median ms ",samples[samples.size()/2]," p95 ms ",samples[int(samples.size()*.95)])
+# Keep an isolated render running if another desktop window receives focus.
+# The station suite separately injects focus loss and checks cancellation.
+func _process(_dt:float)->bool:
+ if is_instance_valid(farm) and farm.station_suspended:
+  farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+ return false
+
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgeRoute-") or out.is_empty():
   quit(2)
@@ -89,8 +100,8 @@ func go(x,z):
  var t=farm.elapsed
  while farm.elapsed-t<9:
   var p=farm.player.position+farm.velocity*farm.velocity.length()/44.0
-  var v=Vector2(x-p.x,z-p.z)
-  steer(v)
+  var v=farm.world_to_stick(Vector3(x,0,z)-p)
+  steer(v if v.length()<.7 else v.normalized())
   if v.length()<.35: break
   await process_frame
  steer(Vector2.ZERO)
@@ -128,9 +139,10 @@ func play():
    await go(pos.x,pos.y)
    if farm.sim.total(farm.sim.bag)>=farm.sim.capacity: break
   mark("load%d"%lap)
-  await go(-6,4.8)
+  await go(farm.MARKET.x,farm.MARKET.z)
+  await create_timer(2.2).timeout
   mark("market%d"%lap)
-  await go(-4,6.6)
+  await go(farm.CASH.x,farm.CASH.z)
   mark("cash%d"%lap)
   if OS.get_environment("SHORT")=="yes":
    farm.controls.open_settings()
@@ -247,7 +259,7 @@ func review():
  var c=farm.controls
  var sim=farm.sim
  if OS.get_environment("RESTORE")=="yes":
-  check(sim.unlocked and sim.region==1 and sim.money==0 and sim.tractor,"shared theme restored")
+  check(sim.unlocked and sim.region==1 and sim.money==0 and sim.tractor,"garden visit restored")
   quit(failures)
   return
  await click_button("Settings")
@@ -264,7 +276,7 @@ func review():
   for station in ["stall","till","mill"]:
    var world={"stall":farm.STALL+Vector3.UP,"till":farm.CASH,"mill":farm.MILL+Vector3(2,1,0)}[station]
    var pos=farm.camera.unproject_position(world)
-   if station=="stall" and hand=="left": pos=Vector2(586,506)
+   if station=="stall" and hand=="left": pos=farm.camera.unproject_position(farm.MARKET)
    print("tap ",station," ",pos)
    touch(1,pos,true)
    touch(1,pos,false)
@@ -293,9 +305,9 @@ func review():
    await go(9,0)
    await click_button("Ride")
    check(farm.driving,"ride")
-  for p in [Vector2(7.64,4.73),Vector2(-8.38,5.81)]:
+  for p in [Vector2(7.64,4.73),Vector2(8.2,4.7)]:
    await go(p.x,p.y)
-   var idx=1 if p.x>0 else 0
+   var idx=0
    check(farm.buildings[idx].faded and farm.player.position.distance_to(Vector3(p.x,0,p.y))<.65,"revealed")
    mark(mode+str(idx))
  await click_button("Step down")
@@ -303,10 +315,11 @@ func review():
  sim.money=120
  await click_button("Farm")
  mark("offer")
- await click_button("Orchard theme")
+ await click_button("North garden")
  check(sim.unlocked and sim.money==0,"price")
  await click_button("Farm")
- await click_button("Switch theme")
- check(sim.region==1 and sim.tractor and sim.money==0,"shared theme")
+ await click_button("Saves")
+ await click_button("Visit north garden")
+ check(sim.region==1 and sim.tractor and sim.money==0,"garden visit")
  farm.save_game()
  quit(failures)

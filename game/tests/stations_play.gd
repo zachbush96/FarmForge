@@ -5,6 +5,13 @@ var held={}
 var failures=0
 var samples=[]
 var prev=0
+# Keep an isolated render running if another desktop window receives focus.
+# The station suite separately injects focus loss and checks cancellation.
+func _process(_dt:float)->bool:
+ if is_instance_valid(farm) and farm.station_suspended:
+  farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+ return false
+
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgeStationsPlay-") or out.is_empty():
   quit(2)
@@ -27,16 +34,20 @@ func go(x,z):
  var until=Time.get_ticks_msec()+14000
  while Time.get_ticks_msec()<until:
   var p=farm.player.position+farm.velocity*farm.velocity.length()/44.0
-  var v=Vector2(x-p.x,z-p.z)
+  var v=farm.world_to_stick(Vector3(x,0,z)-p)
   if v.length()<.20: break
-  steer(v)
+  steer(v if v.length()<.7 else v.normalized())
   await process_frame
  steer(Vector2.ZERO)
  await create_timer(.22).timeout
  check(farm.player.position.distance_to(Vector3(x,0,z))<.5,"walk arrival "+str(Vector2(x,z)))
 func click(title):
  for button in farm.controls.find_children("*","Button",true,false):
-  if button.is_visible_in_tree() and button.text.begins_with(title):
+  if button.is_visible_in_tree() and (button.text.begins_with(title) or button.tooltip_text==title):
+   if farm.controls.sheet.visible and farm.controls.sheet_scroll.is_ancestor_of(button):
+    farm.controls.sheet_scroll.ensure_control_visible(button)
+    await process_frame
+    await process_frame
    for down in [true,false]:
     var e=InputEventMouseButton.new(); e.position=button.get_global_rect().get_center();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
     root.push_input(e,true)
@@ -49,13 +60,15 @@ func fill():
   await go(pos.x,pos.y)
   if farm.sim.total(farm.sim.bag)>=farm.sim.capacity: break
 func sell():
- await go(-5.8,4.6)
+ await go(farm.MARKET.x,farm.MARKET.z)
  await create_timer(3.0).timeout
  check(farm.sim.total(farm.sim.bag)==0,"paced delivery emptied pack")
  mark("delivery")
- await go(-4,7)
+ await go(farm.CASH.x,farm.CASH.z)
  var deadline=Time.get_ticks_msec()+28000
- while farm.sim.total(farm.sim.market)>0 and Time.get_ticks_msec()<deadline: await process_frame
+ while (farm.sim.total(farm.sim.market)>0 or farm.sim.cash>0) and Time.get_ticks_msec()<deadline:
+  if farm.sim.worker and farm.sim.money>=100: break
+  await process_frame
  await create_timer(.4).timeout
  mark("cash")
 func frame():
@@ -83,15 +96,15 @@ func play():
  mark("failure")
  await click("Done")
  await go(-1,9.5)
- await create_timer(1.0).timeout
+ await create_timer(2.1).timeout
  check(farm.sim.capacity==20 and farm.sim.money==11,"pack pad purchase")
  mark("pack")
- await create_timer(1.0).timeout
+ await create_timer(2.1).timeout
  check(farm.sim.capacity==20 and farm.sim.money==11,"standing pack does not repeat")
  await fill()
  await sell()
- await go(-8.8,9.7)
- await create_timer(1.0).timeout
+ await go(-10.15,2.85)
+ await create_timer(2.1).timeout
  check(farm.sim.worker,"hire pad purchase")
  mark("worker")
  await fill()
@@ -100,7 +113,7 @@ func play():
   await fill()
   await sell()
  await go(9,-3)
- await create_timer(1.0).timeout
+ await create_timer(2.1).timeout
  check(farm.sim.tractor,"tractor pad purchase")
  mark("tractor")
  # Normal wheat harvest, separate deposit and pickup.

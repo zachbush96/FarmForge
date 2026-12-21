@@ -1,6 +1,39 @@
 extends Node3D
+# Scene coordinator. Cargo, the customer line and the pads visualize checked
+# simulation operations. No animation completion callback owns a transaction.
 const Sim = preload("res://systems/simulation.gd")
-var sim = Sim.new()
+const STALL=Vector3(-5.95,0,7.05)
+const MARKET=Vector3(-5.8,0,4.35)
+const CASH=Vector3(-2.65,0,4.95)
+const TILL=Vector3(-2.65,0,7.15)
+const PALLET=Vector3(-8.75,0,.1)
+const MILL=Vector3(6,0,5)
+const MILL_IN=Vector3(5.6,0,4)
+const MILL_OUT=Vector3(5.6,0,7)
+const GATE=Vector3(-1,0,-7.45)
+const START=Vector3(-5,0,2.5)
+const TRACTOR_HOME=Vector3(9,0,0)
+const PURCHASE_DWELL=.46
+const TRANSFER_INTERVAL=.098
+# Half-extents of each rounded rectangle, in metres on the ground.
+const ZONES=[
+ {"id":"market","position":MARKET,"half":Vector2(1.46,1.01),"title":"Sell"},
+ {"id":"cash","position":CASH,"half":Vector2(1.11,.89),"title":"Collect"},
+ {"id":"pallet","position":PALLET,"half":Vector2(1.3,1.12),"title":"Pickup"},
+ {"id":"mill_in","position":MILL_IN,"half":Vector2(1.18,1.04),"title":"Wheat"},
+ {"id":"mill_out","position":MILL_OUT,"half":Vector2(1.18,1.04),"title":"Flour"},
+ {"id":"capacity","position":Vector3(-1,0,9.5),"half":Vector2(1.4,1.18),"title":"Pack +8"},
+ {"id":"worker","position":Vector3(-10.15,0,2.85),"half":Vector2(1.5,1.26),"title":"Hire team"},
+ {"id":"crew","position":Vector3(-10.15,0,2.85),"half":Vector2(1.5,1.26),"title":"Train team"},
+ {"id":"tractor","position":Vector3(9,0,-3),"half":Vector2(1.6,1.35),"title":"Tractor"},
+ {"id":"region","position":GATE,"half":Vector2(2.12,1.18),"title":"North garden"},
+ {"id":"seller","position":Vector3(-10.60,0,8.34),"half":Vector2(1.33,1.23),"title":"Hire seller"},
+ {"id":"mill_speed","position":Vector3(9,0,8.6),"half":Vector2(1.55,1.29),"title":"Mill power"},
+ {"id":"irrigation","position":Vector3(-9.35,0,-4),"half":Vector2(1.58,1.31),"title":"Irrigation"}
+]
+const CORNER=.34
+
+var sim=Sim.new()
 var asset_paths:Dictionary={}
 var asset_cache:Dictionary={}
 var player:Node3D
@@ -8,10 +41,6 @@ var worker:Node3D
 var tractor:Node3D
 var camera:Camera3D
 var crops:Array[Node3D]=[]
-var stack:Array[Node3D]=[]
-var worker_stack:Array[Node3D]=[]
-var cash_mesh:Node3D
-var goods:Array[Node3D]=[]
 var customers:Array[Node3D]=[]
 var joystick:Vector2=Vector2.ZERO
 var velocity:Vector3=Vector3.ZERO
@@ -21,38 +50,39 @@ var autosave:float=0
 var harvest_clock:float=0
 var worker_target:int=-1
 var worker_reason:String="Waiting for ripe crops"
-var notice:String="Welcome! Walk into the golden corn."
+var notice:String=""
 var slot:int=1
 var protected_slot=false
 var speed:float=1
 var controls=preload("res://scripts/controls.gd").new()
 var floor_mesh:MeshInstance3D
-const STALL=Vector3(-8.65,0,6)
-const MARKET=Vector3(-5.8,0,4.6)
-const CASH=Vector3(-4,0,7)
-const MILL=Vector3(6,0,5)
-const MILL_IN=Vector3(5.6,0,4)
-const MILL_OUT=Vector3(5.6,0,7)
-const PURCHASE_DWELL=0.8
-const TRANSFER_INTERVAL=0.12
-const ZONES=[
- {"id":"market","position":MARKET,"radius":1.05,"title":"Deliver produce"},
- {"id":"cash","position":CASH,"radius":0.9,"title":"Collect sales"},
- {"id":"mill_in","position":MILL_IN,"radius":1.0,"title":"Wheat → mill"},
- {"id":"mill_out","position":MILL_OUT,"radius":1.0,"title":"Flour pickup"},
- {"id":"capacity","position":Vector3(-1,0,9.5),"radius":0.9,"title":"Pack +8 · $25"},
- {"id":"worker","position":Vector3(-8.8,0,9.7),"radius":0.9,"title":"Hire hand · $45"},
- {"id":"tractor","position":Vector3(9,0,-3),"radius":0.9,"title":"Tractor · $90"}
-]
+var troupe=preload("res://scripts/performers.gd").new()
+var orchard=preload("res://scripts/orchard.gd").new()
+var rig=preload("res://scripts/vehicle.gd").new()
 var stations=preload("res://scripts/stations.gd").new()
+var cargo=preload("res://scripts/cargo.gd").new()
+var music=preload("res://scripts/music.gd").new()
+var shop=preload("res://scripts/storefront.gd").new()
+var team=preload("res://scripts/team.gd").new()
+var rotor:Node3D
 var station_id:String=""
 var station_dwell:float=0
 var station_latched:bool=false
 var station_success:bool=false
 var station_clock:float=0
 var station_suspended:bool=false
-var station_last_detail:String=""
-var active_flights:int=0
+var station_paid:int=0
+var station_volume:int=0
+var station_total:int=0
+var station_dirty:bool=false
+var active_flights:int:
+ get: return cargo.active_count()
+var initialized=false
+
+func station_position(id:String)->Vector3:
+ for zone in ZONES:
+  if zone.id==id: return zone.position
+ return START
 
 func asset_model(id:String,parent:Node3D,scale_factor:float=1)->Node3D:
  if not asset_paths.has(id): return null
@@ -106,13 +136,6 @@ func sign_at(text:String,pos:Vector3):
  add_child(label)
  label.position=pos
  return label
-var troupe=preload("res://scripts/performers.gd").new()
-var orchard=preload("res://scripts/orchard.gd").new()
-var rig=preload("res://scripts/vehicle.gd").new()
-var rotor:Node3D
-var parking:Label3D
-var till:Label3D
-var pack_full:Label3D
 func _ready():
  asset_paths=JSON.parse_string(FileAccess.get_file_as_string("res://data/asset_registry.json"))
  Engine.max_fps=60
@@ -143,30 +166,9 @@ func _ready():
   crops.append(crop)
  player=troupe.actor(self,Color("3374a2"),"farmer")
  player.rotation.y=PI
- player.position=Vector3(-5,0,2.5)
+ player.position=START
  worker=troupe.actor(self,Color("c85c43"),"worker")
  worker.position=Vector3(-9,0,1)
- var market_root=Node3D.new()
- add_child(market_root)
- market_root.position=STALL
- box(market_root,Vector3(0,0.6,0),Vector3(3,1.2,1.4),Color("906346"))
- box(market_root,Vector3(0,2,0),Vector3(3.5,0.25,2),Color("d56b46"))
- replace_with_asset("market_stall",market_root,1.7)
- register_building(market_root,MARKET)
- # Side loading table keeps the delivery lane clear.
- box(self,Vector3(-6.65,.31,6),Vector3(.82,.62,.94),Color("79402c"))
- for y in [.15,.53]:
-  box(self,Vector3(-6.65,y,6),Vector3(.91,.08,1.02),Color("e09847"))
- cash_mesh=Node3D.new()
- add_child(cash_mesh)
- cash_mesh.position=CASH+Vector3(.65,.54,.6)
- var post=cash_mesh.position-Vector3.UP*.29
- box(self,post,Vector3(.8,.58,.72),Color("285953"))
- box(self,post+Vector3.UP*.27,Vector3(.88,.09,.8),Color("edb556"))
- for i in range(5):
-  var coin=asset_model("resource_coin",cash_mesh,3.6)
-  coin.position=Vector3(.07*sin(i),i*.125,0)
- till=sign_at("Till",cash_mesh.position+Vector3(0,1.55,0))
  var mill_root=Node3D.new()
  add_child(mill_root)
  mill_root.position=MILL+Vector3(2.15,0,-.35)
@@ -175,10 +177,9 @@ func _ready():
  replace_with_asset("feed_mill",mill_root,1.4)
  register_building(mill_root,MILL_IN)
  rotor=mill_root.find_child("rotor",true,false)
- sign_at("Mill",mill_root.position+Vector3(0,4.8,0))
  tractor=Node3D.new()
  add_child(tractor)
- tractor.position=Vector3(9,0,0)
+ tractor.position=TRACTOR_HOME
  box(tractor,Vector3(0,0.9,0),Vector3(1.5,1.1,2.2),Color("cf5440"))
  box(tractor,Vector3(0,1.7,0.4),Vector3(1,0.7,0.8),Color("a6cdd0"))
  for x in [-0.9,0.9]:
@@ -188,11 +189,6 @@ func _ready():
  for x in [8,10]:
   for z in [-1,1]:
    box(self,Vector3(x,.04,z),Vector3(.54,.08,.16),Color("fff1b5"))
- parking=sign_at("Tractor",Vector3(9,2.55,0))
- for i in range(3):
-  var customer=troupe.actor(self,[Color("935192"),Color("297065"),Color("bc5832")][i],"customer")
-  customer.position=STALL+Vector3(.72-i*1.12,0,1.95)
-  customers.append(customer)
  camera=Camera3D.new()
  add_child(camera)
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -202,173 +198,248 @@ func _ready():
  orchard.setup(self,sun,env)
  add_child(controls)
  controls.setup(self)
+ music.setup(self)
+ music.set_volume(float(controls.pref("music",.45)))
+ team.setup(self)
+ shop.setup(self)
+ cargo.setup(self,STALL+Vector3.UP*1.05,TILL+Vector3.UP*.66)
  stations.setup(self)
- pack_full=sign_at("Pack full · deliver",Vector3.ZERO)
- pack_full.font_size=25
- pack_full.pixel_size=.008
- update_region()
- if "--playtest" in OS.get_cmdline_user_args(): call_deferred("run_playtest")
+ initialized=true
+ sync_slot()
+ if "--playtest" in OS.get_cmdline_user_args() and ProjectSettings.globalize_path("user://").contains("ForgeTest-"):
+  call_deferred("run_playtest")
+
+func sync_slot():
+ cargo.clear()
+ cargo.register_pile("pallet",PALLET+Vector3.UP*.17,sim.pallet)
+ shop.restore(self)
+ team.restore(self)
+ stations.restore()
+ tractor.visible=sim.tractor
+ if sim.unlocked and sim.region==1: player.position=Vector3(-1,0,-9.45)
+
 func purchase_reason(kind:String)->String:
  return "Unreadable save • switch slots" if protected_slot else sim.buy_reason(kind)
+
 func purchase(kind:String)->bool:
  var reason=purchase_reason(kind)
  if not reason.is_empty():
   notice=reason
   return false
+ var amount=sim.remaining(kind)
  if not sim.buy(kind): return false
- notice={"capacity":"Pack upgraded · +8 spaces","worker":"Hired a farmhand","tractor":"Tractor ready · walk over and Ride","region":"Orchard theme unlocked"}.get(kind,"Purchased "+kind)
- troupe.action(self,player,"buy")
- if kind in ["capacity","worker","tractor"]: stations.feedback(kind,notice)
- save_game()
+ if initialized: cargo.move(self,"cash","player",station_position(kind)+Vector3.UP*.18,amount)
+ complete_purchase(kind)
  return true
+
+func complete_purchase(kind:String):
+ # Keep the new upgrade at this location disarmed until the player steps out.
+ var occupied=station_at(player.position)
+ if station_id==kind or occupied==kind or (kind=="worker" and occupied=="crew"):
+  station_success=true
+  station_latched=true
+ station_dirty=false
+ var success={
+  "capacity":"Pack upgraded  +8",
+  "worker":"Team hired!  Check the pallet",
+  "tractor":"Tractor ready to ride",
+  "region":"North garden open!",
+  "seller":"Seller hired  •  2× sales",
+  "crew":"Faster crew  •  %d per trip"%sim.worker_capacity(),
+  "mill_speed":"Flour in %d seconds"%int(sim.mill_duration()),
+  "irrigation":"Crops grow %s× faster"%str(sim.growth_rate())
+ }
+ notice=success.get(kind,"Purchased")
+ var sound="hire" if kind in ["seller","worker"] else "unlock" if kind=="region" else "buy"
+ troupe.action(self,player,sound)
+ stations.feedback(kind,notice)
+ stations.celebrate(self,kind)
+ if kind=="worker": team.arrive(self)
+ if kind=="seller": shop.hire(self)
+ if kind=="tractor": tractor.visible=true
+ save_game()
+
+func station_open(id:String)->bool:
+ if id=="pallet": return sim.worker
+ if Sim.PRICES.has(id): return sim.available(id)
+ return true
+
 func station_at(pos:Vector3)->String:
- # The visible circles are the exact boundary. Ties resolve by declared order.
- var nearest:String=""
- var distance:float=INF
  for zone in ZONES:
-  if zone.id=="worker" and sim.worker or zone.id=="tractor" and sim.tractor: continue
-  var d=Vector2(pos.x-zone.position.x,pos.z-zone.position.z).length()
-  if d<=zone.radius and d<distance:
-   distance=d
-   nearest=zone.id
- return nearest
-func cancel_station_intent():
- station_id=station_at(player.position) if is_instance_valid(player) else ""
+  var offset=pos-zone.position
+  if absf(offset.x)>zone.half.x or absf(offset.z)>zone.half.y: continue
+  # Same signed distance and corner radius as the painted floor.
+  var p=Vector2(absf(offset.x),absf(offset.z))-zone.half+Vector2.ONE*CORNER
+  if p.max(Vector2.ZERO).length_squared()<=CORNER*CORNER and station_open(zone.id): return zone.id
+ return ""
+
+func enter_station(current:String):
+ if station_dirty:
+  save_game()
+  station_dirty=false
+ var next_level=station_id=="worker" and current=="crew"
+ station_id=current
  station_dwell=0
  station_clock=0
+ station_paid=0
+ station_volume=0
+ station_total=0
+ station_latched=next_level
+ station_success=next_level
+ match current:
+  "market": station_total=sim.total(sim.bag)
+  "cash": station_total=sim.cash
+  "mill_in": station_total=sim.bag.wheat
+  "mill_out": station_total=mini(sim.mill.flour,sim.capacity-sim.total(sim.bag))
+  "pallet": station_total=mini(sim.total(sim.pallet),sim.capacity-sim.total(sim.bag))
+
+func cancel_station_intent():
+ enter_station(station_at(player.position) if is_instance_valid(player) else "")
  station_latched=true
- station_success=false
- station_last_detail=""
+
 func station_action()->bool:
  if station_suspended or controls.sheet.visible or protected_slot or driving: return false
  var current=station_at(player.position)
- if current not in ["capacity","worker","tractor"]: return false
- if station_id!=current:
-  station_id=current
-  station_dwell=0
-  station_latched=false
-  station_success=false
+ if not Sim.PRICES.has(current): return false
+ if station_id!=current: enter_station(current)
  if station_latched: return false
  station_latched=true
- station_dwell=0
- var ok=purchase(current)
- station_success=ok
- if not ok: stations.feedback(current,notice)
- return ok
-func station_tick(delta:float):
- if station_suspended or controls.sheet.visible or protected_slot:
+ station_success=purchase(current)
+ if not station_success: stations.feedback(current,notice)
+ return station_success
+
+func fund_tick(dt:float):
+ if driving:
   cancel_station_intent()
   return
- var current=station_at(player.position)
- if current!=station_id:
-  station_id=current
+ if station_latched: return
+ # Require an intentional stop. Passing through a pad at walking speed is free.
+ if velocity.length()>.65:
   station_dwell=0
   station_clock=0
-  station_latched=false
-  station_success=false
-  station_last_detail=""
+  return
+ station_dwell+=dt
+ if station_dwell<PURCHASE_DWELL: return
+ if sim.money==0:
+  station_latched=true
+  return
+ station_clock+=dt
+ if station_clock<.069: return
+ station_clock=fmod(station_clock,.069)
+ var due=sim.remaining(station_id)
+ # Twelve to twenty visibly separate debits for a full pad.
+ var packet=maxi(1,ceili(sim.price(station_id)/16.0))
+ var paid=sim.fund(station_id,packet)
+ if paid==0:
+  station_latched=true
+  return
+ station_paid+=paid
+ station_dirty=true
+ cargo.move(self,"cash","player",station_position(station_id)+Vector3.UP*.2,paid)
+ troupe.action(self,player,"pay")
+ if paid==due:
+  complete_purchase(station_id)
+ elif sim.money==0:
+  station_latched=true
+  notice="$%d saved here  •  $%d to go"%[sim.funded[station_id],due-paid]
+  stations.feedback(station_id,notice)
+  save_game()
+  station_dirty=false
+
+func station_tick(delta:float):
+ if station_suspended or controls.sheet.visible or protected_slot:
+  if not station_latched or station_dirty: cancel_station_intent()
+  return
+ var current=station_at(player.position)
+ if current!=station_id: enter_station(current)
  if current.is_empty(): return
- var dt=clampf(delta,0,0.1) if is_finite(delta) else 0.0
- if current in ["capacity","worker","tractor"]:
-  if driving:
-   cancel_station_intent()
-   return
-  if not station_latched:
-   station_dwell+=dt
-   if station_dwell+0.00001>=PURCHASE_DWELL: station_action()
- else:
-  station_clock+=dt
-  if station_clock>=TRANSFER_INTERVAL:
-   station_clock=fmod(station_clock,TRANSFER_INTERVAL)
-   interact(player.position,sim.bag,sim.capacity)
- # Empty/full/wrong cargo messages are state changes, never per-frame effects.
- for zone in station_view():
-  if zone.id==current and zone.detail!=station_last_detail:
-   station_last_detail=zone.detail
-   if current not in ["capacity","worker","tractor"] and zone.state in ["full","blocked"]: stations.feedback(current,zone.detail)
+ var dt=clampf(delta,0,.1) if is_finite(delta) else 0.0
+ if Sim.PRICES.has(current):
+  fund_tick(dt)
+  return
+ station_clock+=dt
+ var interval=TRANSFER_INTERVAL
+ if current=="cash": interval=.072
+ elif current=="pallet": interval=.073
+ elif current=="market": interval=lerpf(.098,.06,clampf(station_volume/20.0,0,1))
+ if station_clock>=interval:
+  station_clock=fmod(station_clock,interval)
+  interact(player.position,sim.bag,sim.capacity)
+
 func station_view()->Array:
  var result:Array=[]
  for zone in ZONES:
+  var id=zone.id
   var view=zone.duplicate()
-  view["visible"]=not ((zone.id=="worker" and sim.worker) or (zone.id=="tractor" and sim.tractor))
+  var here=station_id==id
+  view["visible"]=station_open(id)
   view["progress"]=0.0
-  view["latched"]=station_id==zone.id and station_latched
-  view["state"]="ready"
-  var detail:String=""
-  match zone.id:
+  view["latched"]=here and station_latched
+  view["state"]="active" if here else "ready"
+  view["buy"]=Sim.PRICES.has(id)
+  view["amount"]=0
+  var detail=""
+  match id:
    "market":
-    detail="%d / 100 on display"%sim.total(sim.market)
-    if sim.total(sim.market)>=100: view.state="full"; detail="Market full · wait for customers"
-    elif sim.total(sim.bag)==0: view.state="empty"; detail="Bring corn, wheat or flour"
-    else: detail="Stand here to deliver · "+detail
+    view.amount=sim.total(sim.market)
+    if view.amount>=sim.MARKET_CAPACITY: detail="Counter full • wait for a sale"
+    elif sim.total(sim.bag)>0: detail="Unloading  •  %d left"%sim.total(sim.bag)
+    elif view.amount>0: detail="%d on display  •  collect at the till"%view.amount
+    else: detail="Bring your harvest here"
    "cash":
-    detail="Collect $%d"%sim.cash if sim.cash else "Till empty · deliver produce first"
-    if sim.cash==0: view.state="empty"
+    view.amount=sim.cash
+    detail="Collect $%d"%sim.cash if sim.cash else "Till empty • bring produce to Sell"
+   "pallet":
+    view.amount=sim.total(sim.pallet)
+    detail="%d ready to carry"%view.amount if view.amount else "Your team stacks goods here"
+    if sim.total(sim.bag)>=sim.capacity: detail="Pack full • take goods to Sell"
    "mill_in":
-    detail="2 wheat → 1 flour · 5s · %d wheat stored"%sim.mill.wheat
-    if sim.total(sim.mill)>=40: view.state="full"; detail="Mill full · collect flour"
-    elif sim.mill.wheat==1: detail="Needs 1 more wheat · 2 wheat → 1 flour"
-    elif sim.bag.wheat==0 and sim.mill.wheat<2: view.state="blocked"; detail="Bring wheat · 2 wheat → 1 flour"
-    if sim.mill.wheat>=2 and sim.mill.flour<20:
-     view["progress"]=clampf(sim.mill_clock/float(sim.content.recipes.flour.duration),0,1)
-     view.state="active"
+    view.amount=sim.mill.wheat
+    detail="2 wheat → flour  •  %ds"%int(sim.mill_duration())
+    if sim.total(sim.mill)>=sim.MILL_CAPACITY: detail="Mill full • collect flour"
+    elif sim.mill.wheat==1: detail="Add 1 more wheat"
+    elif sim.mill.wheat>=2 and sim.mill.flour<20:
+     view.progress=clampf(sim.mill_clock/sim.mill_duration(),0,1)
+     detail="Milling  •  %d wheat left"%sim.mill.wheat
    "mill_out":
-    detail="Flour ready: %d · stand here to pick up"%sim.mill.flour
-    if sim.total(sim.bag)>=sim.capacity and sim.mill.flour>0: view.state="full"; detail="Pack full · deliver produce first"
-    elif sim.mill.flour==0:
-     view.state="empty"
-     detail="Milling · flour comes here" if sim.mill.wheat>=2 else "No flour ready · supply wheat opposite"
+    view.amount=sim.mill.flour
+    detail="%d flour ready"%view.amount if view.amount else "Add wheat at the other pad"
+    if sim.mill.wheat>=2 and not view.amount: detail="Flour is on the way"
+    if sim.total(sim.bag)>=sim.capacity: detail="Pack full • sell first"
    _:
-    var reason=purchase_reason(zone.id)
-    view.state="blocked" if not reason.is_empty() else "ready"
-    detail=reason if not reason.is_empty() else ("Stand 0.8s · leave to cancel" if controls.mobile_ui else "Stand 0.8s or press E · leave to cancel")
-    if station_id==zone.id:
-     view["progress"]=station_dwell/PURCHASE_DWELL
-     if station_latched:
-      detail="Purchased · step off to rearm" if station_success else reason if not reason.is_empty() else "Step off to rearm"
-      if station_success: view.state="ready"
-     elif station_dwell>0: view.state="active"
+    view.amount=sim.remaining(id)
+    var total=sim.price(id)
+    if total>0: view.progress=1-float(view.amount)/total
+    view["intent"]=clampf(station_dwell/PURCHASE_DWELL,0,1) if here and not station_latched else 0
+    detail="%s  •  $%d left"%[view.title,view.amount]
+    if view.latched and station_success: detail="Purchased • step away to rearm"
+    elif view.latched and sim.money>0: detail="Step off and return to pay"
+    elif here and sim.money>0 and station_dwell<PURCHASE_DWELL: detail="Stand still to fund %s"%str(view.title).to_lower()
+    elif not sim.money: view.state="empty"
+  if not view.buy and here and station_total>0 and id!="mill_in":
+   view.progress=clampf(float(station_volume)/station_total,0,1)
   view["detail"]=detail
   result.append(view)
  return result
+
 func station_hint()->String:
- if station_id in ["capacity","worker","tractor"]:
-  if station_latched: return "Step off the purchase spot before another attempt"
-  return "Stand to buy · Buy now also works · leave to cancel" if controls.mobile_ui else "Stand still to buy · E also buys · leave to cancel"
- if station_id=="mill_in": return "Mill input · wheat only · flour pickup on the other side"
- if station_id=="mill_out": return "Flour pickup · %d ready"%sim.mill.flour
- if station_id=="market": return "Delivering produce" if sim.total(sim.bag)>0 else "Customers sell displayed produce · collect at the till"
- if station_id=="cash" and sim.cash==0: return "Till empty · bring produce to the delivery spot"
- if sim.mill.flour>0: return "Collect %d flour at the mill pickup spot"%sim.mill.flour
- if sim.mill.wheat==1 and sim.bag.wheat==0: return "Mill needs 1 more wheat"
- if sim.mill.wheat>=2 and sim.bag.wheat==0: return "Milling · collect flour at the output spot"
+ if station_id.is_empty(): return ""
+ for view in station_view():
+  if view.id==station_id: return view.detail
  return ""
+
 func travel():
+ if not sim.unlocked or protected_slot: return
  cancel_station_intent()
- if not sim.unlocked:
-  notice="Unlock Orchard County first ($120)."
-  return
+ controls.stop()
  sim.region=1-sim.region
- player.position=Vector3(-5,0,2.5)
- update_region()
+ driving=false
+ velocity=Vector3.ZERO
+ player.position=Vector3(-1,0,-9.45) if sim.region else START
+ cargo.clear()
+ cargo.register_pile("pallet",PALLET+Vector3.UP*.17,sim.pallet)
  save_game()
-func update_region():
- if floor_mesh: floor_mesh.material_override=mat(Color("89b957") if sim.region==0 else Color("89a474"))
-func toggle_vehicle():
- if not sim.tractor:
-  notice="Purchase the tractor for $90."
- elif driving or player.position.distance_to(tractor.position)<3:
-  driving=not driving
-  velocity=Vector3.ZERO
-  if driving:
-   player.position=tractor.position
-   player.rotation.y=tractor.rotation.y
-  else:
-   var side=tractor.basis.x*1.8
-   if absf(player.position.x+side.x)>12 or absf(player.position.z+side.z)>11: side=-side
-   player.position+=side
-  notice="Tractor • wide harvest" if driving else "Walking"
- else: notice="Walk to the red tractor, then Ride."
+
 func switch_slot():
  cancel_station_intent()
  controls.stop()
@@ -378,12 +449,35 @@ func switch_slot():
  load_game()
  driving=false
  worker_target=-1
- player.position=Vector3(-5,0,2.5)
+ player.position=START
  if not protected_slot: notice="Loaded save slot %d"%slot
- worker.position=Vector3(-9,0,1)
- tractor.position=Vector3(9,0,0)
+ tractor.position=TRACTOR_HOME
+ tractor.rotation.y=0
  velocity=Vector3.ZERO
- update_region()
+ enter_station("")
+ sync_slot()
+
+func bounded(pos:Vector3)->Vector3:
+ return pos.clamp(Vector3(-12,0,-19 if sim.unlocked else -8.15),Vector3(12,0,11))
+
+func toggle_vehicle():
+ if not sim.tractor:
+  notice="Purchase the tractor for $90"
+ elif driving or player.position.distance_to(tractor.position)<3:
+  driving=not driving
+  velocity=Vector3.ZERO
+  controls.stop()
+  if driving:
+   player.position=tractor.position
+   player.rotation.y=tractor.rotation.y
+  else:
+   var side=tractor.basis.x*1.8
+   if not bounded(player.position+side).is_equal_approx(player.position+side): side=-side
+   player.position=bounded(player.position+side)
+  cancel_station_intent()
+  notice="Tractor  •  wide harvest" if driving else "On foot"
+ else: notice="Walk to the red tractor, then Ride"
+
 func save_path()->String: return "user://farm_slot_%d.json"%slot
 func save_game():
  if protected_slot:
@@ -413,227 +507,133 @@ func load_game():
    protected_slot=true
    notice="Unreadable save • switch slots"
 func _notification(what):
+ if not initialized: return
  if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: save_game()
  if what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_APPLICATION_RESUMED:
+  music.suspend(false)
   station_suspended=false
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  music.suspend(true)
   station_suspended=true
   cancel_station_intent()
   joystick=Vector2.ZERO
   velocity=Vector3.ZERO
+
 func _unhandled_input(event):
- if event is InputEventKey and event.pressed:
-  if event.keycode==KEY_E and not event.echo and not controls.sheet.visible:
-   if station_at(player.position) in ["capacity","worker","tractor"]: station_action()
-   else: toggle_vehicle()
-func _process(delta):
- var dt=minf(delta,0.1)*speed
- elapsed+=dt
- autosave+=dt
- harvest_clock+=dt
- var cash_before=sim.cash
- sim.tick(dt)
- if sim.cash>cash_before:
-  var buyer=customers.pop_front()
-  customers.push_back(buyer)
-  troupe.action(self,buyer,"sale")
-  if not controls.reduced_motion:
-   var sale=create_tween()
-   sale.tween_property(buyer,"position",STALL+Vector3(1.5,0,3.3),.36)
-   sale.tween_property(buyer,"position",STALL+Vector3(-1.52,0,3.3),.47)
-   sale.tween_property(buyer,"position",STALL+Vector3(-1.52,0,1.95),.16)
-   var tip=asset_model("resource_coin",self,3)
-   tip.position=MARKET+Vector3(1,1.6,1)
-   var fly=create_tween()
-   fly.tween_property(tip,"position",tip.position+Vector3.UP*1.5,.22)
-   fly.tween_property(tip,"position",cash_mesh.position+Vector3.UP*.6,.36)
-   fly.tween_callback(tip.queue_free)
+ if event is InputEventKey and event.pressed and event.keycode==KEY_E and not event.echo and not controls.sheet.visible:
+  if Sim.PRICES.has(station_at(player.position)): station_action()
+  else: toggle_vehicle()
+
+func world_to_stick(delta:Vector3)->Vector2:
+ var right=camera.global_basis.x
+ return Vector2(delta.dot(right),delta.dot(Vector3(-right.z,0,right.x)))
+
+func move_player(dt:float):
  var move=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
- if joystick.length()>0.001: move=joystick
+ if joystick.length()>.001: move=joystick
  if Input.get_connected_joypads().size()>0:
   var id=Input.get_connected_joypads()[0]
   var axis=Vector2(Input.get_joy_axis(id,JOY_AXIS_LEFT_X),Input.get_joy_axis(id,JOY_AXIS_LEFT_Y))
-  if axis.length()>0.18: move=axis
+  if axis.length()>.18: move=axis
  if controls.sheet.visible or station_suspended: move=Vector2.ZERO
- var direction=Vector3(move.x,0,move.y).limit_length()
+ var right=camera.global_basis.x
+ var direction=(move.x*right+move.y*Vector3(-right.z,0,right.x)).limit_length()
  velocity=velocity.move_toward(direction*(8 if driving else 5),dt*22)
- player.position+=velocity*dt
- player.position.x=clampf(player.position.x,-12,12)
- player.position.z=clampf(player.position.z,-11,11)
- if direction.length()>0.1: player.rotation.y=lerp_angle(player.rotation.y,atan2(-direction.x,-direction.z),1-exp(-dt*(6.5 if driving else 13.0)))
- if driving: tractor.position=player.position; tractor.rotation.y=player.rotation.y
- player.visible=true
- worker.visible=sim.worker
+ player.position=bounded(player.position+velocity*dt)
+ if direction.length()>.1:
+  player.rotation.y=lerp_angle(player.rotation.y,atan2(-direction.x,-direction.z),1-exp(-dt*(6.5 if driving else 15.0)))
+ if driving:
+  tractor.position=player.position
+  tractor.rotation.y=player.rotation.y
+ if sim.unlocked: sim.region=int(player.position.z< -8.8)
+
+func harvest_nearby():
+ for i in range(crops.size()):
+  if not sim.crop_open(i) or player.position.distance_to(crops[i].position)>=(2.5 if driving else 1.35): continue
+  if sim.harvest(i,sim.bag,sim.capacity):
+   troupe.action(self,player,"harvest")
+   cargo.move(self,sim.crops[i].type,crops[i].position+Vector3.UP,"player")
+
+func _process(delta):
+ var dt=minf(delta,.1)*speed
+ if station_suspended: return
+ music.tick(self,delta)
+ elapsed+=dt
+ autosave+=dt
+ harvest_clock+=dt
+ if not protected_slot: sim.tick(dt)
+ shop.tick(self,dt)
+ move_player(dt)
  tractor.visible=sim.tractor
- var pixel=camera.unproject_position(tractor.position+Vector3.UP*2.55)
- parking.visible=sim.tractor and not driving and pixel.x>85 and pixel.x<get_viewport().get_visible_rect().size.x-85 and pixel.y>106
- parking.position=tractor.position+Vector3.UP*2.55
- if harvest_clock>=0.18:
+ if harvest_clock>=.115 and not controls.sheet.visible and not protected_slot:
   harvest_clock=0
-  for i in range(crops.size()):
-   if not station_suspended and not controls.sheet.visible and player.position.distance_to(crops[i].position)<(2.5 if driving else 1.35):
-    if sim.harvest(i,sim.bag,sim.capacity):
-     bounce(crops[i].global_position+Vector3.UP,player,sim.crops[i].type)
+  harvest_nearby()
  station_tick(delta)
- stations.tick(self,delta)
- worker_tick(dt)
- for i in range(crops.size()): crops[i].scale=Vector3.ONE*maxf(0.12,float(sim.crops[i].growth))
- pack_full.visible=sim.total(sim.bag)>=sim.capacity
- pack_full.position=player.position+Vector3.UP*2.6
- display_stock(stack,tractor if driving else player,sim.bag,6)
- display_stock(worker_stack,worker,sim.worker_bag,4)
- display_stock(goods,self,sim.market,8)
- till.visible=false # The marked cash footprint owns the readable name/count.
- cash_mesh.visible=sim.cash>0
- cash_mesh.scale.y=.6+minf(sim.cash/30.0,1.2)
- for i in range(customers.size()):
-  if i<2:
-   var goal=STALL+Vector3(.72-i*1.12,0,1.95)
-   customers[i].position=customers[i].position.move_toward(goal,dt*3)
+ if not protected_slot: team.tick(self,dt)
  rig.tick(self,dt)
- if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion: rotor.rotate_z(dt*1.35)
+ if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion:
+  rotor.rotate_z(dt*6.75/sim.mill_duration())
  orchard.tick(self,delta)
  reveal_actors()
  troupe.tick(self,dt)
+ cargo.tick(self,delta)
+ stations.tick(self,delta)
  controls.tick(self,delta)
- if autosave>=10: autosave=0; save_game()
-const STOCK={"corn":"resource_corn","wheat":"resource_wheat_bundle","flour":"resource_flour_bag"}
-func display_stock(group:Array[Node3D],parent:Node3D,inv:Dictionary,limit:int):
- var types=[]
- for k in STOCK:
-  if inv[k]>0: types.append(k)
- var count=mini(limit,sim.total(inv))
- for i in range(limit):
-  if i>=count:
-   if i<group.size(): group[i].hide()
-   continue
-  var kind=types[i%types.size()]
-  if i==group.size(): group.append(null)
-  if not group[i] or group[i].get_meta("kind")!=kind or group[i].get_parent()!=parent:
-   if group[i]: group[i].queue_free()
-   group[i]=asset_model(STOCK[kind],parent,1.45 if parent==self else 1.12)
-   group[i].set_meta("kind",kind)
-  var item=group[i]
-  item.show()
-  if parent==self:
-   item.position=STALL+Vector3((i%4-1.5)*.52,1.55,.87-(i/4)*.32)
-  else:
-   item.position=Vector3((i%3-1)*.21,.67+(i/3)*.33,.41+(i/3)*.14)
-   if parent==tractor: item.position+=Vector3(0,.15,.54)
-   item.rotation.z=(1-i%3)*.24
-func bounce(pos:Vector3,destination:Node3D,kind:String,source:Node3D=null):
- if source: troupe.action(self,source,"deposit")
- elif destination==player or destination==worker:
-  troupe.action(self,destination,"harvest")
- else: troupe.action(self,player if pos.distance_to(player.position)<1.2 else worker,"deposit")
- if controls.reduced_motion or active_flights>=16: return
- active_flights+=1
- if not source and (destination==player or destination==worker):
-  for j in range(4):
-   var peak=Vector3(cos(j*1.57)*.42,.32+.1*j,sin(j*1.57)*.42)
-   var petal=box(self,pos,Vector3(.07,.16,.055),Color("ffda55") if j%2 else Color("9bb33f"))
-   petal.rotation.z=j
-   var cut=create_tween().set_parallel()
-   cut.tween_property(petal,"position",pos+peak,.21).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-   cut.tween_property(petal,"rotation:x",PI,.32)
-   cut.tween_property(petal,"scale",Vector3.ZERO,.19).set_delay(.14)
-   cut.chain().tween_callback(petal.queue_free)
- var item=asset_model(STOCK[kind],self,1.65)
- item.position=pos
- var tween=create_tween()
- tween.tween_method(func(t):
-  var end=destination.global_position+Vector3(0,1.35,0)
-  item.position=pos.lerp(end,t)+Vector3.UP*sin(t*PI)*.85
- ,0.0,1.0,.32)
- tween.tween_callback(func(): item.queue_free(); active_flights-=1)
+ if autosave>=10:
+  autosave=0
+  if not protected_slot: save_game()
+
 func interact(pos:Vector3,inv:Dictionary,limit:int):
- # Quantities commit now. Animation cancellation cannot debit or duplicate stock.
- match station_at(pos):
+ # Transactions commit before their visual cues. Nothing waits on a tween.
+ var here=station_at(pos)
+ var moved=0
+ match here:
   "mill_in":
-   if sim.transfer(inv,sim.mill,"wheat",1,40):
-    bounce(pos+Vector3.UP,self_marker(MILL_IN+Vector3.UP*.25),"wheat",player)
-    stations.feedback("mill_in","−1 wheat · deposited")
+   if sim.transfer(inv,sim.mill,"wheat",1,sim.MILL_CAPACITY):
+    cargo.move(self,"wheat","player",MILL_IN+Vector3(1.37,.98,0))
+    moved=1
   "mill_out":
    if sim.transfer(sim.mill,inv,"flour",1,limit):
-    bounce(MILL_OUT+Vector3.UP,player,"flour",player)
-    stations.feedback("mill_out","+1 flour · picked up")
-  "market":
-   for key in ["corn","wheat","flour"]:
-    if sim.transfer(inv,sim.market,key,1,100):
-     bounce(pos+Vector3.UP,self_marker(STALL+Vector3(1,0,.75)),key,player)
-     stations.feedback("market","−1 "+key+" · delivered")
-     break
+    cargo.move(self,"flour",MILL_OUT+Vector3(1.29,.9,-.7),"player")
+    moved=1
+  "market","pallet":
+   var unload=here=="market"
+   var source=inv if unload else sim.pallet
+   var destination=sim.market if unload else inv
+   var cap=sim.MARKET_CAPACITY if unload else limit
+   var top=cargo.top_kind("player") if unload else ""
+   var item=top if source.get(top,0)>0 else ""
+   if item.is_empty():
+    for key in Sim.GOODS:
+     if source.get(key,0)>0:
+      item=key
+      break
+   if not item.is_empty() and sim.transfer(source,destination,item,1,cap):
+    cargo.move(self,item,"player" if unload else "pallet","market" if unload else "player")
+    moved=1
   "cash":
    if is_same(inv,sim.bag):
-    var n:int=sim.collect()
-    if n>0:
-     troupe.action(self,player,"cash")
-     notice="Collected $%d at the till"%n
-     stations.feedback("cash","+$%d · collected"%n)
-func self_marker(pos:Vector3)->Node3D:
- var n=Node3D.new()
- add_child(n)
- n.position=pos
- get_tree().create_timer(0.5).timeout.connect(n.queue_free)
- return n
-func worker_tick(dt:float):
- if not sim.worker: return
- var cargo=sim.worker_bag
- var milling=sim.worker_job=="mill"
- var destination=MARKET
- var loaded=sim.total(cargo)
- var market_ready=sim.total(sim.market)<100
- var mill_ready=sim.total(sim.mill)<40
- worker_reason="Delivering to market"
- if milling and loaded==6 and not mill_ready:
-  # Clear the cargo bed rather than deadlocking with full output storage.
-  worker_reason="Mill full • selling load"
- elif milling and cargo.corn==0 and cargo.flour==0 and (sim.mill.flour>0 or loaded>=6 or not mill_ready):
-  destination=MILL
-  worker_reason="Collecting flour" if sim.mill.flour else "Supplying mill"
-  if not mill_ready and not sim.mill.flour:
-   worker_reason="Waiting for mill space"
-   return
- elif loaded<6 and (market_ready or milling) and not (milling and (cargo.corn or cargo.flour)):
-  if worker_target<0 or sim.crops[worker_target].growth<1:
-   worker_target=-1
-   var best:float=INF
-   for i in range(crops.size()):
-    if sim.crops[i].growth<1: continue
-    if milling and sim.crops[i].type!="wheat": continue
-    if sim.worker_job=="corn" and sim.crops[i].type!="corn": continue
-    var distance=worker.position.distance_to(crops[i].position)
-    if crops[i].position.distance_to(player.position)<2.1: distance+=6
-    if distance<best:
-     best=distance
-     worker_target=i
-  if worker_target>=0:
-   destination=crops[worker_target].position
-   worker_reason="Harvesting "+str(sim.crops[worker_target].type)
-  elif loaded==0:
-   worker_reason="Waiting for ripe crops"
-   return
-  elif milling:
-   destination=MILL
-   worker_reason="Supplying mill"
- if destination==MARKET and not market_ready:
-  worker_reason="Waiting for market space"
-  return
- var dir=destination-worker.position
- if dir.length()>0.5:
-  worker.position+=dir.normalized()*minf(dt*3,dir.length())
-  worker.rotation.y=lerp_angle(worker.rotation.y,atan2(-dir.x,-dir.z),1-exp(-dt*12))
- elif destination==MARKET or destination==MILL:
-  var prior=cargo.duplicate()
-  if sim.worker_transfer("market" if destination==MARKET else "mill")>0:
-   var counter=STALL+Vector3(1,0,.75) if destination==MARKET else MILL+Vector3.RIGHT
-   for key in prior:
-    if prior[key]>cargo[key]: bounce(worker.position+Vector3.UP,self_marker(counter),key,worker)
-    if prior[key]<cargo[key]: bounce(counter+Vector3.UP,worker,key,worker)
-  worker_target=-1
- elif worker_target>=0:
-  if sim.harvest(worker_target,cargo,6): bounce(crops[worker_target].position+Vector3.UP,worker,sim.crops[worker_target].type)
-  worker_target=-1
+    # A full tray takes a short run of packets even when a large sale arrives.
+    var packet=maxi(3,ceili(maxi(station_total,sim.cash)/18.0))
+    moved=sim.collect(packet)
+    if moved: cargo.move(self,"cash","till","player",moved)
+ if moved:
+  station_volume+=moved
+  troupe.action(self,player,"cash" if here=="cash" else "deposit")
+  stations.pulse(here)
+  if here=="cash": notice="+$%d collected"%station_volume
+
+func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
+ # Respect a ground target even if the camera looks past an overhanging roof.
+ var id=station_at(hit)
+ if not id.is_empty(): return station_position(id)
+ if hit.distance_to(STALL)<1.83: return MARKET
+ if hit.distance_to(TILL)<1.15: return CASH
+ for house in buildings:
+  if house.loading!=null and house.bounds.intersects_ray(ray,dir)!=null:
+   return house.loading
+ return bounded(hit)
+
 func run_playtest():
  # Routes through actual runtime interactions; intentionally isolated from normal save slots.
  var old_slot=slot
@@ -675,7 +675,7 @@ func run_playtest():
  sim=old_sim
  player.position=old_position
  driving=false
- update_region()
+ sync_slot()
  if "--playtest" in OS.get_cmdline_user_args(): get_tree().quit()
 
 # Cache world bounds once. Shared imported materials stay untouched.
@@ -691,14 +691,6 @@ func register_building(root:Node3D,loading=null):
   ghost.albedo_color.a=.14
   parts.append([part,part.material_override,ghost])
  buildings.append({"bounds":bounds,"parts":parts,"loading":loading,"faded":false})
-
-func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
- # Ground taps on the loading crate should stop alongside it.
- if hit.distance_to(Vector3(-6.65,0,6))<.94: return MARKET
- for house in buildings:
-  if house.loading!=null and house.bounds.intersects_ray(ray,dir)!=null:
-   return house.loading
- return hit.clamp(Vector3(-12,0,-11),Vector3(12,0,11))
 
 func reveal_actors():
  var toward_camera=camera.global_basis.z*12

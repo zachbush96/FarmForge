@@ -19,11 +19,11 @@ print('Isolated route:', base)
 with (base / 'import.log').open('w') as log:
     subprocess.run([godot, '--headless', '--path', str(base / 'game'), '--import'], stdout=log, stderr=log, check=True)
 size = os.environ.get('SIZE', '1280x720' if mode == 'play' else '844x390')
-args = [godot, '--path', str(base / 'game'), '--resolution', size]
+args = [godot, '--path', str(base / 'game'), '--resolution', size, '--audio-driver', 'Dummy']
 if mode == 'play':
     # Check the unwrapped project entry point before the input harness.
     subprocess.run(args + ['--quit-after', '120'], check=True)
-env = dict(os.environ, STATION_CAPTURE=str(cap), PHONE_SIDE=os.environ.get('PHONE_SIDE','59'), PHONE_BOTTOM=os.environ.get('PHONE_BOTTOM','21'))
+env = dict(os.environ, STATION_CAPTURE=str(cap), PHONE_SIDE=os.environ.get('PHONE_SIDE','59'), PHONE_BOTTOM=os.environ.get('PHONE_BOTTOM','21'), PHONE_TOP=os.environ.get('PHONE_TOP','0'))
 script = 'res://tests/phone_layout.gd' if mode == 'phone' else 'res://tests/stations_' + mode + '.gd'
 subprocess.run(args + ['--script', script], env=env, check=True)
 if mode in ['play', 'phone']:

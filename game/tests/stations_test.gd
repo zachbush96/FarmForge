@@ -1,8 +1,8 @@
 extends SceneTree
 # Runtime fixtures require a unique copied project name; never open the player's slots.
 const Sim=preload("res://systems/simulation.gd")
-const PURCHASES={"capacity":Vector3(-1,0,9.5),"worker":Vector3(-8.8,0,9.7),"tractor":Vector3(9,0,-3)}
-const CENTERS={"market":Vector3(-5.8,0,4.6),"cash":Vector3(-4,0,7),"mill_in":Vector3(5.6,0,4),"mill_out":Vector3(5.6,0,7)}
+const PURCHASES={"capacity":Vector3(-1,0,9.5),"worker":Vector3(-10.15,0,2.85),"tractor":Vector3(9,0,-3)}
+const CENTERS={"market":Vector3(-5.8,0,4.35),"cash":Vector3(-2.65,0,4.95),"mill_in":Vector3(5.6,0,4),"mill_out":Vector3(5.6,0,7)}
 var passed=0
 var failed=0
 var farm
@@ -38,12 +38,13 @@ func run():
  farm.controls.set_process_input(false)
  farm.controls.set_process_unhandled_input(false)
  farm.slot=91
- reset_runtime()
+ fresh_fixture()
  boundary_checks()
  transfer_checks()
  dwell_checks()
  success_feedback_checks()
  lifecycle_checks()
+ installment_checks()
  await input_checks()
  view_checks()
  print("STATIONS_RESULT passed=",passed," failed=",failed)
@@ -93,7 +94,7 @@ func simulation_checks():
  s.mill.wheat=1
  s.tick(100)
  check(s.mill.wheat==1 and s.mill.flour==0,"single wheat remainder retained")
- s.market={"corn":1,"wheat":1,"flour":1}
+ s.market.merge({"corn":1,"wheat":1,"flour":1},true)
  s.tick(3)
  var expected=int(s.content.crops.corn.price)+int(s.content.crops.wheat.price)+int(s.content.recipes.flour.price)
  check(s.cash==expected and s.total(s.market)==0,"existing prices remain unchanged")
@@ -105,12 +106,13 @@ func simulation_checks():
  before=stable(copy)
  check(not copy.restore(invalid) and stable(copy)==before,"invalid save rejected atomically")
 
-func reset_runtime():
+func fresh_fixture():
  farm.controls.sheet.hide()
  farm.station_suspended=false
  farm.driving=false
  farm.protected_slot=false
  farm.sim=Sim.new()
+ farm.sync_slot()
  farm.player.position=Vector3.ZERO
  farm.velocity=Vector3.ZERO
  farm.joystick=Vector2.ZERO
@@ -130,32 +132,35 @@ func leave():
  farm.station_tick(.01)
 
 func boundary_checks():
- var radii={"market":1.05,"cash":.9,"mill_in":1.0,"mill_out":1.0}
+ var half={"market":Vector2(1.46,1.01),"cash":Vector2(1.11,.89),"mill_in":Vector2(1.18,1.04),"mill_out":Vector2(1.18,1.04)}
  for id in CENTERS:
   for direction in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
-   reset_runtime()
+   fresh_fixture()
    farm.sim.bag={"corn":2,"wheat":2,"flour":2}
    farm.sim.mill.flour=2
    farm.sim.cash=12
+   var radius=half[id].x if direction.x else half[id].y
    var source=stable(farm.sim)
-   farm.interact(CENTERS[id]+direction*(radii[id]+.01),farm.sim.bag,farm.sim.capacity)
+   farm.interact(CENTERS[id]+direction*(radius+.01),farm.sim.bag,farm.sim.capacity)
    check(stable(farm.sim)==source,id+" outside footprint "+str(direction))
    source=stable(farm.sim)
-   farm.interact(CENTERS[id]+direction*(radii[id]-.01),farm.sim.bag,farm.sim.capacity)
+   farm.interact(CENTERS[id]+direction*(radius-.01),farm.sim.bag,farm.sim.capacity)
    check(stable(farm.sim)!=source,id+" inside footprint "+str(direction))
  for kind in PURCHASES:
   for direction in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
-   reset_runtime()
+   fresh_fixture()
    farm.sim.money=200
-   farm.player.position=PURCHASES[kind]+direction*.91
+   var ext={"capacity":Vector2(1.4,1.18),"worker":Vector2(1.5,1.26),"tractor":Vector2(1.6,1.35)}[kind]
+   var radius=ext.x if direction.x else ext.y
+   farm.player.position=PURCHASES[kind]+direction*(radius+.01)
    settle(1)
    check(farm.sim.money==200,kind+" outside purchase footprint "+str(direction))
-   farm.player.position=PURCHASES[kind]+direction*.89
-   settle(.81)
+   farm.player.position=PURCHASES[kind]+direction*(radius-.01)
+   settle(2.3)
    check(farm.sim.money==200-Sim.PRICES[kind],kind+" inside purchase footprint "+str(direction))
 
 func transfer_checks():
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag={"corn":3,"wheat":3,"flour":3}
  farm.sim.mill.flour=2
  farm.interact(CENTERS.mill_in,farm.sim.bag,12)
@@ -165,25 +170,25 @@ func transfer_checks():
  var stock=farm.sim.total(farm.sim.bag)+farm.sim.total(farm.sim.market)
  farm.interact(CENTERS.market,farm.sim.bag,12)
  check(farm.sim.total(farm.sim.market)==1 and farm.sim.total(farm.sim.bag)+farm.sim.total(farm.sim.market)==stock,"mixed market delivery is one conserved unit")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.corn=3
  farm.sim.market.wheat=99
  farm.interact(CENTERS.market,farm.sim.bag,12)
  farm.interact(CENTERS.market,farm.sim.bag,12)
  check(farm.sim.bag.corn==2 and farm.sim.total(farm.sim.market)==100,"market 99/100 accepts only one")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.wheat=3
  farm.sim.mill.wheat=39
  farm.interact(CENTERS.mill_in,farm.sim.bag,12)
  farm.interact(CENTERS.mill_in,farm.sim.bag,12)
  check(farm.sim.bag.wheat==2 and farm.sim.mill.wheat==40,"mill 39/40 accepts only one")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.corn=11
  farm.sim.mill.flour=19
  farm.interact(CENTERS.mill_out,farm.sim.bag,12)
  farm.interact(CENTERS.mill_out,farm.sim.bag,12)
  check(farm.sim.bag.flour==1 and farm.sim.mill.flour==18 and farm.sim.total(farm.sim.bag)==12,"last bag slot receives only one flour")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.corn=12
  farm.sim.mill={"wheat":2,"flour":1}
  var before=stable(farm.sim)
@@ -198,10 +203,12 @@ func transfer_checks():
  check(farm.sim.money==0 and farm.sim.cash==21,"delivery pad cannot collect till")
  var bag=farm.sim.bag.duplicate()
  farm.interact(CENTERS.cash,farm.sim.bag,12)
+ check(farm.sim.money==3 and farm.sim.cash==18 and farm.sim.earned==3,"first cash packet is paced")
+ for i in range(6): farm.interact(CENTERS.cash,farm.sim.bag,12)
  check(farm.sim.money==21 and farm.sim.cash==0 and farm.sim.bag==bag,"till cannot deliver cargo")
  farm.interact(CENTERS.cash,farm.sim.bag,12)
  check(farm.sim.money==21,"standing till cannot duplicate cash")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.corn=12
  farm.player.position=CENTERS.market
  farm.station_tick(.001)
@@ -210,9 +217,9 @@ func transfer_checks():
  check(farm.sim.total(farm.sim.market)-moved<=1,"long frame cannot burst transfer catchup")
  leave()
  var after=farm.sim.total(farm.sim.market)
- settle(.5)
+ settle(.36)
  check(farm.sim.total(farm.sim.market)==after,"exit stops transfer")
- reset_runtime()
+ fresh_fixture()
  farm.sim.worker=true
  farm.sim.bag.wheat=2
  farm.sim.worker_bag.wheat=6
@@ -222,45 +229,50 @@ func transfer_checks():
  check(farm.sim.bag.wheat+farm.sim.worker_bag.wheat+farm.sim.mill.wheat==47 and farm.sim.total(farm.sim.mill)<=40,"player and worker input conserve contested stock")
 
 func dwell_checks():
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=200
  farm.player.position=PURCHASES.capacity
- settle(.79)
- check(farm.sim.money==200 and farm.sim.capacity==12,"0.79 seconds does not purchase")
+ settle(.44)
+ check(farm.sim.money==200 and farm.sim.capacity==12,"0.44 seconds does not purchase")
  leave()
  check(farm.sim.money==200,"leaving incomplete dwell costs nothing")
  farm.player.position=PURCHASES.capacity
- settle(.81)
- check(farm.sim.money==175 and farm.sim.capacity==20,"continuous 0.8 second entry buys once")
+ settle(2.3)
+ check(farm.sim.money==175 and farm.sim.capacity==20,"standing through all installments buys once")
  settle(10)
  check(farm.sim.money==175 and farm.sim.capacity==20,"ten seconds standing never repeats pack buy")
  leave()
  farm.player.position=PURCHASES.capacity
- settle(.81)
+ settle(2.3)
  check(farm.sim.money==150 and farm.sim.capacity==28,"exit and reentry permit one more pack")
  for kind in ["worker","tractor"]:
-  reset_runtime()
+  fresh_fixture()
   farm.sim.money=300
   farm.player.position=PURCHASES[kind]
-  settle(.81)
+  settle(2.3)
   var expected=300-Sim.PRICES[kind]
+  settle(2)
+  check(farm.sim.money==expected and farm.sim.get(kind),"owned "+kind+" never auto-funds a following purchase")
   leave()
   farm.player.position=PURCHASES[kind]
-  settle(2)
-  check(farm.sim.money==expected and farm.sim.get(kind),"owned "+kind+" pad never charges again")
- reset_runtime()
+  settle(2.3)
+  if kind=="worker":
+   check(farm.sim.level("crew")==1 and farm.sim.money==expected-50,"reentry now funds team training")
+  else:
+   check(farm.sim.money==expected,"retired tractor pad is inactive")
+ fresh_fixture()
  farm.sim.money=24
  farm.player.position=PURCHASES.capacity
- settle(.81)
- check(farm.sim.money==24 and farm.sim.capacity==12,"insufficient funds never debit")
+ settle(2.3)
+ check(farm.sim.money==0 and farm.sim.capacity==12 and farm.sim.remaining("capacity")==1,"partial funds retained at the pad")
  farm.sim.money=100
  settle(2)
  check(farm.sim.money==100 and farm.sim.capacity==12,"failed entry remains latched after money appears")
  leave()
  farm.player.position=PURCHASES.capacity
- settle(.81)
- check(farm.sim.money==75 and farm.sim.capacity==20,"unaffordable pad rearms on reentry")
- reset_runtime()
+ settle(2.3)
+ check(farm.sim.money==99 and farm.sim.capacity==20,"reentry only costs the remaining dollar")
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
  farm.station_tick(.01)
@@ -268,17 +280,17 @@ func dwell_checks():
  farm.station_action()
  settle(1)
  check(farm.sim.money==75 and farm.sim.capacity==20,"repeated explicit action uses same per-entry latch")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
  farm.station_tick(10)
  check(farm.sim.money==100,"single long purchase frame cannot complete dwell")
 
 func success_feedback_checks():
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=25
  farm.player.position=PURCHASES.capacity
- settle(.81)
+ settle(2.3)
  var detail=""
  for view in farm.station_view():
   if view.id=="capacity": detail=view.detail
@@ -286,37 +298,37 @@ func success_feedback_checks():
  check(not str(farm.stations.pads.capacity.last_feedback).begins_with("Need"),"post-purchase shortfall cannot overwrite committed success feedback")
 
 func lifecycle_checks():
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.cancel_station_intent()
  settle(1)
  check(farm.sim.money==100,"explicit cancellation requires leaving before rearm")
  leave()
  farm.player.position=PURCHASES.capacity
- settle(.81)
+ settle(2.3)
  check(farm.sim.money==75,"canceled pad rearms after leave")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.controls.show_farm()
  settle(2)
  check(farm.sim.money==100,"open sheet cancels and blocks purchase")
  farm.controls.sheet.hide()
  settle(1)
  check(farm.sim.money==100,"closing sheet cannot complete stale dwell")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=36
  farm.controls.show_farm()
  farm.controls.buy("worker")
  check(farm.controls.sheet.visible and farm.sim.money==36,"failed Farm purchase retains sheet and money")
  check(farm.controls.status.text.contains("9") and farm.controls.objective.text.contains("9"),"$9 shortfall visible in sheet and HUD")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
  settle(2)
  check(farm.sim.money==100,"focus loss blocks partial purchase")
@@ -325,35 +337,35 @@ func lifecycle_checks():
  check(farm.sim.money==100,"focus return cannot resume stale dwell")
  leave()
  farm.player.position=PURCHASES.capacity
- settle(.81)
+ settle(2.3)
  check(farm.sim.money==75,"focus return plus reentry buys normally")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
  settle(1)
  check(farm.sim.money==100,"application pause blocks dwell")
  farm.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
  settle(1)
  check(farm.sim.money==100,"resume cannot complete stale purchase")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.sim.unlocked=true
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.travel()
  farm.player.position=PURCHASES.capacity
- settle(.79)
- check(farm.sim.money==100 and farm.sim.region==1,"theme travel cancels partial dwell")
- reset_runtime()
+ settle(.44)
+ check(farm.sim.money==100 and farm.sim.region==1,"garden travel cancels partial dwell")
+ fresh_fixture()
  farm.slot=91
  farm.sim.money=100
  farm.sim.bag.corn=2
  farm.player.position=CENTERS.market
  farm.interact(CENTERS.market,farm.sim.bag,12)
  farm.player.position=PURCHASES.capacity
- settle(.5)
+ settle(.36)
  farm.save_game()
  var saved=JSON.parse_string(FileAccess.get_file_as_string(farm.save_path()))
  check(saved.money==100 and saved.bag.corn==1 and saved.market.corn==1,"save records committed transfer and no partial debit")
@@ -379,7 +391,7 @@ func key_event(code:int,pressed:bool,echo:bool=false):
  root.push_input(e,true)
 
 func input_checks():
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
  farm.station_tick(.01)
@@ -392,7 +404,7 @@ func input_checks():
  key_event(KEY_E,true)
  key_event(KEY_E,false)
  check(farm.sim.money==75,"second E press in same entry remains latched")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
  farm.controls.show_farm()
@@ -410,7 +422,7 @@ func input_checks():
   key_event(KEY_ENTER,false)
   await process_frame
   check(farm.sim.money==75 and farm.sim.capacity==20 and not farm.controls.sheet.visible,"focused Enter uses checked menu purchase")
- reset_runtime()
+ fresh_fixture()
  farm.sim.money=100
  farm.player.position=PURCHASES.capacity
  farm.driving=true
@@ -422,15 +434,15 @@ func input_checks():
  check(farm.sim.money==100,"dismount does not rearm occupied purchase pad")
  leave()
  farm.player.position=PURCHASES.capacity
- settle(.81)
+ settle(2.3)
  check(farm.sim.money==75,"dismount and reentry permit purchase")
- reset_runtime()
+ fresh_fixture()
  farm.driving=true
  farm.sim.bag.corn=2
  farm.player.position=CENTERS.market
  settle(.25)
  check(farm.sim.bag.corn==0 and farm.sim.market.corn==2,"driving retains paced station deliveries")
- reset_runtime()
+ fresh_fixture()
  farm.sim.bag.corn=2
  farm.player.position=CENTERS.market
  farm.controls.show_farm()
@@ -442,19 +454,22 @@ func input_checks():
  check(farm.sim.bag.corn==2 and farm.sim.market.corn==0,"app suspension blocks station transfers")
 
 func view_checks():
- reset_runtime()
+ fresh_fixture()
  var views=farm.station_view()
  check(views.size()>=7,"all station footprints exposed")
- var expected={"market":[CENTERS.market,1.05],"cash":[CENTERS.cash,.9],"mill_in":[CENTERS.mill_in,1.0],"mill_out":[CENTERS.mill_out,1.0],"capacity":[PURCHASES.capacity,.9],"worker":[PURCHASES.worker,.9],"tractor":[PURCHASES.tractor,.9]}
+ var expected={"market":[CENTERS.market,Vector2(1.46,1.01)],"cash":[CENTERS.cash,Vector2(1.11,.89)],"mill_in":[CENTERS.mill_in,Vector2(1.18,1.04)],"mill_out":[CENTERS.mill_out,Vector2(1.18,1.04)],"capacity":[PURCHASES.capacity,Vector2(1.4,1.18)],"worker":[PURCHASES.worker,Vector2(1.5,1.26)],"tractor":[PURCHASES.tractor,Vector2(1.6,1.35)]}
  var by_id={}
  for view in views: by_id[view.id]=view
  for id in expected:
-  check(by_id.has(id) and by_id[id].position==expected[id][0] and is_equal_approx(by_id[id].radius,expected[id][1]),id+" visible footprint equals checked boundary")
+  check(by_id.has(id) and by_id[id].position==expected[id][0] and by_id[id].half==expected[id][1],id+" visible footprint equals checked boundary")
   if by_id.has(id):
    check(not by_id[id].title.is_empty() and not by_id[id].detail.is_empty(),id+" status has text alternative to color")
  for i in range(views.size()):
   for j in range(i+1,views.size()):
-   check(views[i].position.distance_to(views[j].position)>views[i].radius+views[j].radius,"footprints do not overlap "+views[i].id+"/"+views[j].id)
+   if not views[i].visible or not views[j].visible: continue
+   var d=(views[i].position-views[j].position).abs()
+   var gap=views[i].half+views[j].half
+   check(d.x>gap.x or d.z>gap.y,"footprints do not overlap "+views[i].id+"/"+views[j].id)
  farm.sim.mill.wheat=1
  var input_detail=""
  for view in farm.station_view():
@@ -466,3 +481,76 @@ func view_checks():
  for view in farm.station_view():
   if view.id in ["worker","tractor"]: retired=retired and not view.visible
  check(retired,"owned singleton buy footprints retire")
+
+func installment_checks():
+ fresh_fixture()
+ farm.sim.money=37
+ farm.player.position=farm.GATE
+ farm.velocity=Vector3(3,0,0)
+ settle(2)
+ check(farm.sim.money==37,"crossing the spot does not spend")
+ farm.velocity=Vector3.ZERO
+ settle(.78)
+ var first=37-farm.sim.money
+ check(first>0 and first<37 and farm.sim.remaining("region")==120-first,"stream starts with a smaller payment")
+ farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+ settle(1)
+ farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+ settle(1)
+ check(farm.sim.money==37-first and not farm.sim.unlocked,"interrupted payment stays stopped")
+ var saved=JSON.parse_string(FileAccess.get_file_as_string(farm.save_path()))
+ check(saved.funded.region==first and saved.money==37-first,"focus loss flushed the partial payment")
+ leave()
+ farm.sim=Sim.new()
+ farm.load_game()
+ check(farm.sim.remaining("region")==120-first and farm.sim.money==37-first,"partial progress survived reload")
+ farm.player.position=farm.GATE
+ settle(3)
+ check(farm.sim.remaining("region")==83 and farm.sim.money==0,"second visit leaves correct balance")
+ check(farm.bounded(Vector3(0,0,-17)).z>=-8.15,"physical gate keeps player out")
+ leave()
+ farm.sim.money=90
+ farm.player.position=farm.GATE
+ settle(3)
+ check(farm.sim.unlocked and farm.sim.money==7 and farm.station_at(farm.GATE)=="","opening retired the gate price")
+ check(farm.bounded(Vector3(0,0,-17)).z==-17,"new fields reachable by walking")
+ for kind in ["seller","mill_speed","irrigation","worker","crew","tractor","capacity"]:
+  fresh_fixture()
+  if kind=="crew": farm.sim.worker=true
+  var due=farm.sim.remaining(kind)
+  farm.sim.money=due+13
+  var pos=farm.station_position(kind)
+  farm.player.position=pos
+  settle(.8)
+  var balance=farm.sim.money
+  check(balance<due+13 and balance>13,kind+" has intermediate payments")
+  var active={}
+  for view in farm.station_view():
+   if view.id==kind: active=view
+  check(active.amount==balance-13 and active.progress>0 and active.progress<1,kind+" fill and outstanding balance agree")
+  farm.controls.show_farm()
+  settle(1)
+  farm.controls.close_sheet()
+  settle(1)
+  check(farm.sim.money==balance,kind+" sheet cancels payment stream")
+  leave()
+  farm.player.position=pos
+  settle(4)
+  check(farm.sim.money==13 and farm.sim.level(kind)==1,kind+" bought once, leaving change")
+ fresh_fixture()
+ farm.sim.worker=true
+ farm.sim.pallet.corn=8
+ farm.sim.bag.wheat=10
+ farm.player.position=farm.PALLET
+ settle(2)
+ check(farm.sim.bag.corn==2 and farm.sim.pallet.corn==6,"pallet stops exactly at pack limit")
+ var before=stable(farm.sim)
+ farm.station_tick(300)
+ check(stable(farm.sim)==before,"full bag cannot drain the pallet")
+ fresh_fixture()
+ farm.sim.money=100
+ farm.protected_slot=true
+ farm.player.position=farm.station_position("irrigation")
+ settle(3)
+ check(farm.sim.money==100 and farm.sim.level("irrigation")==0,"unreadable save cannot pay")
+ farm.protected_slot=false
