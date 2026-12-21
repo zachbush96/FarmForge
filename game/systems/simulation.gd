@@ -19,7 +19,10 @@ const UPGRADES={
  "mill_speed":[PRICES.mill_speed,75,110],
  "irrigation":[PRICES.irrigation,65,95]
 }
-const SAVE_VERSION=2
+const SAVE_VERSION=3
+const Road=preload("res://systems/road.gd")
+var road=Road.new()
+var old_pack=false
 const SAVE_KEYS=[
  "money","cash","capacity","bag","market","worker_bag","pallet","mill",
  "worker","worker_job","tractor","region","unlocked","crops","sale_clock",
@@ -95,9 +98,10 @@ func sale_interval()->float:
  return 0.25 if seller else 0.5
 
 func unit_price(kind:String)->int:
- if content.crops.has(kind): return int(content.crops[kind].price)
- if content.recipes.has(kind): return int(content.recipes[kind].price)
- return 0
+ var base=0
+ if content.crops.has(kind): base=int(content.crops[kind].price)
+ if content.recipes.has(kind): base=int(content.recipes[kind].price)
+ return base+ceili(base*road.tools.quality*.08)
 
 func garden_price(kind:String)->int:
  return unit_price(kind)+2 if kind in GARDEN_GOODS else 0
@@ -182,6 +186,9 @@ func available(kind:String)->bool:
 
 func price(kind:String)->int:
  if not available(kind): return 0
+ if kind=="capacity" and not old_pack:
+  var extra=maxi(0,level(kind)-2)
+  return 25+35*extra+2*extra*mini(45,extra)
  if UPGRADES.has(kind): return int(UPGRADES[kind][level(kind)])
  return int(PRICES[kind])
 
@@ -211,7 +218,9 @@ func fund(kind:String,maximum:int)->int:
  # Preserve progress through the current sale or recipe, never award an
  # immediate extra batch just because the new level runs faster.
  match kind:
-  "capacity": capacity+=8
+  "capacity":
+   capacity+=8
+   old_pack=false
   "worker": worker=true
   "tractor": tractor=true
   "region": unlocked=true
@@ -256,7 +265,7 @@ func sell_stock(inv:Dictionary,events:Array,order:Array,demand:float,garden:bool
   demand-=n
  return proceeds
 
-func tick(dt:float):
+func tick(dt:float,away:bool=false):
  _clear_sales()
  if not is_finite(dt) or dt<=0: return
  var growth_seconds=dt*growth_rate()
@@ -273,6 +282,7 @@ func tick(dt:float):
   garden_clock=maxf(0.,garden_clock+dt-orders*GARDEN_INTERVAL)
   garden_cash+=sell_stock(garden_market,garden_events,GARDEN_GOODS,orders,true)
  produce("flour",dt)
+ road.advance(self,dt,away)
 
 func produce(recipe_id:String,dt:float):
  if not content.recipes.has(recipe_id) or not is_finite(dt) or dt<=0: return
@@ -296,15 +306,17 @@ func offline(elapsed_seconds:float)->Dictionary:
  var elapsed=maxf(0,elapsed_seconds) if is_finite(elapsed_seconds) else 0.0
  var before_wheat:int=mill.wheat
  var before_flour:int=mill.flour
- tick(elapsed)
+ var before_income=road.dividends
+ tick(elapsed,true)
  return {
   "elapsed":elapsed,"revenue":sales_revenue,"sold":sales_count,
   "wheat_consumed":before_wheat-int(mill.wheat),"flour_produced":int(mill.flour)-before_flour,
-  "limitation":"Field workers pause offline. Stock sales, crop growth and the mill continue."
+  "manager_income":road.dividends-before_income,
+  "limitation":"Pickers rest. Managers pay for up to eight hours away. Stock, growth and the mill continue."
  }
 
 func snapshot()->Dictionary:
- var result={"version":SAVE_VERSION,"saved_at":Time.get_unix_time_from_system()}
+ var result={"version":SAVE_VERSION,"saved_at":Time.get_unix_time_from_system(),"road":road.snapshot(),"old_pack":old_pack}
  for key in SAVE_KEYS:
   var value=get(key)
   result[key]=value.duplicate(true) if value is Dictionary or value is Array else value
@@ -314,7 +326,7 @@ func _nonnegative(value)->bool:
  return (value is int or value is float) and is_finite(float(value)) and value>=0
 
 func valid_count(value)->bool:
- return _nonnegative(value) and float(value)==floor(float(value)) and value<=1000000000000
+ return _nonnegative(value) and float(value)==floor(float(value)) and value<=9007199254740991
 
 func _read_inventory(inv,into:Dictionary,keys:Array,limit:int)->bool:
  if not inv is Dictionary or inv.size()!=keys.size(): return false
@@ -326,7 +338,7 @@ func _read_inventory(inv,into:Dictionary,keys:Array,limit:int)->bool:
 # Parse into a fresh simulation. Missing v1 fields thus receive clean defaults
 # even when restoring a different slot over a fully upgraded farm.
 func _read_save(s:Dictionary)->bool:
- if not valid_count(s.get("version")) or int(s.version) not in [1,SAVE_VERSION]: return false
+ if not valid_count(s.get("version")) or int(s.version) not in [1,2,SAVE_VERSION]: return false
  var legacy:bool=s.version==1
  if s.has("saved_at") and not _nonnegative(s.saved_at): return false
  for key in ["money","cash","capacity","region","earned"]:
@@ -352,7 +364,7 @@ func _read_save(s:Dictionary)->bool:
   seller=s.seller
   # Early v2 fixtures had only one checkout. Never recover an incomplete
   # second checkout by silently throwing away its outstanding receipts.
-  if s.has("greengrocer") or s.has("garden_market") or s.has("garden_clock") or s.has("garden_cash"):
+  if s.version>=3 or s.has("greengrocer") or s.has("garden_market") or s.has("garden_clock") or s.has("garden_cash"):
    if not s.get("greengrocer") is bool: return false
    greengrocer=s.greengrocer
    if greengrocer and not unlocked: return false
@@ -368,6 +380,11 @@ func _read_save(s:Dictionary)->bool:
    upgrades[kind]=int(tier)
   if upgrades.crew>0 and not worker: return false
   if not s.get("funded") is Dictionary: return false
+  if s.version==2: old_pack=s.funded.has("capacity")
+  else:
+   if not s.get("old_pack") is bool: return false
+   old_pack=s.old_pack
+   if old_pack and not s.funded.has("capacity"): return false
   for kind in s.funded:
    if not kind is String or not available(kind): return false
    var paid=s.funded[kind]
@@ -391,11 +408,15 @@ func _read_save(s:Dictionary)->bool:
    if not (c.get(axis) is int or c.get(axis) is float) or c[axis]!=crops[i][axis]: return false
   if not _nonnegative(c.get("growth")) or c.growth>1: return false
   crops[i].growth=float(c.growth)
+ if s.version>=3:
+  if not s.get("road") is Dictionary or not road.read(self,s.road): return false
  return true
 
 func restore(s:Dictionary)->bool:
  var candidate=get_script().new()
  if not candidate._read_save(s): return false
  for key in SAVE_KEYS: set(key,candidate.get(key))
+ road=candidate.road
+ old_pack=candidate.old_pack
  _clear_sales()
  return true

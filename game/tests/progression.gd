@@ -61,7 +61,9 @@ func funding():
   check(not s.available(kind) and s.fund(kind,1)==0 and not s.buy(kind) and stable(s)==before,"Max level cannot charge again "+kind)
  check(s.growth_rate()==2 and s.worker_speed()==5.25 and s.worker_capacity()==12 and s.mill_duration()==2,"Final upgrades affect mechanics")
  s.capacity=99988
- check(s.fund("capacity",24)==24 and s.fund("capacity",2)==1 and s.capacity==99996 and not s.available("capacity"),"Final pack upgrade respects save limit")
+ var final_cost=s.price("capacity")
+ s.money=final_cost+25
+ check(final_cost>25 and s.fund("capacity",final_cost-1)==final_cost-1 and s.fund("capacity",2)==1 and s.capacity==99996 and not s.available("capacity"),"Final pack upgrade respects save limit")
  var after=reloaded(s)
  check(stable(after)==stable(s) and after.funded.is_empty(),"Completed levels load without stale payments")
 
@@ -178,7 +180,7 @@ func migration():
  check(s.total(s.bag)==6 and s.total(s.market)==37 and s.total(s.worker_bag)==5 and s.total(s.mill)==22 and s.mill_clock==1.5 and s.sale_clock==0.125,"Existing inventories and fraction of sale retained")
  check(s.crop_open(24) and s.crops[0].growth==0.75 and s.crops[24].growth==1 and s.crops.size()==48,"Existing region owner receives real plots with original regrowth intact")
  check(not s.seller and s.level("irrigation")==0 and s.funded.is_empty() and s.total(s.pallet)==0 and s.bag.tomato==0 and s.market.carrot==0,"New fields start clean even over an upgraded slot")
- check(s.snapshot().version==2 and stable(reloaded(s))==stable(s),"Migrated farm round-trips as version 2")
+ check(s.snapshot().version==3 and stable(reloaded(s))==stable(s),"Migrated farm round-trips as version 3")
  legacy.erase("worker_job")
  legacy.unlocked=false
  legacy.region=0
@@ -339,5 +341,8 @@ func northern_trade():
   broken[row[0]]=row[1]
   check(not copy.restore(broken) and stable(copy)==good,"reject damaged garden account "+str(row[0]))
  var early=Sim.new().snapshot()
+ early.version=2
+ early.erase("road")
+ early.erase("old_pack")
  for key in ["greengrocer","garden_clock","garden_market","garden_cash"]: early.erase(key)
  check(copy.restore(early) and not copy.greengrocer and copy.garden_cash==0 and copy.total(copy.garden_market)==0,"pre-stand v2 snapshots retain an empty closed stall")

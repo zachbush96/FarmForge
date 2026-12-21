@@ -18,6 +18,7 @@ func _init():
  s.money=1000000
  check(not s.buy("typo") and s.money==1000000,"Unknown purchase charged")
  s.capacity=99988
+ s.money=s.price("capacity")
  check(s.buy("capacity") and s.capacity==99996,"Last valid pack upgrade")
  var before=state(s)
  check(not s.buy("capacity") and state(s)==before,"Upgrade crosses save limit")
