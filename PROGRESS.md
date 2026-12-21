@@ -1,7 +1,7 @@
-# Cider Hollow progress
+# FarmForge progress
 
-The Field to counter update adds two staffed markets, a harvesting crew, a shared pallet, upgrade tiers and a walkable north garden. The same farm works in portrait and landscape. The first field stays in place when the garden opens. The markets have independent customer lines, stock and tills. Both pay into one wallet when you collect the proceeds.
+Farm Road 0.4 extends the original Cider Hollow and north garden with a persistent network. The folded map opens two generated land offers. A player returning with $4,000 can own an orchard and its first five upgrades for $3,806. Work another farm while managers and town shops earn income. Return to each property with its inventory intact.
 
-The farm uses the original models, new procedural geometry, synthesized effects and an instrumental score. Older saves migrate to the expanded inventory in memory before a validated snapshot is written. Transfer animations follow committed movements of goods and money.
+The game has eight new crops and products, eight local advantages, 33 improvements per property, shared research and equipment, freight shipments and three town permits per manager. The road has no scripted ending. Crop families and building types recur.
 
-See [the design and prices](GAME_DESIGN.md), [the gameplay study](reports/FIELD_NOTES.md), [independent testing](reports/FIELD_QA.md), [the final verification report](reports/FIELD_VERIFICATION.md) and [current limits](KNOWN_ISSUES.md). Earlier development reports describe their named revisions.
+See [the design](GAME_DESIGN.md), [the reference study](reports/FIELD_NOTES.md), [independent review](reports/ROAD_QA.md), [release verification](reports/ROAD_VERIFICATION.md) and [current limits](KNOWN_ISSUES.md).

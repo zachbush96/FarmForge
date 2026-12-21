@@ -13,7 +13,7 @@ python3 tools/local_phone.py status
 
 Preparation runs the current Godot iOS export and unsigned native build, then attempts development signing with an existing local identity/profile. Xcode-managed profiles retain automatic signing. No device registration or installation occurs in preparation. If no usable profile exists, the helper records an unsigned-ready state and leaves owner provisioning as a separate step.
 
-See the [current verification report](../reports/FIELD_VERIFICATION.md) for the build and signing result. The earlier [phone readiness report](../reports/PHONE_READY.md) covers build 3. Recheck the prepared game tree and signature whenever the game changes.
+See the [Farm Road verification report](../reports/ROAD_VERIFICATION.md) for 0.4 build 5. The [earlier verification](../reports/FIELD_VERIFICATION.md) covers build 4. Recheck the prepared game tree and signature whenever the game changes.
 
 Generated projects, logs, profile details, target identifiers and state stay under ignored `build/`. A verified signed app is staged privately outside the synced project directory; its exact path is recorded in `build/local-phone-state.json`. The public repository contains no generated app, profile, certificate, account or device identifier. Regeneration replaces the generated Xcode project, so preserve deliberate local edits before rerunning preparation.
 

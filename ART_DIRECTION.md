@@ -14,4 +14,8 @@ Keep prices on the ground. The outline brightens within reach. A gold strip mark
 
 ## Production
 
+Farm Road uses eight crop silhouettes and eight distinct palettes. Keep field extensions, swinging harvest bundles and postcard choices consistent. A geared workshop follows its production clock. A southern rail siding shows the actual crate count in a maximum of 26 slots, with a clock hand, signal, steam, connecting rods and moving wheels. Reduced motion keeps the engine parked as consignments settle.
+
+The original eight-model [valley kit](asset_factory/valley/) has a separate manifest, generation source, import tests and previews. Its registry entries supplement the existing 48 models.
+
 Use the published model library and original procedural geometry for new characters, working surfaces, particles, vegetation and icons. Keep reusable surfaces batched. Inspect the moving scene on both axes at default and near zoom. Test large loads, the opening garden, the active till, the tractor and reduced motion. Keep third-party characters, assets and reference footage outside the game.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4 · Farm Road
+
+- Choose between two generated properties each time you buy land. Grow eight new crops, process eight products and reopen each farm with its own inventory.
+- Invest in 33 local improvements per farm. Hire up to eight pickers, a truck and a manager. Expand the field, improve processing, automate deposits and ship crates by train.
+- Complete rotating orders, cut the next land price, open town stores and keep shared equipment across the network.
+- Preserve older saves and unfinished payments. Back up a valid older slot before migration. Keep unattended sales and deposits running during travel.
+- Add eight original farm models, procedural crops and freight animation, plus touch, save, shipment and multi-hour progression tests.
+
 ## 0.3 · Field to counter
 
 - Cut and carry a single stack with cash at its base. Watch real goods and payments move between the player, counter, buyers, till and work sites.

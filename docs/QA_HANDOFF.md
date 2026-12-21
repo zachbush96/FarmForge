@@ -1,4 +1,16 @@
-# Field to counter test handoff
+# Farm Road test handoff
+
+## Farm Road
+
+```sh
+bash tools/stations.sh check
+SIZE=320x568 PHONE_SIDE=0 PHONE_BOTTOM=0 bash tools/stations.sh valley
+LONG_ROAD=yes bash tools/stations.sh road
+godot --headless --path game --script res://tests/road_pacing.gd -- --seconds=14400 --complete --early --shops
+godot --headless --path game --script res://tests/road_pacing.gd -- --seconds=14400 --automatic --early --shops
+```
+
+The road route seeds a disposable project with a $4,000 v2 wallet, trained crew, older inventory and $11 already paid toward the pack. Use `MOVIE=yes` for a recording. The long route earns later funds through play, staffs a shop, exports goods, starts a second farm and verifies it in another process. The pacing scripts use in-memory simulations and scripted decisions. They measure economy and persistence independently of rendering.
 
 Use the Godot 4.5.2 Compatibility editor. From the repository root, set `FARMFORGE_GODOT` to the executable or put `godot` on PATH. The launcher also recognizes the local FarmForgeTools install on macOS.
 

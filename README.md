@@ -1,12 +1,18 @@
-# FarmForge · Cider Hollow
+# FarmForge · Farm Road
 
-Cut a row of corn, watch the bundles pile up over your shoulders and run the stack to market. Spend the proceeds on a harvesting crew, faster equipment and a second produce stand beyond the north gate. FarmForge runs locally in Godot 4.5.2 with three save slots. The farm uses in-game earnings only.
+Start with corn in Cider Hollow. Turn the proceeds into an orchard, a berry farm or a network of workshops, rail depots and town stores. FarmForge runs locally in Godot 4.5.2. Each of the three save slots holds its own network. All purchases use in-game earnings.
 
-| Carry a harvest | Put the crew to work | Open a second counter |
+| Pick your next farm | Export cider by rail | Bring berries to market |
 |:---:|:---:|:---:|
-| ![Cash and a tall harvest ride on the farmer's back](docs/media/field-stack.png) | ![Three hired farmhands appear around the wooden pallet](docs/media/field-crew.png) | ![The open garden market and its separate cash tray](docs/media/field-garden.png) |
+| ![Two illustrated land offers and their prices](docs/media/road-map.png) | ![A train collects crates from the orchard](docs/media/road-export.png) | ![A blueberry harvest at Rainy Lake](docs/media/road-lake.png) |
 
-These are frames of the game running in a portrait window on a Mac. See [how it was tested](reports/FIELD_VERIFICATION.md) for the build, device checks and limitations.
+These are portrait gameplay captures from a Mac. See the [release checks](reports/ROAD_VERIFICATION.md).
+
+## Have $4,000 already?
+
+Tap the folded map at the top of the screen. Choose **Copper Orchard** and tap **Buy & visit** for $1,250. In **Build**, hire two pickers and buy a delivery truck, a workshop and auto deposit. The total including land is $3,806. Your home farm, pack size and unfinished upgrades stay with the slot.
+
+Watch the order below the guide, then open **Orders** to change the truck route. After 50 sales you can hire a manager. Open **Town** to staff new shops, or build a freight line to ship your finished goods at a premium. Return to **Farms** for the next pair of offers. Each property stays playable.
 
 ## Play
 
@@ -23,12 +29,12 @@ godot --path game
 - Choose **Farm → Team → Stock pallet** to have all three hands pick crops while you ferry the harvest. **All crops** puts the driver on deliveries. Choose **Corn only** to leave the wheat alone, or **Mill flour** to automate the mill.
 - Deposit two wheat at the mill's **IN** pad, then pick up flour at **OUT**. Train the team, improve irrigation, speed up the mill, expand the pack or buy a tractor. Stand by your tractor and tap **Ride tractor** or press E.
 - Hire a seller to double throughput at the main market. Open the north gate and pick carrots and tomatoes. The garden seller pays an extra $2 per vegetable. Both stands have their own stock, queue and till.
-- Use **Farm → Saves** to save or switch farms. Stored goods sell, the mill runs and crops grow while you are away. Workers wait for you to return.
+- Use **Map → Save slots** to switch games. Use **Map → Farms** to visit properties in the same game. Stored goods sell, workshops run and crops grow while you are away. Pickers rest. Managers and town staff earn for up to eight hours per absence.
 
-[Prices and assignments](GAME_DESIGN.md) · [Gameplay observations](reports/FIELD_NOTES.md) · [Independent review](reports/FIELD_QA.md) · [Known limits](KNOWN_ISSUES.md)
+[Prices and assignments](GAME_DESIGN.md) · [Gameplay observations](reports/FIELD_NOTES.md) · [Independent review](reports/ROAD_QA.md) · [Known limits](KNOWN_ISSUES.md)
 
 ## Development
 
-Run `bash tools/stations.sh check` for an isolated test suite, `bash tools/stations.sh trip` for a touch-driven progression and relaunch, or `bash tools/stations.sh play` for the keyboard route. The tests create disposable projects with distinct save identities.
+Run `bash tools/stations.sh check` for the isolated suite and `LONG_ROAD=yes bash tools/stations.sh road` for a two-farm touch route with a relaunch. Tests create disposable projects with distinct save identities.
 
 [QA commands](docs/QA_HANDOFF.md) · [iPhone builds](docs/IOS_RELEASE.md) · [Architecture](ARCHITECTURE.md) · [Asset sources](asset_factory/README.md) · [Task board](TASK_BOARD.md)

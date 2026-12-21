@@ -171,3 +171,10 @@ Mac lead accepts exact specialist commit handoffs before editing those files. Ot
 An early integrated touch route from a disposable v2 save bought the orchard, pickers, truck, workshop and auto deposit for $3,806. It made 167 sales, processed 44 batches, expanded the field, hired a manager, travelled and reopened the resulting v3 save. Full regression, independent review, native export, release and device gates remain open here.
 
 Additional specialist claim for FF-025 on `road/freight` · Mac workshop producer owns only new `game/scripts/freight_art.gd`, optional `game/scripts/freight_models.gd` and their UIDs. Build original moving rail stock and a tiered export siding using the accepted palette and geometry. Check normal and reduced motion graphically in a disposable project, then hand off the exact local commit. Mac lead owns the freight economy, south lane clearance, other systems, menus, tests and integration. No overlapping claims.
+
+### FF-025 integration
+
+- The registry and Godot imports landed in `d197db6`. The simulation and playable map landed in `01a8321` and `50d165a`.
+- Freight source `029f1e9ccc31bf63e215101956859befc414fc82` integrated as `410c85bf9712d6be7190e8acd8e7c8a3bb01a7fa`. Each producer render covered 46,080 simulated frames. Mac checked real crate shipments, frame timing, mobile layouts, pricing and reopening.
+- Independent review `55107fe433bb1e72c112861ee79da8644e8ed176` integrated as `cc8f2e1d310e33a5d26b7e4885de99b920a7e785`. The three documented issues were fixed in `42ad98b`. The retest report `473401b32620123c82b48fe8e5bffdf2ab719f0a` integrated as `1b9ef3b8a046fc8a04edf52eba2745e91045ad58`.
+- Singular counts and the extended route's ripe-berry selection followed in `cc38560` and `2105b43`. The release game tree is `02b53cb01e51d95e2a60177460bd760bd0d35845`. See [Farm Road verification](reports/ROAD_VERIFICATION.md) for the final gates.

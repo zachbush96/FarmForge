@@ -1,4 +1,39 @@
-# FarmForge · Field to counter
+# FarmForge · Farm Road
+
+## Buying land
+
+The map offers two properties at a time. Pick a crop and compare plots, growth time, product value and, from farm two, a local advantage. The first property costs $1,250. The first payment reserves the selected farm. A fully paid deed opens the new field. Owned farms are permanent and free to revisit.
+
+For farm two, finish five improvements, one order and 190 sales at the latest farm to get the $4,680 local price. Every step lowers the premium for buying early. The optional early price must be paid in full. Later targets grow to at most 15 improvements, eight orders and 900 sales.
+
+The generator has no final deed. It draws on eight regions and eight local advantages. The advantages change growth, checkout, freight supply, production, order bonuses, hiring prices or manager pay. Plots start at 64–256. Three expansions of two rows each bring the largest field to 352. Only the visited field needs a 3D scene.
+
+| Harvest | Workshop product | Harvest | Workshop product |
+|---|---|---|---|
+| Apples | Cider | Pumpkins | Pumpkin pie |
+| Blueberries | Berry jam | Lavender | Perfume |
+| Grapes | Grape juice | Cotton | Cloth |
+| Sunflowers | Seed oil | Pears | Pear nectar |
+
+## Building a business
+
+Two crops make one finished item. A basic orchard pays $12 per apple and $40 per cider. Local rates rise with land, water and shared research. Each property offers 33 purchases.
+
+| Investment | Levels | What changes |
+|---|---:|---|
+| Pickers | 8 | More hands harvest separate ripe plots and supply the pallet. |
+| Truck | 3 | Move 6, 15 or 30 crops per five seconds before regional bonuses. Smart routes to the workshop and sells extra crops. Sell fresh sends everything to the counter. Hold keeps goods on the pallet. |
+| Workshop | 5 | Improve product value and reduce processing from 2.4 to 0.45 seconds per batch. |
+| Market stalls | 5 | Add 0.9 sales per second at each level. |
+| Field extension | 3 | Open rows, increase pallet capacity and improve crop value. |
+| Water tower | 4 | Improve growth and prices. |
+| Auto deposit | 1 | Collect this farm's till every three seconds, including pending sales after travel. |
+| Manager | 1 | Requires two pickers, one truck and 50 sales. Covers delivery orders, earns while you work elsewhere and supplies three town shops. |
+| Freight line | 3 | Requires a manager and workshop. Ship up to 6, 14 or 26 finished crates every 36, 32 or 28 seconds for 80%, 115% or 155% above local price. |
+
+The order bar tracks harvesting, deliveries, processing or sales. A completed order adds a bonus to the till and immediately starts the next one. In **Orders**, switch to local sales to stop new exports. Loaded crates still leave on the next train. The same item can only sell once.
+
+**Town** lists each new store's manager, opening price, net income and payback time. These stores trade wholesale surplus separately from the playable stand. **Tools** includes pack upgrades, home banking and dispatch, walking speed, harvest reach, unloading speed and seed research. A fresh property after the first can buy the two-picker starter package for the sum of local prices.
 
 ## Working a farm
 
@@ -26,7 +61,7 @@ A 0.46-second standing period guards purchases while crossing. The gold strip sh
 
 | Purchase | Price by tier | Effect |
 |---|---:|---|
-| Pack | $25 each | Eight more spaces |
+| Pack | $25 for the first three, then increasing | Eight more spaces. An unfinished older payment keeps the $25 price. |
 | Hire hands | $45 | Two pickers and a driver, plus a collection pallet with 48 spaces |
 | Team training | $50 / $90 / $140 | Speed increases from 3 to 3.75, 4.5 and 5.25 metres per second. Driver capacity rises from 6 to 8, 10 and 12. Pickers cut more often. |
 | Hire seller | $65 | A new cashier at the stall and four sales per second |
@@ -43,7 +78,7 @@ A 0.46-second standing period guards purchases while crossing. The gold strip sh
 - **Corn only** leaves wheat for manual milling.
 - **Mill flour** supplies the mill and takes finished bags to the counter.
 
-Changing jobs preserves stock in transit. The team pauses while away. Stored goods keep selling, the mill uses available inputs and plots regrow without an elapsed-time cap. All fields share cash, workers and equipment.
+Changing jobs preserves stock in transit. The home team pauses while away. Stored goods keep selling, the mill uses available inputs and plots regrow. Farms share a wallet, pack capacity, tractor ownership and research. Each farm holds its own inventory, crew and orders.
 
 ## Longer-term design
 
