@@ -2,6 +2,8 @@ extends Node3D
 # Scene coordinator. Cargo, the customer line and the pads visualize checked
 # simulation operations. No animation completion callback owns a transaction.
 const Sim = preload("res://systems/simulation.gd")
+const Valley=preload("res://scripts/valley.gd")
+const Catalog=preload("res://systems/farm_catalog.gd")
 const STALL=Vector3(-5.95,0,7.05)
 const MARKET=Vector3(-5.8,0,4.35)
 const CASH=Vector3(-2.65,0,4.95)
@@ -41,6 +43,7 @@ const ZONES=[
 const CORNER=.34
 
 var sim=Sim.new()
+var valley=Valley.new()
 var asset_paths:Dictionary={}
 var asset_cache:Dictionary={}
 var player:Node3D
@@ -90,6 +93,7 @@ var active_flights:int:
 var initialized=false
 
 func station_position(id:String)->Vector3:
+ if valley.active: return valley.position(id)
  for zone in ZONES:
   if zone.id==id: return zone.position
  return START
@@ -223,6 +227,9 @@ func _ready():
   call_deferred("run_playtest")
 
 func sync_slot():
+ if valley.active:
+  valley.leave(self)
+  valley=Valley.new()
  cargo.clear()
  cargo.register_pile("pallet",PALLET+Vector3.UP*.17,sim.pallet)
  shop.restore(self)
@@ -232,8 +239,91 @@ func sync_slot():
  stations.restore()
  tractor.visible=sim.tractor
  if sim.unlocked and sim.region==1: player.position=Vector3(-1,0,-9.45)
+ if sim.road.current:
+  var away_notice=notice if notice.begins_with("Managers earned") else ""
+  valley.enter(self)
+  if not away_notice.is_empty(): notice=away_notice
+ controls.layout()
+
+func visit_farm(number:int)->bool:
+ if protected_slot or number==sim.road.active or number<0 or number>sim.road.farms.size(): return false
+ cancel_station_intent()
+ controls.stop()
+ if valley.active:
+  valley.leave(self)
+  valley=Valley.new()
+ if not sim.road.visit(sim,number): return false
+ driving=false
+ velocity=Vector3.ZERO
+ player.position=START
+ player.rotation.y=PI
+ enter_station("")
+ notice="Welcome back to Cider Hollow"
+ sync_slot()
+ orchard.frame_farm(self,0.,true,true)
+ save_game()
+ return true
+
+func is_purchase(id:String)->bool:
+ return id in Catalog.LOCAL if valley.active else Sim.PRICES.has(id)
+
+func due(id:String)->int:
+ return sim.road.remaining(id) if valley.active else sim.remaining(id)
+
+func invest_pack(maximum:int)->int:
+ if protected_slot or station_suspended: return 0
+ var left=sim.remaining("capacity")
+ var paid=sim.fund("capacity",maximum)
+ if not paid: return 0
+ cargo.move(self,"cash","player",player.position+Vector3(1.6,.2,1.3),paid)
+ troupe.action(self,player,"buy" if paid==left else "pay")
+ notice="Pack upgraded  +8" if paid==left else "Pack  •  "+Catalog.money(left-paid)+" left"
+ save_game()
+ return paid
+
+func invest(id:String,maximum:int,quote:int=0)->int:
+ if protected_slot or station_suspended: return 0
+ var owed=sim.road.remaining(id)
+ var previous=sim.road.level(id)
+ var at=valley.position(id) if valley.active and id in Catalog.LOCAL else player.position+Vector3(1.6,0,1.3)
+ var amount=0
+ if quote>0 and id=="deed":
+  var before=sim.money
+  if sim.road.buy_early(sim,quote): amount=before-sim.money
+ else: amount=sim.road.fund(sim,id,maximum)
+ if amount<=0: return 0
+ cargo.move(self,"cash","player",at+Vector3.UP*.2,amount)
+ var completed=sim.road.level(id)!=previous
+ if completed:
+  notice=Catalog.TITLES[id]+"  •  "+str(sim.road.level(id))
+  var sound="hire" if id in ["crew","manager"] else "unlock" if id in ["deed","land"] else "buy"
+  troupe.action(self,player,sound)
+  if id=="deed": notice=sim.road.farms.back().spec.name+" is yours!"
+  if valley.active and id in Catalog.LOCAL:
+   valley.pads.burst(self,at,Color("ffcb51"))
+   valley.refresh(self)
+   if id=="land": notice="New rows  •  +%d plots"%(valley.lot.spec.cols*2)
+   if id=="press": notice="Make "+valley.lot.spec.product+" here"
+   if station_id==id:
+    station_latched=true
+    station_success=true
+  station_dirty=false
+  save_game()
+ else:
+  troupe.action(self,player,"pay")
+  station_dirty=true
+  if sim.money==0 or controls.sheet.visible:
+   notice=Catalog.TITLES[id]+"  •  "+Catalog.money(owed-amount)+" left"
+   station_latched=true
+   save_game()
+   station_dirty=false
+ return amount
 
 func purchase_reason(kind:String)->String:
+ if valley.active and not protected_slot:
+  var blocked=sim.road.blocked(sim,kind)
+  if not blocked.is_empty(): return blocked
+  return "Need %s more"%Catalog.money(due(kind)-sim.money) if sim.money<due(kind) else ""
  return "Unreadable save • switch slots" if protected_slot else sim.buy_reason(kind)
 
 func purchase(kind:String)->bool:
@@ -241,6 +331,7 @@ func purchase(kind:String)->bool:
  if not reason.is_empty():
   notice=reason
   return false
+ if valley.active: return invest(kind,due(kind))>0
  var amount=sim.remaining(kind)
  if not sim.buy(kind): return false
  if initialized: cargo.move(self,"cash","player",station_position(kind)+Vector3.UP*.18,amount)
@@ -279,12 +370,14 @@ func complete_purchase(kind:String):
  save_game()
 
 func station_open(id:String)->bool:
+ if valley.active: return valley.available(id)
  if id=="pallet": return sim.worker
  if id in ["garden_sell","garden_cash"]: return sim.greengrocer
  if Sim.PRICES.has(id): return sim.available(id)
  return true
 
 func station_at(pos:Vector3)->String:
+ if valley.active: return valley.station_at(pos)
  for zone in ZONES:
   var offset=pos-zone.position
   if absf(offset.x)>zone.half.x or absf(offset.z)>zone.half.y: continue
@@ -306,6 +399,9 @@ func enter_station(current:String):
  station_total=0
  station_latched=next_level
  station_success=next_level
+ if valley.active:
+  station_total=valley.station_total(current)
+  return
  match current:
   "market": station_total=sim.total(sim.bag)
   "cash": station_total=sim.cash
@@ -322,12 +418,12 @@ func cancel_station_intent():
 func station_action()->bool:
  if station_suspended or controls.sheet.visible or protected_slot or driving: return false
  var current=station_at(player.position)
- if not Sim.PRICES.has(current): return false
+ if not is_purchase(current): return false
  if station_id!=current: enter_station(current)
  if station_latched: return false
  station_latched=true
  station_success=purchase(current)
- if not station_success: stations.feedback(current,notice)
+ if not station_success: (valley.pads if valley.active else stations).feedback(current,notice)
  return station_success
 
 func fund_tick(dt:float):
@@ -348,6 +444,11 @@ func fund_tick(dt:float):
  station_clock+=dt
  if station_clock<.069: return
  station_clock=fmod(station_clock,.069)
+ if valley.active:
+  var installment=invest(station_id,maxi(1,ceili(sim.road.price(station_id)/16.0)))
+  station_paid+=installment
+  if installment<=0: station_latched=true
+  return
  var due=sim.remaining(station_id)
  # Twelve to twenty visibly separate debits for a full pad.
  var packet=maxi(1,ceili(sim.price(station_id)/16.0))
@@ -376,7 +477,7 @@ func station_tick(delta:float):
  if current!=station_id: enter_station(current)
  if current.is_empty(): return
  var dt=clampf(delta,0,.1) if is_finite(delta) else 0.0
- if Sim.PRICES.has(current):
+ if is_purchase(current):
   fund_tick(dt)
   return
  station_clock+=dt
@@ -384,11 +485,14 @@ func station_tick(delta:float):
  if current in ["cash","garden_cash"]: interval=.072
  elif current=="pallet": interval=.073
  elif current in ["market","garden_sell"]: interval=lerpf(.098,.06,clampf(station_volume/20.0,0,1))
+ interval/=1.+sim.road.tools.belt*.35
  if station_clock>=interval:
   station_clock=fmod(station_clock,interval)
-  interact(player.position,sim.bag,sim.capacity)
+  if valley.active: valley.interact(self,current)
+  else: interact(player.position,sim.bag,sim.capacity)
 
 func station_view()->Array:
+ if valley.active: return valley.views(self)
  var result:Array=[]
  for zone in ZONES:
   var id=zone.id
@@ -416,7 +520,7 @@ func station_view()->Array:
     if view.amount>=sim.GARDEN_CAPACITY: detail="Garden counter full • wait for a sale"
     elif sim.fresh_count(): detail="Unloading  •  %d veggies left"%sim.fresh_count()
     elif view.amount: detail="Selling %d  •  collect at garden till"%view.amount
-    else: detail="Carrots $8  •  Tomatoes $10"
+    else: detail="Carrots $%d  •  Tomatoes $%d"%[sim.garden_price("carrot"),sim.garden_price("tomato")]
    "garden_cash":
     view.amount=sim.garden_cash
     detail="Garden till  •  $%d ready"%sim.garden_cash if sim.garden_cash else "Garden till empty"
@@ -455,11 +559,15 @@ func station_view()->Array:
 
 func station_hint()->String:
  if station_id.is_empty(): return ""
+ if valley.active: return valley.hint(self,station_id)
  for view in station_view():
   if view.id==station_id: return view.detail
  return ""
 
 func travel():
+ if valley.active:
+  visit_farm(0)
+  return
  if not sim.unlocked or protected_slot: return
  cancel_station_intent()
  controls.stop()
@@ -475,6 +583,9 @@ func switch_slot():
  cancel_station_intent()
  controls.stop()
  save_game()
+ if valley.active:
+  valley.leave(self)
+  valley=Valley.new()
  slot=slot%3+1
  sim=Sim.new()
  load_game()
@@ -489,6 +600,7 @@ func switch_slot():
  sync_slot()
 
 func bounded(pos:Vector3)->Vector3:
+ if valley.active: return valley.bounds(pos)
  return pos.clamp(Vector3(-12,0,-19 if sim.unlocked else -8.15),Vector3(12,0,11))
 
 func toggle_vehicle():
@@ -530,16 +642,32 @@ func load_game():
   var decoder=JSON.new()
   var data=decoder.data if decoder.parse(FileAccess.get_file_as_string(save_path()))==OK else null
   if data is Dictionary and sim.restore(data):
+   if int(data.version)<Sim.SAVE_VERSION and not keep_original(int(data.version)):
+    protected_slot=true
+    notice="Could not back up this slot"
+    return
    apply_away(float(data.get("saved_at",Time.get_unix_time_from_system())))
   else:
    protected_slot=true
    notice="Unreadable save • switch slots"
+
+func keep_original(version:int)->bool:
+ # Write a byte-for-byte backup before the first upgrade. A copy failure
+ # leaves the original slot protected from autosave.
+ var source=ProjectSettings.globalize_path(save_path())
+ var path=source+".v%d.bak"%version
+ if FileAccess.file_exists(path): return true
+ if DirAccess.copy_absolute(source,path+".tmp")!=OK: return false
+ if FileAccess.get_file_as_bytes(source)!=FileAccess.get_file_as_bytes(path+".tmp"): return false
+ return DirAccess.rename_absolute(path+".tmp",path)==OK
+
 func apply_away(since:float):
  if protected_slot: return
  var seconds=maxf(0,Time.get_unix_time_from_system()-since)
  var summary=sim.offline(seconds)
  if seconds>=1:
   notice="Away %.0fs • $%d sales • %d flour"%[seconds,summary.revenue,summary.flour_produced]
+  if summary.manager_income: notice="Managers earned %s while away"%Catalog.money(summary.manager_income)
  save_game()
 
 func _notification(what):
@@ -565,7 +693,7 @@ func _notification(what):
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and event.keycode==KEY_E and not event.echo and not controls.sheet.visible:
-  if Sim.PRICES.has(station_at(player.position)): station_action()
+  if is_purchase(station_at(player.position)): station_action()
   else: toggle_vehicle()
 
 func world_to_stick(delta:Vector3)->Vector2:
@@ -582,18 +710,23 @@ func move_player(dt:float):
  if controls.sheet.visible or station_suspended: move=Vector2.ZERO
  var right=camera.global_basis.x
  var direction=(move.x*right+move.y*Vector3(-right.z,0,right.x)).limit_length()
- velocity=velocity.move_toward(direction*(8 if driving else 5),dt*22)
+ var pace=8. if driving else 5.*(1.+sim.road.tools.boots*.12)
+ velocity=velocity.move_toward(direction*pace,dt*(22.+sim.road.tools.boots*3.))
  player.position=bounded(player.position+velocity*dt)
  if direction.length()>.1:
   player.rotation.y=lerp_angle(player.rotation.y,atan2(-direction.x,-direction.z),1-exp(-dt*(6.5 if driving else 15.0)))
  if driving:
   tractor.position=player.position
   tractor.rotation.y=player.rotation.y
- if sim.unlocked: sim.region=int(player.position.z< -8.8)
+ if sim.unlocked and not valley.active: sim.region=int(player.position.z< -8.8)
 
 func harvest_nearby():
+ var radius=2.5 if driving else 1.35+sim.road.tools.reach*.27
+ if valley.active:
+  valley.harvest(self,radius)
+  return
  for i in range(crops.size()):
-  if not sim.crop_open(i) or player.position.distance_to(crops[i].position)>=(2.5 if driving else 1.35): continue
+  if not sim.crop_open(i) or player.position.distance_to(crops[i].position)>=radius: continue
   if sim.harvest(i,sim.bag,sim.capacity):
    troupe.action(self,player,"harvest")
    cargo.move(self,sim.crops[i].type,crops[i].position+Vector3.UP,"player")
@@ -606,24 +739,35 @@ func _process(delta):
  autosave+=dt
  harvest_clock+=dt
  if not protected_slot: sim.tick(dt)
- shop.tick(self,dt)
- garden_stand.tick(self,dt)
- garden_shop.tick(self,dt)
+ if not valley.active:
+  shop.tick(self,dt)
+  garden_stand.tick(self,dt)
+  garden_shop.tick(self,dt)
+  for receipt in sim.road.events:
+   if receipt.id=="cart":
+    cargo.move(self,receipt.kind,"pallet","garden_market" if receipt.garden else "market",receipt.amount)
+   elif receipt.id=="bank":
+    var tray="garden_till" if receipt.garden else "till"
+    if player.position.distance_to(GARDEN_TILL if receipt.garden else TILL)<12.:
+     cargo.move(self,"cash",tray,"player",receipt.amount)
  move_player(dt)
  tractor.visible=sim.tractor
  if harvest_clock>=.115 and not controls.sheet.visible and not protected_slot:
   harvest_clock=0
   harvest_nearby()
  station_tick(delta)
- if not protected_slot: team.tick(self,dt)
- rig.tick(self,dt)
- if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion:
-  rotor.rotate_z(dt*6.75/sim.mill_duration())
- orchard.tick(self,delta)
- reveal_actors()
+ if valley.active:
+  valley.tick(self,dt)
+ else:
+  if not protected_slot: team.tick(self,dt)
+  rig.tick(self,dt)
+  if rotor and sim.mill.wheat>=2 and sim.mill.flour<20 and not controls.reduced_motion:
+   rotor.rotate_z(dt*6.75/sim.mill_duration())
+  orchard.tick(self,delta)
+  reveal_actors()
  troupe.tick(self,dt)
  cargo.tick(self,delta)
- stations.tick(self,delta)
+ if not valley.active: stations.tick(self,delta)
  controls.tick(self,delta)
  if autosave>=10:
   autosave=0
@@ -675,6 +819,7 @@ func interact(pos:Vector3,inv:Dictionary,limit:int):
   if collecting: notice="+$%d collected"%station_volume
 
 func tap_target(ray:Vector3,dir:Vector3,hit:Vector3)->Vector3:
+ if valley.active: return valley.tap(hit)
  # Respect a ground target even if the camera looks past an overhanging roof.
  var id=station_at(hit)
  if not id.is_empty(): return station_position(id)

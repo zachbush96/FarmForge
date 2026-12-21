@@ -20,6 +20,7 @@ var line:Array[Node3D]=[]
 var anchor:Vector3
 var stock_id="market"
 var cash_id="till"
+var property=null
 
 # Bake static painted slats into a single vertex-coloured mesh per object.
 func begin():
@@ -105,10 +106,14 @@ func pallet(farm):
    plank(Vector3(0,y,0),Vector3(.94,.09,.85),"f3b965")
   finish(farm,at)
 
-func setup(farm,north:bool=false):
+func setup(farm,north:bool=false,property_in=null,at:=Vector3.ZERO):
  garden=north
+ property=property_in
  anchor=farm.GARDEN_COUNTER if garden else farm.STALL
- if garden:
+ if property:
+  anchor=at
+  make_cast(farm)
+ elif garden:
   stock_id="garden_market"
   cash_id="garden_till"
  else:
@@ -134,7 +139,7 @@ func make_cast(farm):
 func restore(farm):
  party=0
  left=ORDERS[0]
- kind="tomato" if garden else "corn"
+ kind="harvest" if property else "tomato" if garden else "corn"
  flash=0
  leaving.clear()
  seller_age=10.0
@@ -142,7 +147,7 @@ func restore(farm):
  var operating=not garden or farm.sim.greengrocer
  if operating: make_cast(farm)
  if not seller: return
- seller.visible=farm.sim.greengrocer if garden else farm.sim.seller
+ seller.visible=true if property else farm.sim.greengrocer if garden else farm.sim.seller
  seller.scale=Vector3.ONE
  seller.position.y=0
  if boards: boards.visible=farm.sim.worker
@@ -167,6 +172,7 @@ func handoff(farm,key:String):
  left-=1
  flash=.24
  var price=farm.sim.garden_price(key) if garden else farm.sim.unit_price(key)
+ if property: price=property.price_raw() if key=="harvest" else property.price_made()
  farm.cargo.move(farm,key,stock_id,buyer)
  farm.cargo.move(farm,"cash",buyer,cash_id,price)
  farm.troupe.action(farm,buyer,"sale")
@@ -190,7 +196,7 @@ func tick(farm,dt:float):
  var s=farm.sim
  if garden and not s.greengrocer: return
  if not seller: restore(farm)
- seller.visible=s.greengrocer if garden else s.seller
+ seller.visible=true if property else s.greengrocer if garden else s.seller
  if boards: boards.visible=s.worker
  seller_age+=dt
  if seller.visible:
@@ -201,8 +207,9 @@ func tick(farm,dt:float):
   seller.rotation.y=PI-.36+(.17*sin(farm.elapsed*1.8) if not calm else 0.0)
  flash=maxf(0,flash-dt)
  var receipts=s.garden_events if garden else s.sale_events
- for receipt in receipts:
-  for i in range(receipt.units): handoff(farm,receipt.kind)
+ if not property:
+  for receipt in receipts:
+   for i in range(receipt.units): handoff(farm,receipt.kind)
  if sign_light: sign_light.material_override.albedo_color=Color("6dffad") if s.seller or flash else Color("ffc35e")
  for i in range(line.size()):
   var node=line[i]
@@ -210,7 +217,8 @@ func tick(farm,dt:float):
    leaving[node]+=dt
    var age=leaving[node]
    if age<.34: continue
-   var target=anchor+Vector3(2.64,0,2.0) if age<1.12 else anchor+Vector3(3.38,0,8)
+   var side=-1 if property else 1
+   var target=anchor+Vector3(2.64*side,0,2.0) if age<1.12 else anchor+Vector3(3.38*side,0,8)
    walk(node,target,dt,3.45)
    if node.position.z>anchor.z+6.6:
     leaving.erase(node)
@@ -228,8 +236,11 @@ func tick(farm,dt:float):
  var order=s.GARDEN_GOODS if garden else s.SALE_ORDER
  var stock=s.garden_market if garden else s.market
  var next=stock if s.total(stock)>0 else s.bag
+ if property:
+  order=["parcel","harvest"]
+  next=property.stock if property.units()>0 else property.pack
  for item in order:
-  if next[item]>0:
+  if next.get(item,0)>0:
    kind=item
    break
  var c=farm.controls
@@ -248,5 +259,6 @@ func draw_order(farm):
  bubble.set_border_width_all(2)
  label_anchor.draw_style_box(bubble,r)
  label_anchor.draw_colored_polygon(PackedVector2Array([Vector2(-37,-5),Vector2(-46,-2),Vector2(-37,8)]),bg)
- label_anchor.draw_texture_rect(c.icons.get_icon(kind),Rect2(-34,-17,34,34),false)
+ var icon_id=property.spec.kind if property and kind=="harvest" else kind
+ label_anchor.draw_texture_rect(c.icons.get_icon(icon_id),Rect2(-34,-17,34,34),false)
  label_anchor.draw_string(c.bold,Vector2(4,10),str(left),HORIZONTAL_ALIGNMENT_CENTER,26,27,Color.WHITE)

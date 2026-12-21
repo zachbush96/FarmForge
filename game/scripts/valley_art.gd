@@ -255,7 +255,7 @@ func scenery():
  field.shapes["spire"]=peak
  # Distant rolling country. Higher, snow-capped ridges frame the lake.
  for x in range(-40,42,6):
-  var p=Vector3(x,-.47,north-field.rng.randf_range(14,19))
+  var p=Vector3(x,-.47,north-field.rng.randf_range(20,25))
   var h=field.rng.randf_range(5.,9.)
   if theme in [1,5]:
    h*=1.55

@@ -50,7 +50,7 @@ class Pile:
   var target := {}
   var total := 0
   for key in counts:
-   var n := ceili(float(counts[key]) / bundle)
+   var n := ceili(layer_count(int(counts[key])))
    if n > 0:
     target[key] = n
     total += n
@@ -78,10 +78,16 @@ class Pile:
   var rows_used := ceili(float(layers.size()) / (cols * rows))
   return minf(stride.y, height_limit / maxi(1, rows_used))
 
+ func layer_count(n:int)->float:
+  # Start with $5 bands. Banknotes get higher denominations as the wallet
+  # grows, leaving room above them for a readable, moving stack of crops.
+  if carried and bundle>1 and n>60:
+   return minf(limit,12.+log(float(n)/60.)/log(3.))
+  return float(n)/bundle
+
  func last_fraction() -> float:
   if bundle==1 or layers.is_empty(): return 1.0
-  var rest := int(counts.get("cash",0)) - (layers.size()-1)*bundle
-  return clampf(float(rest)/bundle,.25,1.0)
+  return clampf(layer_count(counts.get("cash",0))-layers.size()+1.,.25,1.0)
 
  func tower_top() -> float:
   if layers.is_empty(): return underneath
@@ -133,6 +139,32 @@ var chips := []
 var held := {}
 var camera_yaw := 0.0
 var serial := 0
+var lot=null
+var home_piles:Dictionary={}
+
+func enter_valley(farm,property,origin:Vector3,fruit:Mesh,parcel:Mesh):
+ clear()
+ lot=property
+ home_piles=piles
+ piles={"player":home_piles.player,"wallet":home_piles.wallet,"worker":home_piles.worker}
+ piles.market=Pile.new(origin+Vector3(-5,1.05,6),0,48,Vector2i(3,2),Vector3(.74,.26,.44),.81)
+ piles.market.height_limit=1.68
+ piles.till=Pile.new(origin+Vector3(-1.75,.66,6),0,36,Vector2i(2,2),Vector3(.706,.188,.464),.8,true)
+ register_pile("pallet",origin+Vector3(7.1,.17,5.9),lot.pallet)
+ piles.pallet.height_limit=2.08
+ for key in ["harvest","parcel"]:
+  var mesh=fruit if key=="harvest" else parcel
+  if batches.has(key): batches[key].mesh=mesh
+  else: _batch(farm,key,mesh)
+ tick(farm,0)
+
+func leave_valley():
+ if lot==null: return
+ clear()
+ lot=null
+ piles=home_piles
+ home_piles={}
+ clear()
 
 func setup(farm, counter_top:Vector3, till_top:Vector3, counter_yaw:float=0.0):
  piles.player = Pile.new(Vector3.ZERO, 0, 32, Vector2i.ONE, Vector3(0,.351,0), 1, false, true)
@@ -250,13 +282,13 @@ func _take(point, kind:String, n:int) -> Transform3D:
 # Call after a checked transfer. Accounts are in dollars, goods in units.
 # Endpoints are named piles, world positions, or moving actors' hands.
 func move(farm, kind:String, source, target, amount:int=1):
- if amount <= 0 or (kind not in PRODUCE and kind != "cash") or is_same(source,target): return
+ if amount <= 0 or (kind not in PRODUCE and kind != "cash" and not (lot and kind in ["harvest","parcel"])) or is_same(source,target): return
  if kind == "cash":
   if source is String and source == "player": source = "wallet"
   if target is String and target == "player": target = "wallet"
  var pieces := mini(8, ceili(float(amount) / (BUNDLE if kind == "cash" else 1)))
  var quiet:bool = farm.controls.reduced_motion
- if not quiet and source is Vector3 and kind in PRODUCE and kind != "flour":
+ if not quiet and source is Vector3 and ((kind in PRODUCE and kind != "flour") or (kind=="harvest" and target is String and target in ["player","pallet"])):
   _chaff(source)
  for i in range(pieces):
   var n := ceili(float(amount) / (pieces - i))
@@ -325,11 +357,11 @@ func _rack(p:Pile, driving:bool):
  _draw("rack",Transform3D(screen.scaled_local(Vector3(width,1,1)),pos-Vector3.UP*.06))
 
 func _sync(farm, dt:float, calm:bool):
- piles.player.inventory = farm.sim.bag
+ piles.player.inventory = lot.pack if lot else farm.sim.bag
  piles.wallet.inventory = {"cash":farm.sim.money}
- piles.worker.inventory = farm.sim.worker_bag
- piles.market.inventory = farm.sim.market
- piles.till.inventory = {"cash":farm.sim.cash}
+ piles.worker.inventory = {} if lot else farm.sim.worker_bag
+ piles.market.inventory = lot.stock if lot else farm.sim.market
+ piles.till.inventory = {"cash":lot.cash if lot else farm.sim.cash}
  if piles.has("garden_market"):
   piles.garden_market.inventory = farm.sim.garden_market
   piles.garden_till.inventory = {"cash":farm.sim.garden_cash}
@@ -368,7 +400,7 @@ func _render_flights():
    var pile:Pile = piles[target]
    reserved[target] = reserved.get(target,0) + flight.amount
    if pile.bundle > 1:
-    index = ceili(float(pile.counts.get("cash",0) + reserved[target]) / BUNDLE) - 1
+    index = ceili(pile.layer_count(pile.counts.get("cash",0) + reserved[target])) - 1
    else: index = pile.layers.size() + reserved[target] - 1
   elif target is Node3D:
    index = held.get(target,[]).size() + reserved.get(target,0)

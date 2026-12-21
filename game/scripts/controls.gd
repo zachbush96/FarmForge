@@ -3,6 +3,7 @@ extends CanvasLayer
 const INK = Color("143e3b")
 const PAPER = Color("fff5dc")
 const GOLD = Color("ffc44e")
+const Cat=preload("res://systems/farm_catalog.gd")
 const PREFS = "user://cider.cfg"
 var farm
 var reduced_motion := false
@@ -46,6 +47,9 @@ var guiding=false
 var goal=Vector3.ZERO
 var target_icon:TextureRect
 var farm_button:Button
+var map_button:Button
+var mission:Button
+var book=preload("res://scripts/road_book.gd").new()
 var settings_button:Button
 var badges:HBoxContainer
 var top_actions:HBoxContainer
@@ -161,8 +165,15 @@ func setup(f):
  top_actions.add_theme_constant_override("separation",12)
  top_actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
  safe.add_child(top_actions)
- farm_button=hud_button("Farm",show_farm)
+ farm_button=hud_button("Farm",open_farm)
+ map_button=hud_button("Map",open_map)
  settings_button=hud_button("Settings",open_settings)
+ mission=action(safe,"",open_orders,Button.new(),Color("ffe8aa"))
+ mission.custom_minimum_size=Vector2(72,62)
+ mission.add_theme_font_size_override("font_size",17)
+ mission.add_theme_constant_override("icon_max_width",28)
+ mission.clip_text=true
+ mission.hide()
  label(safe,objective,"",21,PAPER)
  objective.clip_text=true
  objective.add_theme_stylebox_override("normal",skin(Color("113937e5"),26,2))
@@ -259,8 +270,10 @@ func layout():
   ride.position.y=origin.y-radius-82
   station_buy.position.y=ride.position.y-76
  var compact=safe.size.x<770
- farm_button.text="" if compact else "Farm"
+ farm_button.text="" if compact else ("Build" if farm.valley.active else "Farm")
  farm_button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if compact else HORIZONTAL_ALIGNMENT_LEFT
+ map_button.text="" if compact else "Map"
+ map_button.icon_alignment=farm_button.icon_alignment
  settings_button.text=""
  top_actions.size=top_actions.get_combined_minimum_size()
  top_actions.position=Vector2(safe.size.x-top_actions.size.x,0)
@@ -295,10 +308,21 @@ func layout_goal():
  var center=clampf(safe.size.x*.5,lower+objective.size.x*.5,upper-objective.size.x*.5) if not row2 else safe.size.x*.5
  objective.position=Vector2(center-objective.size.x*.5,78 if row2 else 9)
  objective.visible=not objective.text.is_empty() and not sheet.visible
+ mission.visible=farm.valley.active and not sheet.visible and not farm.protected_slot
+ var anchor=objective.position.y+objective.size.y+9 if objective.visible else 73.
+ if mission.visible:
+  var lot=farm.valley.lot
+  var done=farm.valley.toast_time>0
+  mission.text=farm.valley.order_toast if done else "%s   %d/%d    +%s"%[lot.contract_title(),lot.progress,lot.order.target,Cat.money(lot.order.reward)]
+  mission.icon=icons.get_icon("cash" if done else lot.spec.kind)
+  var needed=bold.get_string_size(mission.text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+70
+  mission.size=Vector2(minf(needed,safe.size.x),62)
+  mission.position=Vector2((safe.size.x-mission.size.x)*.5,anchor)
  target_icon.visible=guiding and not sheet.visible and goal.distance_to(farm.player.position)>2.85 and pref("guide",true)
  if not target_icon.visible: return
  var p=control_point(farm.camera.unproject_position(goal+Vector3.UP*1.7))
- var bounds=Rect2(Vector2(33,157 if row2 else 103),safe.size-Vector2(66,196 if row2 else 144))
+ var y=anchor+99 if mission.visible else (157 if row2 else 103)
+ var bounds=Rect2(Vector2(33,y),safe.size-Vector2(66,y+39))
  var clipped=p.clamp(bounds.position,bounds.end)
  if clipped.distance_to(p)>1:
   target_icon.rotation=(p-clipped).angle()+PI*.5
@@ -393,6 +417,7 @@ func stop_motion():
  farm.joystick=Vector2.ZERO
 
 func close_sheet():
+ book.clear()
  stop()
  farm.cancel_station_intent()
  sheet.hide()
@@ -401,6 +426,7 @@ func close_sheet():
  get_viewport().gui_release_focus()
 
 func begin(title:String):
+ book.clear()
  stop()
  farm.cancel_station_intent()
  purchase_feedback=""
@@ -415,8 +441,10 @@ func begin(title:String):
    body.remove_child(child)
    child.queue_free()
  status.hide()
+ status.add_theme_font_size_override("font_size",20)
  var name_label=Label.new()
  label(head,name_label,title,28,PAPER)
+ name_label.clip_text=true
  name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  name_label.custom_minimum_size=Vector2(0,66)
  name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -543,15 +571,35 @@ func change_tab(tab:int):
 func finish_tab_change(tab:int):
  if sheet.visible: show_farm(tab)
 
+func open_map():
+ if farm.protected_slot: show_farm(2)
+ else: book.open(self,0)
+
+func open_farm():
+ if farm.valley.active: book.open(self,1)
+ else: show_farm()
+
+func open_orders():
+ if farm.valley.active: book.open(self,2)
+
 func show_farm(tab:int=0):
+ if farm.valley.active and tab!=2:
+  book.open(self,1)
+  return
  current_tab=tab
  var s=farm.sim
- begin("Cider Hollow")
+ begin("Farm saves" if farm.valley.active else "Cider Hollow")
  var tabs=line()
- for i in range(3):
-  action(tabs,["Upgrades","Team","Saves"][i],change_tab.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
+ if farm.valley.active:
+  action(tabs,"Farm road",open_map)
+ else:
+  for i in range(3):
+   action(tabs,["Upgrades","Team","Saves"][i],change_tab.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
  status.show()
  if tab==0:
+  if not farm.protected_slot and (s.earned>=400 or s.money>=500 or s.road.farms.size()>0):
+   var road_link=action(page,"Farm road    •    Get more land",open_map,Button.new(),GOLD)
+   road_link.icon=icons.get_icon("map")
   store_button("worker","Hire hands","2 pickers and a driver")
   store_button("capacity","Pack +8","Carry %d items"%(s.capacity+8))
   store_button("seller","Hire seller","Sell twice as fast")
@@ -576,15 +624,16 @@ func show_farm(tab:int=0):
    store_button("worker","Hire hands","2 pickers and a driver")
   if s.seller: line_note("Seller on duty  •  4 items per second")
   else: store_button("seller","Hire seller","Sell twice as fast")
-  if s.greengrocer: line_note("Garden seller  •  Carrots $8  /  Tomatoes $10")
+  if s.greengrocer: line_note("Garden seller  •  Carrots $%d  /  Tomatoes $%d"%[s.garden_price("carrot"),s.garden_price("tomato")])
   else: store_button("greengrocer","Garden seller","+$2 per carrot or tomato")
   mill_stock=line_note("")
   line_note("Irrigation  •  %s× growth"%str(s.growth_rate()))
  else:
-  line_note("Slot %d  •  %s"%[farm.slot,"North garden" if s.region else "Greenfield"])
+  line_note("Slot %d  •  %s"%[farm.slot,s.road.current.spec.name if s.road.current else ("North garden" if s.region else "Greenfield")])
   if not farm.protected_slot: action(page,"Save now",func(): farm.save_game(); close_sheet())
   action(page,"Slot %d   •   Switch"%farm.slot,func(): farm.switch_slot(); close_sheet())
-  if s.unlocked:
+  if farm.valley.active: action(page,"Visit Cider Hollow",func(): close_sheet(); farm.visit_farm(0))
+  elif s.unlocked:
    action(page,"Visit Greenfield" if s.region else "Visit north garden",func(): farm.travel(); close_sheet())
   line_note("Saved every 10 seconds and when you leave. Existing stock sells, crops grow and the mill runs while you’re away.")
  tick(farm,0)
@@ -602,6 +651,7 @@ func goal_at(pos:Vector3,hint:String)->String:
 func guide(f,n:int)->String:
  var s=f.sim
  guiding=false
+ if f.valley.active: return f.valley.guide(f)
  var here=f.station_id
  if s.PRICES.has(here):
   if f.station_latched and f.station_success: return f.notice if remaining>0 else "Step off the pad before buying again"
@@ -617,6 +667,8 @@ func guide(f,n:int)->String:
  if s.unlocked and not s.greengrocer and s.money>=s.remaining("greengrocer") and s.region==1:
   return goal_at(f.GARDEN_SELL,"Hire garden seller  •  $%d"%s.remaining("greengrocer"))
  if here in ["mill_in","mill_out","pallet"] and n<s.capacity: return f.station_hint()
+ if not n and s.road.farms.is_empty() and s.money>=s.road.remaining("deed"):
+  return "Open the map  •  Choose a new farm"
  if n>=s.capacity: return goal_at(f.MARKET,"Pack full  •  Take it to Sell")
  if n and (n>=4 or f.player.position.z>2.2 or s.bag.flour>0):
   return goal_at(f.MARKET,"Deliver %d to the counter"%n)
@@ -656,7 +708,7 @@ func tick(f,delta):
   if d.length()<.28+f.velocity.length_squared()/44: stop()
   else: f.joystick=f.world_to_stick(d).normalized()
  var sim=f.sim
- var n=sim.total(sim.bag)
+ var n=f.valley.lot.pack.harvest if f.valley.active else sim.total(sim.bag)
  if last_cash!=sim.money:
   bump=1.0
   last_cash=sim.money
@@ -665,7 +717,7 @@ func tick(f,delta):
   last_n=n
  bump=maxf(0,bump-delta*5)
  pack_bump=maxf(0,pack_bump-delta*5)
- money.text="$%d"%sim.money
+ money.text=Cat.money(sim.money)
  load_text.text="%d/%d"%[n,sim.capacity]
  for l in [money,load_text]:
   l.pivot_offset=l.size*.5
@@ -680,13 +732,13 @@ func tick(f,delta):
  remaining-=delta
  var hint=guide(f,n)
  if f.protected_slot: objective.text="Unreadable save • switch slots"
- elif remaining>0 and (not sim.PRICES.has(f.station_id) or f.station_latched): objective.text=last_notice
+ elif remaining>0 and (not f.is_purchase(f.station_id) or f.station_latched): objective.text=last_notice
  else: objective.text=hint
  if not pref("guide",true):
   guiding=false
   if remaining<=0 and f.station_id.is_empty() and not f.protected_slot: objective.text=""
- station_buy.visible=not sheet.visible and not f.driving and not f.station_latched and sim.PRICES.has(f.station_id) and f.purchase_reason(f.station_id).is_empty()
- if station_buy.visible: station_buy.text="Buy now  $%d"%sim.remaining(f.station_id)
+ station_buy.visible=not sheet.visible and not f.driving and not f.station_latched and f.is_purchase(f.station_id) and f.purchase_reason(f.station_id).is_empty()
+ if station_buy.visible: station_buy.text="Buy now  "+Cat.money(f.due(f.station_id))
  var fixed=pref("fixed",false)
  var visible_stick=fixed or (finger>=0 and stick_allowed)
  pad.visible=visible_stick
@@ -694,8 +746,12 @@ func tick(f,delta):
  pad.modulate.a=1.0 if fixed or finger>=0 else .55
  thumb.modulate.a=pad.modulate.a
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
-  if mill_stock: refresh_team(sim)
-  var tills="Tills" if sim.greengrocer else "Till"
-  status.text=purchase_feedback if not purchase_feedback.is_empty() else "$%d   •   Stock %d   •   %s $%d"%[sim.money,sim.total(sim.market)+sim.total(sim.garden_market),tills,sim.cash+sim.garden_cash]
-  status.modulate=GOLD if not purchase_feedback.is_empty() else Color.WHITE
+  if book.active: book.tick(self,delta)
+  else:
+   if mill_stock: refresh_team(sim)
+   var tills="Tills" if sim.greengrocer else "Till"
+   var detail="%s   •   Stock %d   •   %s %s"%[Cat.money(sim.money),sim.total(sim.market)+sim.total(sim.garden_market),tills,Cat.money(sim.cash+sim.garden_cash)]
+   if f.valley.active: detail="%s   •   %s"%[Cat.money(sim.money),f.valley.lot.spec.name]
+   status.text=purchase_feedback if not purchase_feedback.is_empty() else detail
+   status.modulate=GOLD if not purchase_feedback.is_empty() else Color.WHITE
  layout_goal()

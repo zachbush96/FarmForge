@@ -1,4 +1,5 @@
 extends RefCounted
+const Catalog=preload("res://systems/farm_catalog.gd")
 # Labels stay on the ground so the actors, goods and order bubble stay legible.
 const FOOTPRINT=preload("res://scripts/footprint.gdshader")
 const INK=Color("163936")
@@ -86,11 +87,11 @@ func restore():
  fx.clear()
 
 func text_for(view:Dictionary)->String:
- if view.buy: return "$"+str(view.amount)
+ if view.buy: return Catalog.money(view.amount)
  match view.id:
   "market","garden_sell": return "SELL"
-  "cash","garden_cash": return "$"+str(view.amount)
-  "mill_in": return "IN  "+str(view.amount)
+  "cash","garden_cash": return Catalog.money(view.amount)
+  "mill_in","feed": return "IN  "+str(view.amount)
   "mill_out": return "OUT  "+str(view.amount)
   "pallet": return str(view.amount) if view.amount>0 else "PICK UP"
  return view.title
@@ -100,6 +101,8 @@ func tick(farm,dt:float):
  for view in farm.station_view():
   var id=view.id
   var pad=pads[id]
+  pad.root.position.x=view.position.x
+  pad.root.position.z=view.position.z
   pad.root.visible=view.visible
   if not view.visible: continue
   pad.pulse=maxf(0,pad.pulse-dt*4.9)
@@ -112,14 +115,14 @@ func tick(farm,dt:float):
   pad.mat.set_shader_parameter("progress",view.progress)
   pad.mat.set_shader_parameter("charge",float(view.get("intent",0)))
   pad.label.text=text_for(view)
-  if id in ["cash","garden_cash"]:
-   pad.label.pixel_size=minf(.0071,.031/maxf(1,pad.label.text.length()))
+  if id in ["cash","garden_cash"] or view.buy:
+   pad.label.pixel_size=minf(.0086 if view.buy else .0071,.039/maxf(1,pad.label.text.length()))
   var pulse_scale=1.0 if calm else 1.0+pad.pulse*.09
   pad.icon.scale=Vector3.ONE*pulse_scale
   pad.label.modulate=Color("ffeb93") if here else WHITE
   if id=="pallet":
-   pad.icon.visible=view.amount==0
-   pad.label.visible=view.amount==0
+   pad.icon.visible=view.amount==0 or farm.valley.active
+   pad.label.visible=view.amount==0 or farm.valley.active
  update_effects(dt,calm)
  var dst=farm.controls.goal
  var forward=dst-farm.player.position

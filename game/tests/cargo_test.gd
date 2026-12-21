@@ -127,6 +127,13 @@ func exercise():
  s.money=32
  advance()
  check(goods.tower_top()>old_height+1 and goods.layers.size()==3,"collecting raises existing produce without changing its count")
+ s.money=4000
+ advance()
+ var four_thousand=wallet.tower_top()
+ check(wallet.layers.size()==16 and four_thousand<4.1,"larger wallets leave room for the harvest")
+ s.money=194
+ advance()
+ check(wallet.tower_top()<four_thousand-.5,"buying a farm lowers a mature player's cash tower")
  s.money=2
  advance()
  check(is_equal_approx(old_height,goods.tower_top()),"funding lowers the remaining tower")
