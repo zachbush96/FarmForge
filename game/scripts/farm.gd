@@ -321,7 +321,7 @@ func station_view()->Array:
    _:
     var reason=purchase_reason(zone.id)
     view.state="blocked" if not reason.is_empty() else "ready"
-    detail=reason if not reason.is_empty() else "Stand 0.8s or press E · leave to cancel"
+    detail=reason if not reason.is_empty() else ("Stand 0.8s · leave to cancel" if controls.mobile_ui else "Stand 0.8s or press E · leave to cancel")
     if station_id==zone.id:
      view["progress"]=station_dwell/PURCHASE_DWELL
      if station_latched:
@@ -334,7 +334,7 @@ func station_view()->Array:
 func station_hint()->String:
  if station_id in ["capacity","worker","tractor"]:
   if station_latched: return "Step off the purchase spot before another attempt"
-  return "Stand still to buy · E also buys · leave to cancel"
+  return "Stand to buy · Buy now also works · leave to cancel" if controls.mobile_ui else "Stand still to buy · E also buys · leave to cancel"
  if station_id=="mill_in": return "Mill input · wheat only · flour pickup on the other side"
  if station_id=="mill_out": return "Flour pickup · %d ready"%sim.mill.flour
  if station_id=="market": return "Delivering produce" if sim.total(sim.bag)>0 else "Customers sell displayed produce · collect at the till"
@@ -483,7 +483,7 @@ func _process(delta):
  display_stock(stack,tractor if driving else player,sim.bag,6)
  display_stock(worker_stack,worker,sim.worker_bag,4)
  display_stock(goods,self,sim.market,8)
- till.visible=player.position.distance_to(CASH)>2.2
+ till.visible=false # The marked cash footprint owns the readable name/count.
  cash_mesh.visible=sim.cash>0
  cash_mesh.scale.y=.6+minf(sim.cash/30.0,1.2)
  for i in range(customers.size()):

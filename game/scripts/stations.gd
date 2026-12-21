@@ -125,11 +125,11 @@ func make_pad(view:Dictionary):
  var progress=mesh(root,ring_mesh(radius-.19,maxf(0,radius-.27)),paint(GOLD),.030)
  progress.hide()
  var symbol=icon(root,str(view.id))
- var title=caption(root,32,.011)
+ var title=caption(root,32,.014)
  title.position=Vector3(0,.38,radius+.12)
- var detail=caption(root,27,.010)
+ var detail=caption(root,27,.015)
  detail.position=Vector3(0,.08,radius+.31)
- var feedback_label=caption(root,33,.011)
+ var feedback_label=caption(root,33,.013)
  feedback_label.modulate=GOLD
  feedback_label.hide()
  pads[view.id]={"root":root,"rim":rim,"inner":inner,"symbol":symbol,"progress":progress,"title":title,"detail":detail,"feedback":feedback_label,"age":0.0,"last_feedback":"","steps":-1,"radius":radius}
@@ -143,6 +143,12 @@ func state_color(state:String)->Color:
  if state in ["active","ready","buying","dwelling","processing"]: return GOLD
  if state in ["empty","owned","idle"]: return SPRUCE
  return APRICOT
+
+func caption_fits(farm,label:Label3D)->bool:
+ var bounds:Rect2=farm.controls.usable_bounds
+ bounds.position.y+=88*farm.controls.ui_scale
+ bounds.size.y-=88*farm.controls.ui_scale
+ return bounds.grow(-12).has_point(farm.camera.unproject_position(label.global_position))
 
 func tick(farm,delta:float):
  if host==null: setup(farm)
@@ -163,15 +169,15 @@ func tick(farm,delta:float):
   pad.detail.visible=near
   # Keep far labels quiet, and avoid showing instructions over open sheets.
   var quiet=farm.controls.sheet.visible
-  pad.title.visible=visible and not quiet
-  pad.detail.visible=visible and near and not quiet
+  pad.title.visible=visible and not quiet and caption_fits(farm,pad.title)
+  pad.detail.visible=visible and near and not quiet and caption_fits(farm,pad.detail)
   var progress=clampf(float(view.get("progress",0)),0,1)
   var steps=ceili(progress*SEGMENTS)
   pad.progress.visible=visible and steps>0
   if steps>0 and steps!=int(pad.steps):
    pad.progress.mesh=ring_mesh(pad.radius-.19,maxf(0,pad.radius-.27),float(steps)/SEGMENTS)
   pad.steps=steps
-  pad.feedback.visible=pad.age>0 and not quiet
+  pad.feedback.visible=pad.age>0 and not quiet and caption_fits(farm,pad.feedback)
   if pad.feedback.visible:
    var rise=0.0 if farm.controls.reduced_motion else (1.0-pad.age/1.1)*.34
    pad.feedback.position=Vector3(0,2.7+rise,0)

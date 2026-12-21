@@ -34,6 +34,10 @@ var remaining := 0.0
 var zoom := 14.2
 var status:Label
 var purchase_feedback := ""
+var ui_scale := 1.0
+var mobile_ui := false
+var usable_bounds := Rect2()
+const MIN_TOUCH_POINTS=44.0
 
 func pref(key, fallback):
  return prefs.get_value("controls",key,fallback)
@@ -149,15 +153,28 @@ func setup(f):
  apply()
  tick(f,0)
 
+static func touch_scale(pixel_scale:float,screen_scale:float)->float:
+ var points_per_unit=maxf(.1,pixel_scale/maxf(1.0,screen_scale))
+ return maxf(1.0,MIN_TOUCH_POINTS/(62.0*points_per_unit))
+
+func display_metrics()->Dictionary:
+ return {"mobile":OS.get_name() in ["iOS","Android"],"area":Rect2(DisplayServer.get_display_safe_area()),"scale":DisplayServer.screen_get_scale()}
+
 func layout():
  var size=get_viewport().get_visible_rect().size
  var bounds=Rect2(Vector2.ZERO,size)
- if OS.get_name() in ["iOS","Android"]:
-  var area=DisplayServer.get_display_safe_area()
-  if area.has_area():
-   bounds=bounds.intersection(get_viewport().get_final_transform().affine_inverse()*Rect2(area))
- safe.position=bounds.position+Vector2(22,18)
- safe.size=bounds.size-Vector2(44,36)
+ var metrics=display_metrics()
+ mobile_ui=metrics.mobile
+ var pixel_transform=get_viewport().get_final_transform()
+ ui_scale=1.0
+ if metrics.mobile:
+  if metrics.area.has_area(): bounds=bounds.intersection(pixel_transform.affine_inverse()*metrics.area)
+  # Godot canvas units → physical pixels → UIKit points. Keep buttons >=44pt.
+  ui_scale=touch_scale(pixel_transform.get_scale().x,float(metrics.scale))
+ usable_bounds=bounds
+ safe.scale=Vector2.ONE*ui_scale
+ safe.position=bounds.position+Vector2(22,18)*ui_scale
+ safe.size=bounds.size/ui_scale-Vector2(44,36)
  var right=bool(pref("right",false))
  ride.position=Vector2(8 if right else safe.size.x-204,safe.size.y-104)
  station_buy.position=Vector2(8 if right else safe.size.x-254,safe.size.y-184)
@@ -171,8 +188,12 @@ func layout():
 
 func layout_sheet(bounds:Rect2):
  var wanted=page.get_combined_minimum_size()+Vector2(32,32)
- sheet_panel.size=Vector2(minf(704,bounds.size.x-36),minf(wanted.y,bounds.size.y-36))
- sheet_panel.position=bounds.position+(bounds.size-sheet_panel.size)*.5
+ sheet_panel.scale=Vector2.ONE*ui_scale
+ sheet_panel.size=Vector2(minf(704,bounds.size.x/ui_scale-36),minf(wanted.y,bounds.size.y/ui_scale-36))
+ sheet_panel.position=bounds.position+(bounds.size-sheet_panel.size*ui_scale)*.5
+
+func control_point(point:Vector2)->Vector2:
+ return (point-safe.position)/ui_scale
 
 func place_pad():
  pad.position=origin-pad.size*.5
@@ -209,7 +230,7 @@ func _input(e):
    get_viewport().set_input_as_handled()
   if walking: stop()
  if e is InputEventScreenTouch and e.index==finger and (not e.pressed or e.canceled):
-  var tapped=pending_tap and not e.canceled and pressed_at.distance_to(e.position)<=TAP_SLOP
+  var tapped=pending_tap and not e.canceled and pressed_at.distance_to(e.position)<=TAP_SLOP*ui_scale
   stop()
   if tapped:
    var ray=farm.camera.project_ray_origin(e.position)
@@ -220,19 +241,19 @@ func _input(e):
     walking=true
   get_viewport().set_input_as_handled()
  if e is InputEventScreenDrag and e.index==finger:
-  if pressed_at.distance_to(e.position)>TAP_SLOP: pending_tap=false
+  if pressed_at.distance_to(e.position)>TAP_SLOP*ui_scale: pending_tap=false
   if not pending_tap and stick_allowed: move_stick(e.position)
   get_viewport().set_input_as_handled()
 
 func move_stick(point:Vector2):
- var v=(point-safe.position-origin)/(pad.size.x*.4)
+ var v=(control_point(point)-origin)/(pad.size.x*.4)
  var dead=float(pref("dead",.13))
  farm.joystick=v.normalized()*clampf((v.length()-dead)/(1-dead)*pref("gain",1.0),0,1)
  place_pad()
 
 func _unhandled_input(e):
  if sheet.visible or finger!=-1 or not e is InputEventScreenTouch or not e.pressed: return
- var p=e.position-safe.position
+ var p=control_point(e.position)
  var side=p.x/safe.size.x
  if pref("right",false): side=1-side
  stick_allowed=p.y>safe.size.y*.35 and side<.45 and (not pref("fixed",false) or p.distance_to(origin)<pad.size.x*.68)
@@ -356,7 +377,7 @@ func developer():
  action(page,"Toggle 5×",func(): farm.speed=5 if farm.speed==1 else 1)
 
 func tick(f,delta):
- if sheet.visible: layout_sheet(Rect2(safe.position-Vector2(22,18),safe.size+Vector2(44,36)))
+ if sheet.visible: layout_sheet(usable_bounds)
  if walking and not sheet.visible:
   var d=waypoint-f.player.position
   if d.length()<.35+f.velocity.length_squared()/44: stop()
