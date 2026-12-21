@@ -169,9 +169,24 @@ func open_freight():
  await drop_off("market")
  await pause(1.1)
  beat("blueberries")
- await drive_to([Vector2(3.15,-2.3),Vector2(4.55,-6.)])
+ # The new crew can already have cleared a lane. Walk to a ripe cell
+ # outside the reservations, retrying if another picker gets there first.
+ var until_ripe=farm.elapsed+lot.spec.speed+8.
+ while not lot.pack.harvest and farm.elapsed<until_ripe:
+  var best=-1
+  var distance=INF
+  for i in range(lot.open_count()):
+   if lot.growth[i]<1. or lot.reserved.has(i): continue
+   var to_crop=farm.player.position.distance_to(V.ORIGIN+lot.position(i))
+   if to_crop<distance:
+    best=i
+    distance=to_crop
+  if best<0: await pause(.4)
+  else: await trace([V.ORIGIN+lot.position(best)])
+ await pause(1.35)
  beat("lake-end")
- check(lot.sold>0 and lot.pack.harvest>0 and s.road.farms[0].exported>0,"two working farms, remote stock, freight and stores")
+ check(lot.sold>0 and s.road.farms[0].exported>0 and s.road.outlets==1,"two working farms, freight and a merchant")
+ check(lot.pack.harvest>0,"carry ripe berries into the next session")
 
 func play():
  mount_farm()
