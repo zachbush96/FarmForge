@@ -56,6 +56,9 @@ var last_n=0
 var bump=0.0
 var pack_bump=0.0
 var current_tab=0
+var team_load:Label
+var team_activity:Label
+var mill_stock:Label
 var move_started=false
 
 func pref(key, fallback):
@@ -401,6 +404,9 @@ func begin(title:String):
  stop()
  farm.cancel_station_intent()
  purchase_feedback=""
+ team_load=null
+ team_activity=null
+ mill_stock=null
  sheet.show()
  for button in safe.find_children("*","Button",true,false):
   button.focus_mode=Control.FOCUS_NONE
@@ -522,6 +528,13 @@ func line_note(value:String):
  l.custom_minimum_size.y=44
  return l
 
+func refresh_team(s):
+ if team_load:
+  team_load.text="Your team   •   %d per trip   •   %d on the pallet"%[s.worker_capacity(),s.total(s.pallet)]
+  team_activity.text=farm.worker_reason
+ if mill_stock:
+  mill_stock.text="Mill  •  %d wheat   /   %d flour   •   %ds per bag"%[s.mill.wheat,s.mill.flour,s.mill_duration()]
+
 func change_tab(tab:int):
  # A physical touch dispatches an emulated mouse release before its own
  # release. Keep the pressed button alive until both have finished.
@@ -551,12 +564,12 @@ func show_farm(tab:int=0):
   line_note("Stand on a spot to pay in parts.")
  elif tab==1:
   if s.worker:
-   line_note("Your team   •   %d per trip   •   %d on the pallet"%[s.worker_capacity(),s.total(s.pallet)])
+   team_load=line_note("")
    for key in ["market","pallet","corn","mill"]:
     var title={"market":"All crops","pallet":"Stock pallet","corn":"Corn only","mill":"Mill flour"}[key]
     action(page,title,assign.bind(key),Button.new(),GOLD if key==s.worker_job else PAPER)
    line_note("With Stock pallet, all three hands pick and you take goods to Sell.")
-   line_note(farm.worker_reason)
+   team_activity=line_note("")
    store_button("crew","Team training","Faster trips • carry %d"%(s.worker_capacity()+2))
   else:
    line_note("Two pickers fill the pallet. The driver brings goods to the counter or mill.")
@@ -565,7 +578,7 @@ func show_farm(tab:int=0):
   else: store_button("seller","Hire seller","Sell twice as fast")
   if s.greengrocer: line_note("Garden seller  •  Carrots $8  /  Tomatoes $10")
   else: store_button("greengrocer","Garden seller","+$2 per carrot or tomato")
-  line_note("Mill  •  %d wheat   /   %d flour   •   %ds per bag"%[s.mill.wheat,s.mill.flour,s.mill_duration()])
+  mill_stock=line_note("")
   line_note("Irrigation  •  %s× growth"%str(s.growth_rate()))
  else:
   line_note("Slot %d  •  %s"%[farm.slot,"North garden" if s.region else "Greenfield"])
@@ -681,6 +694,7 @@ func tick(f,delta):
  pad.modulate.a=1.0 if fixed or finger>=0 else .55
  thumb.modulate.a=pad.modulate.a
  if is_instance_valid(status) and status.is_inside_tree() and sheet.visible:
+  if mill_stock: refresh_team(sim)
   var tills="Tills" if sim.greengrocer else "Till"
   status.text=purchase_feedback if not purchase_feedback.is_empty() else "$%d   •   Stock %d   •   %s $%d"%[sim.money,sim.total(sim.market)+sim.total(sim.garden_market),tills,sim.cash+sim.garden_cash]
   status.modulate=GOLD if not purchase_feedback.is_empty() else Color.WHITE

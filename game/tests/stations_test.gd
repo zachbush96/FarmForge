@@ -47,6 +47,7 @@ func run():
  crew_checks()
  installment_checks()
  garden_checks()
+ team_page_checks()
  await input_checks()
  view_checks()
  print("STATIONS_RESULT passed=",passed," failed=",failed)
@@ -466,6 +467,26 @@ func key_event(code:int,pressed:bool,echo:bool=false):
  e.pressed=pressed
  e.echo=echo
  root.push_input(e,true)
+
+func team_page_checks():
+ fresh_fixture()
+ var s=farm.sim
+ s.worker=true
+ s.mill.wheat=10
+ farm.sync_slot()
+ var ui=farm.controls
+ ui.show_farm(1)
+ check(ui.team_load.text.contains("0 on the pallet") and ui.mill_stock.text.contains("10 wheat"),"team page opens with current quantities")
+ s.pallet.corn=8
+ s.tick(10.)
+ farm.worker_reason="Stocking the pallet"
+ ui.tick(farm,.05)
+ check(ui.team_load.text.contains("8 on the pallet") and ui.team_activity.text==farm.worker_reason,"pallet and assignment refresh while the tab stays open")
+ check(ui.mill_stock.text.contains("6 wheat") and ui.mill_stock.text.contains("2 flour"),"mill counts track live batches without reopening")
+ ui.show_farm(0)
+ check(not ui.mill_stock and not ui.team_load and not ui.team_activity,"leaving the tab releases the previous labels")
+ ui.close_sheet()
+ fresh_fixture()
 
 func garden_checks():
  fresh_fixture()
