@@ -133,3 +133,5 @@ Mac integration lead owns this board, gameplay, project configuration, market, s
 | QA | field/qa | Separate worktree and reports/FIELD_QA.md after integration | Independent visual, progression and compatibility review of exact candidate |
 
 Use existing published model library and original runtime geometry. No external reference frames, ad assets, source media, private data or native products in Git. If a new GLB batch is needed, claim it separately under the asset contract. Specialists hand local commits to lead without direct pushes. Blockers at claim time: physical touch and performance require later device access.
+
+FF-024 handoff 1. Economy source `9af123dbd079478fc53b9ace28545900b9da819e` is handed back to lead with 220 producer checks plus the separate stress test. The next specialist owns only new game/scripts/music.gd and its UID on field/music. Supply locally composed, memory-bounded instrumental music with a working off setting and a loop audition. Lead wires volume and playback. Existing Foley remains with Motion. No raw audio files or outside samples.
