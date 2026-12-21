@@ -1,0 +1,233 @@
+{
+  "build": "6ce3de25a",
+  "checks": [
+    "PackedScene instantiate",
+    "world bounds",
+    "surface and triangle counts",
+    "empty socket transforms",
+    "rotor local +Z quarter turn",
+    "StandardMaterial3D",
+    "opaque vertex tint",
+    "UV",
+    "linear mip filter",
+    "128px albedo texture and pixels"
+  ],
+  "driver": "opengl3",
+  "engine": "4.5.2-stable (official)",
+  "passed": 8,
+  "rendering_method": "gl_compatibility",
+  "results": [
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        0.823,
+        1.79,
+        1.596
+      ],
+      "bounds_min_m": [
+        -0.823,
+        0.0,
+        -1.596
+      ],
+      "errors": [],
+      "id": "valley_delivery_van",
+      "mip_levels_after_base": 7,
+      "sha256": "111ce254a6834181f08020b349387547c27fe15c349fb76198c0ec139c5e1892",
+      "sockets": [
+        "socket_driver",
+        "socket_cargo"
+      ],
+      "surfaces": 1,
+      "triangles": 3344,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        1.34,
+        4.9105,
+        1.344
+      ],
+      "bounds_min_m": [
+        -1.34,
+        0.0,
+        -1.344
+      ],
+      "errors": [],
+      "id": "valley_water_tower",
+      "mip_levels_after_base": 7,
+      "sha256": "5a4cbc34074cccb861fb44804d89bddd7cc597967fc346a2cfd650f1a43544f6",
+      "sockets": [],
+      "surfaces": 1,
+      "triangles": 2236,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        1.482,
+        4.9485,
+        1.4855
+      ],
+      "bounds_min_m": [
+        -1.482,
+        0.0,
+        -1.4855
+      ],
+      "errors": [],
+      "id": "valley_silo",
+      "mip_levels_after_base": 7,
+      "sha256": "96c31a4957c7e6626cdb017e067ad4ebdbee9034f9895229b8c58dc06cd195b6",
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "surfaces": 1,
+      "triangles": 3968,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        2.07,
+        3.1445,
+        1.584
+      ],
+      "bounds_min_m": [
+        -2.07,
+        0.0,
+        -1.584
+      ],
+      "errors": [],
+      "id": "valley_dispatch",
+      "mip_levels_after_base": 7,
+      "sha256": "14785ade96ac4fad7ed38d4e360d06e40e2608bc74fee1ccb6a6ac9e68dea0a6",
+      "sockets": [
+        "socket_interact",
+        "socket_output"
+      ],
+      "surfaces": 1,
+      "triangles": 2188,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        1.554,
+        2.822,
+        1.12667
+      ],
+      "bounds_min_m": [
+        -1.554,
+        0.0,
+        -1.12667
+      ],
+      "errors": [],
+      "id": "valley_press",
+      "mip_levels_after_base": 7,
+      "sha256": "9fb887bd24f31b56eddf85aef51e52090c45a2b6372cddc2fcf15a17c9764174",
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "surfaces": 1,
+      "triangles": 2552,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        2.1655,
+        3.1585,
+        1.584
+      ],
+      "bounds_min_m": [
+        -2.1655,
+        0.0,
+        -1.584
+      ],
+      "errors": [],
+      "id": "valley_packhouse",
+      "mip_levels_after_base": 7,
+      "sha256": "54a34370221cc25dd5d1e305195e2f68c9b421ac98c670e608d1b671a8e83005",
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "surfaces": 1,
+      "triangles": 2544,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        1.29,
+        5.214,
+        1.35175
+      ],
+      "bounds_min_m": [
+        -1.29,
+        0.0,
+        -1.35175
+      ],
+      "errors": [],
+      "id": "valley_windpump",
+      "mip_levels_after_base": 7,
+      "sha256": "cdaadfc9ed526fdaecbf89641dd105f4188b995cb9a16f8f59f80c1f3afe1acb",
+      "sockets": [],
+      "surfaces": 2,
+      "triangles": 1724,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    },
+    {
+      "albedo_sample_R8": 209,
+      "bounds_max_m": [
+        2.35532,
+        2.931,
+        1.59025
+      ],
+      "bounds_min_m": [
+        -2.35532,
+        0.0,
+        -1.59025
+      ],
+      "errors": [],
+      "id": "valley_greenhouse",
+      "mip_levels_after_base": 7,
+      "sha256": "48fff74a12bfa666b3ebdaa40a0a42c5f4acf905fe0958466ad2af6dd2a3b075",
+      "sockets": [
+        "socket_interact"
+      ],
+      "surfaces": 1,
+      "triangles": 2052,
+      "unshaded_gpu_R8": [
+        255,
+        209
+      ]
+    }
+  ],
+  "mode": "graphical",
+  "import_exit_code": 0,
+  "probe_exit_code": 0
+}

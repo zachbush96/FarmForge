@@ -1,0 +1,91 @@
+{
+  "passed": 8,
+  "checks": [
+    "GLB chunks, lengths and embedded buffers",
+    "node hierarchy and finite transforms",
+    "indexed triangles, winding, normals, nonzero UV area, vertex tints",
+    "material and texture bindings",
+    "original source, atlas, model and engine SHA-256 agreement",
+    "sRGB PNG, filter and mip budget",
+    "sockets, rotor pivot and swept radius",
+    "ground and centered world bounds, category and size limits",
+    "preview integrity and dimensions",
+    "Godot report match"
+  ],
+  "overview_sha256": "5012128480622c5d502cb784a58b280dd5edd2ab132f97aa42b701f90b0bf79d",
+  "results": [
+    {
+      "id": "valley_delivery_van",
+      "sha256": "111ce254a6834181f08020b349387547c27fe15c349fb76198c0ec139c5e1892",
+      "status": "pass",
+      "triangles": 3344,
+      "bytes": 306004,
+      "preview_sha256": "6c3dd8b08dc1e120ed5ff6de176d8df23b2e53ad1dcd472a9847301ea8c93bad"
+    },
+    {
+      "id": "valley_water_tower",
+      "sha256": "5a4cbc34074cccb861fb44804d89bddd7cc597967fc346a2cfd650f1a43544f6",
+      "status": "pass",
+      "triangles": 2236,
+      "bytes": 205248,
+      "preview_sha256": "f4d8bb68bed0d1683c55295aa209d69b6851d46a7f938f213850d9c126d7472f"
+    },
+    {
+      "id": "valley_silo",
+      "sha256": "96c31a4957c7e6626cdb017e067ad4ebdbee9034f9895229b8c58dc06cd195b6",
+      "status": "pass",
+      "triangles": 3968,
+      "bytes": 325040,
+      "preview_sha256": "7f9250539fe2c7f58521b03db511bcf2fbdd8e541f0abb7bac0c9150ab046bdc"
+    },
+    {
+      "id": "valley_dispatch",
+      "sha256": "14785ade96ac4fad7ed38d4e360d06e40e2608bc74fee1ccb6a6ac9e68dea0a6",
+      "status": "pass",
+      "triangles": 2188,
+      "bytes": 215900,
+      "preview_sha256": "c0fd765ecc711c7aaf6ce319a305247d86cdeaa4c29b8f084bb61b09132277ce"
+    },
+    {
+      "id": "valley_press",
+      "sha256": "9fb887bd24f31b56eddf85aef51e52090c45a2b6372cddc2fcf15a17c9764174",
+      "status": "pass",
+      "triangles": 2552,
+      "bytes": 234448,
+      "preview_sha256": "41371337950d27c6f153632b5d46edbfb5a91692abdac59c85c8bed80165d20c"
+    },
+    {
+      "id": "valley_packhouse",
+      "sha256": "54a34370221cc25dd5d1e305195e2f68c9b421ac98c670e608d1b671a8e83005",
+      "status": "pass",
+      "triangles": 2544,
+      "bytes": 249192,
+      "preview_sha256": "6421447bc9cbac4fd5bfb58731d571c64685109454d54ba15741b65888c279b1"
+    },
+    {
+      "id": "valley_windpump",
+      "sha256": "cdaadfc9ed526fdaecbf89641dd105f4188b995cb9a16f8f59f80c1f3afe1acb",
+      "status": "pass",
+      "triangles": 1724,
+      "bytes": 173988,
+      "preview_sha256": "e3161e2619e506606342f64818595b926669f36dbc9c203bdedd5b565842d0b0"
+    },
+    {
+      "id": "valley_greenhouse",
+      "sha256": "48fff74a12bfa666b3ebdaa40a0a42c5f4acf905fe0958466ad2af6dd2a3b075",
+      "status": "pass",
+      "triangles": 2052,
+      "bytes": 204472,
+      "preview_sha256": "6241245772ccb055e76eaa84e885e5b4820ab97350517f6bdd3ec72671d5e1ed"
+    }
+  ],
+  "evidence_sha256": {
+    "manifest.json": "96e22c45f4bca21aa322007a70546c13588a8b3b223d9d9a3c12413aa7604020",
+    "reports/godot.json": "70902e4e13bdf19692b3586a25a0d4dd39e9cc359e68d7ab3fdbbaa420fac5f1",
+    "source/render.py": "32d961093e49a76564dcfdaf8811462d6f1b4ea8d703f6916b2528a613fedbd6",
+    "source/sheet.py": "8178e878b3ee6fa3e0dd0e31dc9bfd1b6cc883d212532b814d89b9024129e31e",
+    "probe.gd": "bba89a601fdb8c85e6475989a938e47151ca439ec47a97ddbae2c8604cf8b35f",
+    "test_import.py": "c18b2dc5ac7b9394f059ee3dd4b1d5dd7c4fd6c566cd086d3efb3557636648b6",
+    "validate.py": "93d7ce8f63e376e4d0dbb6e76dfc8730bf6902de8891973c1ce680025ef5245a"
+  }
+}

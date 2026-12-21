@@ -1,0 +1,6 @@
+# Keep source and evidence hashes stable across Windows and macOS checkouts.
+*.py text eol=lf
+*.gd text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.png binary
