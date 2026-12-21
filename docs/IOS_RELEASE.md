@@ -35,3 +35,7 @@ Run a physical landscape movement, purchase/cancel, station, haptics, background
 ## Finder metadata
 
 Strict verification rejects resource forks/FinderInfo on generated apps. Following [Apple QA1940](https://developer.apple.com/library/archive/qa/qa1940/_index.html), the helper removes only those attributes from its generated product, then creates a fresh private copy using `ditto --norsrc --qtn`. Quarantine and unrelated source metadata are preserved. Strict signature verification is still required on the staged app.
+
+## UIKit scene lifecycle
+
+The Godot 4.5.2 export uses an older application delegate. Recent UIKit runtimes can trap apps that do not adopt scene lifecycle. The export hook compiles `native/ios_scene.mm` into the existing generated plugin stub as Objective-C++, adds a single-scene manifest, attaches the engine-owned window and forwards active/background events. This keeps the engine and game save format unchanged. The generated project is disposable; maintain the original adapter/export hook instead of making an untracked Xcode-only fix. See the physical build 3 follow-up in the readiness report.

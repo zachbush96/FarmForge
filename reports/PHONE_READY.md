@@ -10,7 +10,7 @@ The bounded polish pass keeps the Cider Hollow art, layout, economy and save sch
 
 [First launch](../docs/media/phone-start.png) · [Standing purchase](../docs/media/phone-purchase.png) · [Exact failure reason](../docs/media/phone-failure.png) · [Compact layout](../docs/media/phone-small.png)
 
-These are actual Godot viewport captures with explicit simulated phone metrics, not physical iPhone screenshots. Captured gameplay source is `bf4c772edf0d7b5316ae17f76dc8e9d56c0bc43f`; the final game tree remains identical. Later local-tool fixes affect staging/signing only.
+These are actual Godot viewport captures with explicit simulated phone metrics, not physical iPhone screenshots. Captured gameplay source is `bf4c772edf0d7b5316ae17f76dc8e9d56c0bc43f`; farm scripts and art remain identical. The subsequent build 3 fix changes native lifecycle/export integration and the build stamp.
 
 ## Verification
 
@@ -29,7 +29,7 @@ The phone fixtures use the same production layout calculation with explicit disp
 
 The final normal route measured 9,972 frames, median 16.749ms and p95 19.772ms with the existing 60fps cap on Mac OpenGL. This is a desktop measurement, not phone performance proof. Reproduce with `tools/stations.sh play`, `tools/stations.sh touch`, `tools/stations.sh phone`, or `SIZE=667x375 PHONE_SIDE=0 PHONE_BOTTOM=0 tools/stations.sh phone`.
 
-## As-built iOS result
+## Initial prepared iOS result · build 2
 
 Godot 4.5.2 export and local Xcode 27.2 native compilation passed. The app is arm64, supports the iPhone device family and has minimum iOS 15.0. Version 0.2/build 2 was verified from the built Info.plist.
 
@@ -37,6 +37,16 @@ The existing Apple Development identity was retained. Xcode updated FarmForge's 
 
 Finder metadata on the generated product initially blocked strict verification. The local helper now stages a clean private copy outside the synced project, preserves quarantine, and verifies it strictly. Executable/PCK data bytes match the signed build. No signing check is bypassed.
 
-No phone was connected and no installation/launch was attempted in this turn. Pairing, Developer Mode, on-phone trust, actual input, haptics and performance remain physical-device gates. When the owner says **Phone ready**, resume from the private `build/PHONE_READY.md` handoff in the prepared local worktree, select only its saved named physical iPhone, verify eligibility, then use the guarded installer. Stop for normal owner prompts; no other device/account changes.
+No phone was connected and no installation/launch was attempted during preparation. Pairing, Developer Mode, on-phone trust, actual input, haptics and performance remain physical-device gates. When the owner says **Phone ready**, resume from the private `build/PHONE_READY.md` handoff in the prepared local worktree, select only its saved named physical iPhone, verify eligibility, then use the guarded installer. Stop for normal owner prompts; no other device/account changes.
 
 The public diff contains project code, documentation and game viewport images only. Generated Xcode projects/apps, signing material, private paths, device/account identifiers and local logs remain private. No reference footage or proprietary art entered this pass.
+
+## Physical deployment follow-up · build 3
+
+After the owner confirmed Phone ready, the installer matched only the saved named physical iPhone, verified Developer Mode/signing/profile eligibility, and installed 0.2/build 2. The owner completed the on-phone developer trust prompt. Launch then hit a real startup crash: UIKit's `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption` trapped before Godot initialized. Desktop tests and signing had not exercised that runtime requirement.
+
+Build 3 adds an original single-window `UIWindowSceneDelegate`, attaches Godot 4.5.2's existing window to the scene, and forwards active/background events to the existing application services. The export hook preserves plugin initialization and is idempotently tested. No engine upgrade, save reset or gameplay/economy/art change was required. The helper also accepts a paired USB phone when CoreDevice closes its transient tunnel, while retaining exact name/UDID, Developer Mode and signature checks.
+
+The corrected 0.2/build 3 compiled and development-signed successfully. The built scene manifest and linked Objective-C delegate class were checked. It was installed and launched on the same physical phone; independent process checks confirmed it remained running, and the owner confirmed that the farm was visible and staying open. The installer now checks that the live process survives startup instead of treating launch-command success alone as a pass.
+
+Only the selected phone was updated. No app-data erase, certificate/account switch or other-device action occurred. Private device logs/crash reports remain local. Physical gameplay feel, haptics and performance still require separate play validation; this follow-up establishes installation and visible persistent startup.
