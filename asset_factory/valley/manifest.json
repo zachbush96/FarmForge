@@ -1,0 +1,856 @@
+{
+  "license": "CC0-1.0",
+  "units": "metres",
+  "up": "+Y",
+  "front": "-Z",
+  "overview": "asset_factory/valley/reports/overview.png",
+  "unique_rgba8_mip_bytes": 87380,
+  "unshared_rgba8_mip_bytes": 699040,
+  "texture_budget_bytes": 33554432,
+  "assets": [
+    {
+      "id": "valley_delivery_van",
+      "path": "game/assets/valley/valley_delivery_van.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "equipment",
+      "sha256": "111ce254a6834181f08020b349387547c27fe15c349fb76198c0ec139c5e1892",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        1.646,
+        1.79,
+        3.192
+      ],
+      "max_dimensions_m": [
+        1.65,
+        1.9,
+        3.2
+      ],
+      "bounds_m": {
+        "min": [
+          -0.823,
+          0.0,
+          -1.596
+        ],
+        "max": [
+          0.823,
+          1.79,
+          1.596
+        ]
+      },
+      "sockets": [
+        "socket_driver",
+        "socket_cargo"
+      ],
+      "socket_positions_m": {
+        "socket_driver": [
+          0.0,
+          0.94,
+          -0.429
+        ],
+        "socket_cargo": [
+          0.0,
+          1.31,
+          0.841
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          1.49,
+          1.65,
+          3.02
+        ],
+        "center_m": [
+          0,
+          0.825,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 3344,
+      "triangle_budget": 6000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_delivery_van.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_water_tower",
+      "path": "game/assets/valley/valley_water_tower.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "buildings",
+      "sha256": "5a4cbc34074cccb861fb44804d89bddd7cc597967fc346a2cfd650f1a43544f6",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        2.68,
+        4.9105,
+        2.688
+      ],
+      "max_dimensions_m": [
+        2.8,
+        5,
+        2.8
+      ],
+      "bounds_m": {
+        "min": [
+          -1.34,
+          0.0,
+          -1.344
+        ],
+        "max": [
+          1.34,
+          4.9105,
+          1.344
+        ]
+      },
+      "sockets": [],
+      "socket_positions_m": {},
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          2.33,
+          4.1,
+          2.33
+        ],
+        "center_m": [
+          0,
+          2.05,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 2236,
+      "triangle_budget": 8000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_water_tower.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_silo",
+      "path": "game/assets/valley/valley_silo.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "buildings",
+      "sha256": "96c31a4957c7e6626cdb017e067ad4ebdbee9034f9895229b8c58dc06cd195b6",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        2.964,
+        4.9485,
+        2.971
+      ],
+      "max_dimensions_m": [
+        3,
+        5,
+        3
+      ],
+      "bounds_m": {
+        "min": [
+          -1.482,
+          0.0,
+          -1.4855
+        ],
+        "max": [
+          1.482,
+          4.9485,
+          1.4855
+        ]
+      },
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "socket_positions_m": {
+        "socket_input": [
+          0.0,
+          4.958,
+          0.0035
+        ],
+        "socket_output": [
+          0.0,
+          0.601,
+          -1.4885
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          2.59,
+          4.14,
+          2.59
+        ],
+        "center_m": [
+          0,
+          2.07,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 3968,
+      "triangle_budget": 8000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_silo.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_dispatch",
+      "path": "game/assets/valley/valley_dispatch.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "buildings",
+      "sha256": "14785ade96ac4fad7ed38d4e360d06e40e2608bc74fee1ccb6a6ac9e68dea0a6",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        4.14,
+        3.1445,
+        3.168
+      ],
+      "max_dimensions_m": [
+        4.2,
+        3.2,
+        3.2
+      ],
+      "bounds_m": {
+        "min": [
+          -2.07,
+          0.0,
+          -1.584
+        ],
+        "max": [
+          2.07,
+          3.1445,
+          1.584
+        ]
+      },
+      "sockets": [
+        "socket_interact",
+        "socket_output"
+      ],
+      "socket_positions_m": {
+        "socket_interact": [
+          1.08,
+          1.077,
+          -1.571
+        ],
+        "socket_output": [
+          -0.489,
+          0.48,
+          -1.579
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          3.96,
+          2.21,
+          3.01
+        ],
+        "center_m": [
+          0,
+          1.105,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 2188,
+      "triangle_budget": 8000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_dispatch.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_press",
+      "path": "game/assets/valley/valley_press.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "equipment",
+      "sha256": "9fb887bd24f31b56eddf85aef51e52090c45a2b6372cddc2fcf15a17c9764174",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        3.108,
+        2.822,
+        2.253345
+      ],
+      "max_dimensions_m": [
+        3.2,
+        2.9,
+        2.4
+      ],
+      "bounds_m": {
+        "min": [
+          -1.554,
+          0.0,
+          -1.126672
+        ],
+        "max": [
+          1.554,
+          2.822,
+          1.126672
+        ]
+      },
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "socket_positions_m": {
+        "socket_input": [
+          0.593,
+          2.841,
+          0.245172
+        ],
+        "socket_output": [
+          -0.96,
+          0.521,
+          -1.127828
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          3.01,
+          1.53,
+          2.1
+        ],
+        "center_m": [
+          0,
+          0.765,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 2552,
+      "triangle_budget": 6000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_press.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_packhouse",
+      "path": "game/assets/valley/valley_packhouse.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "buildings",
+      "sha256": "54a34370221cc25dd5d1e305195e2f68c9b421ac98c670e608d1b671a8e83005",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        4.331,
+        3.1585,
+        3.168
+      ],
+      "max_dimensions_m": [
+        4.4,
+        3.2,
+        3.2
+      ],
+      "bounds_m": {
+        "min": [
+          -2.1655,
+          0.0,
+          -1.584
+        ],
+        "max": [
+          2.1655,
+          3.1585,
+          1.584
+        ]
+      },
+      "sockets": [
+        "socket_input",
+        "socket_output"
+      ],
+      "socket_positions_m": {
+        "socket_input": [
+          1.347,
+          0.48,
+          -1.573
+        ],
+        "socket_output": [
+          -1.302,
+          0.48,
+          -1.573
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          4.13,
+          2.21,
+          3.01
+        ],
+        "center_m": [
+          0,
+          1.105,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 2544,
+      "triangle_budget": 8000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_packhouse.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_windpump",
+      "path": "game/assets/valley/valley_windpump.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "equipment",
+      "sha256": "cdaadfc9ed526fdaecbf89641dd105f4188b995cb9a16f8f59f80c1f3afe1acb",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        2.58,
+        5.214,
+        2.7035
+      ],
+      "max_dimensions_m": [
+        2.8,
+        5.3,
+        2.8
+      ],
+      "bounds_m": {
+        "min": [
+          -1.29,
+          0.0,
+          -1.35175
+        ],
+        "max": [
+          1.29,
+          5.214,
+          1.35175
+        ]
+      },
+      "sockets": [],
+      "socket_positions_m": {},
+      "animations": [],
+      "moving_parts": [
+        {
+          "node": "rotor",
+          "pivot_m": [
+            0.0,
+            3.924,
+            -1.03925
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          1.84,
+          3.96,
+          1.84
+        ],
+        "center_m": [
+          0,
+          1.98,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 1724,
+      "triangle_budget": 6000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_windpump.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    },
+    {
+      "id": "valley_greenhouse",
+      "path": "game/assets/valley/valley_greenhouse.glb",
+      "version": 2,
+      "license": "CC0-1.0",
+      "category": "buildings",
+      "sha256": "48fff74a12bfa666b3ebdaa40a0a42c5f4acf905fe0958466ad2af6dd2a3b075",
+      "generator": "asset_factory/valley/source/generate.py",
+      "source_hash": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4",
+      "sources": [
+        {
+          "path": "asset_factory/valley/source/generate.py",
+          "sha256": "6e096bdf7a1d72e9772f02804a47e6186e5e2cfa6a9478486b0e719cceec6ec4"
+        },
+        {
+          "path": "asset_factory/valley/source/mesh.py",
+          "sha256": "c117258e5d3c357c78b67f1468800f9ccc6758f1bd13b6fab1cfe9a067a5c2a1"
+        },
+        {
+          "path": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2"
+        }
+      ],
+      "dimensions_m": [
+        4.710636,
+        2.931,
+        3.180498
+      ],
+      "max_dimensions_m": [
+        4.8,
+        3,
+        3.2
+      ],
+      "bounds_m": {
+        "min": [
+          -2.355318,
+          0.0,
+          -1.590249
+        ],
+        "max": [
+          2.355318,
+          2.931,
+          1.590249
+        ]
+      },
+      "sockets": [
+        "socket_interact"
+      ],
+      "socket_positions_m": {
+        "socket_interact": [
+          0.0,
+          0.302,
+          -1.551876
+        ]
+      },
+      "animations": [],
+      "moving_parts": [],
+      "collision": {
+        "shape": "BoxShape3D",
+        "size_m": [
+          4.56,
+          1.81,
+          2.94
+        ],
+        "center_m": [
+          0,
+          0.905,
+          0
+        ],
+        "embedded": false
+      },
+      "triangle_count": 2052,
+      "triangle_budget": 8000,
+      "material_count": 1,
+      "materials": [
+        "orchard_enamel"
+      ],
+      "texture_count": 1,
+      "textures": [
+        {
+          "source": "asset_factory/valley/source/orchard.png",
+          "sha256": "b17e58b3c86b9c37b23cea12644bb190ed3ff0bd59cdd0d1bfea3c9eb24a44a2",
+          "size": [
+            128,
+            128
+          ],
+          "format": "PNG",
+          "role": "baseColor",
+          "color_space": "sRGB",
+          "alpha": false,
+          "rgba8_mip_bytes": 87380
+        }
+      ],
+      "preview_path": "asset_factory/valley/reports/valley_greenhouse.png",
+      "compatibility": {
+        "engine": "4.5.2-stable (official)",
+        "method": "gl_compatibility",
+        "mode": "graphical",
+        "import_and_instantiation": "pass",
+        "report": "asset_factory/valley/reports/godot.json"
+      }
+    }
+  ]
+}
