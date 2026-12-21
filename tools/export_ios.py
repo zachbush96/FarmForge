@@ -5,6 +5,9 @@ an authorized local team. Requires official matching iOS export templates.
 import os
 from pathlib import Path
 import subprocess
+import sys
+sys.dont_write_bytecode = True
+from ios_scene import apply_scene_bridge
 
 root = Path(__file__).resolve().parents[1]
 godot = os.environ.get("FARMFORGE_GODOT", "godot")
@@ -22,4 +25,6 @@ try:
                              "--export-debug", "iOS", str(output)])
 finally:
     preset.write_text(original)
+if result.returncode == 0:
+    apply_scene_bridge(output.parent, root / "native/ios_scene.mm")
 raise SystemExit(result.returncode)

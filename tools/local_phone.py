@@ -14,6 +14,7 @@ import plistlib
 import re
 import subprocess as sp
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
@@ -194,11 +195,17 @@ def prepare():
     print("No installation performed. Private state/logs are under ignored build/.")
 
 
+def reachable_phone(phone):
+    # CoreDevice tunnels may close between commands even over a paired USB link.
+    connection = phone.get("connectionProperties", {})
+    return connection.get("pairingState") == "paired" and (connection.get("tunnelState") == "connected" or connection.get("transportType") == "wired")
+
+
 def install(name):
     state = json.loads(STATE.read_text())
     if output("git", "rev-parse", "HEAD:game").decode().strip() != state["game_tree"] or sp.run(["git", "diff", "--quiet", "HEAD", "--", "game"], cwd=ROOT).returncode:
         raise SystemExit("Game source changed; rerun prepare and verify before installation.")
-    matches = [p for p in devices() if p.get("deviceProperties", {}).get("name") == name and p.get("hardwareProperties", {}).get("deviceType") == "iPhone" and p.get("hardwareProperties", {}).get("reality") == "physical" and p.get("connectionProperties", {}).get("pairingState") == "paired" and p.get("connectionProperties", {}).get("tunnelState") == "connected"]
+    matches = [p for p in devices() if p.get("deviceProperties", {}).get("name") == name and p.get("hardwareProperties", {}).get("deviceType") == "iPhone" and p.get("hardwareProperties", {}).get("reality") == "physical" and reachable_phone(p)]
     if len(matches) != 1:
         raise SystemExit("The exact named physical iPhone must be uniquely connected, trusted and unlocked. No other device selected.")
     phone = matches[0]
@@ -242,7 +249,7 @@ def install(name):
     state["status"] = "development-signed; selected phone eligible"
     save(state)
     # Revalidate presence immediately before touching only the selected device.
-    if not any(p["identifier"] == phone["identifier"] and p.get("connectionProperties", {}).get("tunnelState") == "connected" for p in devices()):
+    if not any(p["identifier"] == phone["identifier"] and reachable_phone(p) for p in devices()):
         raise SystemExit("Selected phone disconnected before install; signed build retained.")
     if run(["xcrun", "devicectl", "device", "install", "app", "--device", phone["identifier"], str(staged), "--json-output", str(BUILD / "local-phone-install.json")], "local-phone-install.log", 180):
         raise SystemExit("Installation did not confirm success. Check selected-device installed apps before retrying; see private install log.")
@@ -250,7 +257,19 @@ def install(name):
     save(state)
     if run(["xcrun", "devicectl", "device", "process", "launch", "--device", phone["identifier"], "--terminate-existing", BUNDLE, "--json-output", str(BUILD / "local-phone-launch.json")], "local-phone-launch.log", 60):
         raise SystemExit("App installed; launch needs owner trust/Developer Mode action. Do not reinstall blindly.")
-    print("Installed and launched the verified development build on the exact named iPhone. Physical gameplay checks still remain.")
+    launch = json.loads((BUILD / "local-phone-launch.json").read_text())
+    pid = launch.get("result", {}).get("process", {}).get("processIdentifier")
+    time.sleep(2)
+    check_path = BUILD / "local-phone-running.json"
+    if not pid or run(["xcrun", "devicectl", "device", "info", "processes", "--device", phone["identifier"], "--filter", "processIdentifier == " + str(pid), "--json-output", str(check_path)], "local-phone-running.log", 30):
+        raise SystemExit("App installed; persistent startup could not be verified. Inspect launch/process logs before retrying.")
+    running = json.loads(check_path.read_text()).get("result", {}).get("runningProcesses", [])
+    if not any(p.get("processIdentifier") == pid for p in running):
+        raise SystemExit("Installed app exited during startup. Inspect its console/crash report; do not reinstall blindly.")
+    state["launch_performed"] = True
+    state["live_process_verified"] = True
+    save(state)
+    print("Installed and launched the verified development build on the exact named iPhone; live process verified. Physical gameplay checks still remain.")
 
 
 def main():
