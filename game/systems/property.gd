@@ -76,9 +76,9 @@ func built()->int:
 func targets()->Dictionary: return Catalog.next_goal(spec.number)
 func requirement()->String:
  var req=targets()
- if built()<req.work: return "Buy %d more upgrades here"%(req.work-built())
- if contracts<req.orders: return "Complete %d more orders"%(req.orders-contracts)
- if sold<req.sales: return "Sell %d more items here"%(req.sales-sold)
+ if built()<req.work: return "Buy "+Catalog.count(req.work-built(),"more upgrade")+" here"
+ if contracts<req.orders: return "Complete "+Catalog.count(req.orders-contracts,"more order")
+ if sold<req.sales: return "Sell "+Catalog.count(req.sales-sold,"more item")+" here"
  return ""
 
 func contract_title()->String:
@@ -102,7 +102,7 @@ func dependencies(id:String)->String:
  if id=="rail" and not levels.manager: return "Hire a manager first"
  if id=="manager":
   if levels.crew<2 or not levels.haul: return "Needs 2 pickers and a truck"
-  if sold<50: return "Sell %d more items"%(50-sold)
+  if sold<50: return "Sell "+Catalog.count(50-sold,"more item")
  return ""
 
 func price(id:String)->int:

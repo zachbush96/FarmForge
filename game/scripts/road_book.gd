@@ -374,7 +374,7 @@ func launch():
   redraw.call_deferred(generation,1,0)
 
 func town(r):
- var headline=note("%d stores    •    %s/min    •    %d managers"%[r.outlets,Cat.money(r.store_rate),r.managers])
+ var headline=note("%s    •    %s/min    •    %s"%[Cat.count(r.outlets,"store"),Cat.money(r.store_rate),Cat.count(r.managers,"manager")])
  headline.add_theme_color_override("font_color",ui.GOLD)
  if r.outlets<r.shop_limit():
   var site=Cat.outlet(r.outlets+1)
@@ -421,7 +421,7 @@ func update_store(s,r):
  if n==due: offer.text="Hire & open   •   "+Cat.exact(due)
  elif n: offer.text="Pay "+Cat.exact(n)+"    •    "+Cat.money(due)+" left"
  else: offer.text="Save up    •    "+Cat.exact(due)+" left"
- terms.text="%s of %s paid    •    %d permits left"%[Cat.exact(price-due),Cat.exact(price),r.shop_limit()-r.outlets]
+ terms.text="%s of %s paid    •    %s left"%[Cat.exact(price-due),Cat.exact(price),Cat.count(r.shop_limit()-r.outlets,"permit")]
  records.outlet={"pay":n}
 
 func open_store():
@@ -561,6 +561,6 @@ func tick(panel,dt:float):
   update_meter("job",lot.progress)
   var product=Cat.money(lot.price_made()) if lot.levels.press else "needs a workshop"
   output.text="%s %s   •   %s %s\n%d on pallet   /   %d in workshop   /   %d for sale"%[lot.spec.crop,Cat.money(lot.price_raw()),lot.spec.product,product,lot.pallet.harvest,lot.hopper,lot.units()]
-  total.text="%d sold   •   %d orders   •   %s earned"%[lot.sold,lot.contracts,Cat.money(lot.earned)]
+  total.text="%d sold   •   %s   •   %s earned"%[lot.sold,Cat.count(lot.contracts,"order"),Cat.money(lot.earned)]
   if train: train.text="Train in %ds   •   %d/%d crates   •   %s each"%[ceili(lot.rail_time()-lot.rail_clock),lot.freight,lot.rail_limit(),Cat.money(lot.rail_price())]
  elif records: update_purchases(s,r)

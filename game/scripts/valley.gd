@@ -213,7 +213,7 @@ func hint(farm,id:String)->String:
    return "%d in  •  %s worth %s"%[lot.hopper,lot.spec.product,Cat.money(lot.price_made())]
   "pallet":
    if lot.pack.harvest>=farm.sim.capacity: return "Full  •  visit the market"
-   return "Pallet  •  %d crops ready"%lot.pallet.harvest
+   return "Pallet  •  "+Cat.count(lot.pallet.harvest,"crop")+" ready"
  return ""
 
 func views(farm)->Array:
@@ -352,7 +352,7 @@ func receipts(farm):
    "train":
     if train:
      pads.pulse("dock")
-     order_toast="Train  •  %d crates  +%s"%[r.amount,Cat.money(r.revenue)]
+     order_toast="Train  •  %s  +%s"%[Cat.count(r.amount,"crate"),Cat.money(r.revenue)]
      toast_time=2.6
      farm.cargo.move(farm,"cash",train.input_at(),"till",r.revenue)
      farm.troupe.play(farm,"buy")

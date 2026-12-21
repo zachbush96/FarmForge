@@ -79,6 +79,9 @@ const PARTNERS=["Railway café","Hilltop fair","Valley grocer","Harbor kitchen",
 static func money(dollars:int)->String:
  return "$"+compact(dollars)
 
+static func count(n:int,noun:String)->String:
+ return str(n)+" "+noun+("" if n==1 else "s")
+
 static func compact(n:int)->String:
  if n<10000: return str(n)
  for unit in [[1000000000000,"T"],[1000000000,"B"],[1000000,"M"],[1000,"k"]]:
