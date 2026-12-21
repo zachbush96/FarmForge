@@ -26,7 +26,8 @@ func mark(tag):
 func steer(v):
  for key in [KEY_W,KEY_A,KEY_S,KEY_D]:
   var down=bool({KEY_W:v.y<-.12,KEY_S:v.y>.12,KEY_A:v.x<-.12,KEY_D:v.x>.12}[key])
-  if held.get(key,false)!=down:
+  # macOS can release physical keys between events when a window loses focus.
+  if held.get(key,false)!=down or (down and not Input.is_physical_key_pressed(key)):
    held[key]=down
    var e=InputEventKey.new(); e.physical_keycode=key; e.keycode=key; e.pressed=down
    Input.parse_input_event(e)

@@ -19,6 +19,7 @@ class Pile:
  var size: float
  var bundle: int
  var carried: bool
+ var height_limit := 2.65
  var layers: Array[String] = []
  var counts := {}
  var landing := 0.0
@@ -72,7 +73,7 @@ class Pile:
  func step() -> float:
   # Only compress very tall loads. Single layers retain their silhouette.
   var rows_used := ceili(float(layers.size()) / (cols * rows))
-  return minf(stride.y, (8.35 if carried else 2.65) / maxi(1, rows_used))
+  return minf(stride.y, (8.35 if carried else height_limit) / maxi(1, rows_used))
 
  func pose(index:int) -> Transform3D:
   index = clampi(index, 0, limit - 1)
@@ -128,6 +129,8 @@ func setup(farm, counter_top:Vector3, till_top:Vector3, counter_yaw:float=0.0):
  piles.wallet = Pile.new(Vector3.ZERO, 0, 32, Vector2i.ONE, Vector3(0,.251,0), 1, true, true)
  piles.worker = Pile.new(Vector3.ZERO, 0, 20, Vector2i.ONE, Vector3(0,.315,0), .90, false, true)
  piles.market = Pile.new(counter_top, counter_yaw, 100, Vector2i(3,2), Vector3(.765,.255,.43), .77)
+ # Keep the hired cashier visible behind a fully stocked counter.
+ piles.market.height_limit = 1.57
  piles.till = Pile.new(till_top, counter_yaw, 36, Vector2i(2,2), Vector3(.706,.188,.464), .80, true)
  _models(farm)
  tick(farm, 0)

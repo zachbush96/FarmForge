@@ -19,6 +19,7 @@ var pad := Panel.new()
 var thumb := Panel.new()
 var sheet := ColorRect.new()
 var sheet_panel := PanelContainer.new()
+var head:HBoxContainer
 var sheet_scroll := ScrollContainer.new()
 var page := VBoxContainer.new()
 var finger := -1
@@ -193,13 +194,23 @@ func setup(f):
  frame.border_color=Color("faf4ce")
  frame.set_border_width_all(3)
  sheet_panel.add_theme_stylebox_override("panel",frame)
- sheet_panel.add_child(sheet_scroll)
+ # Purchases give feedback above the scrolling list, even on a short phone.
+ var body=VBoxContainer.new()
+ body.add_theme_constant_override("separation",8)
+ sheet_panel.add_child(body)
+ head=HBoxContainer.new()
+ body.add_child(head)
+ status=Label.new()
+ label(body,status,"",20,PAPER)
+ status.custom_minimum_size.y=41
+ body.add_child(sheet_scroll)
+ sheet_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
  sheet_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  sheet_scroll.follow_focus=true
  sheet_scroll.add_child(page)
  page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  page.add_theme_constant_override("separation",10)
- get_viewport().size_changed.connect(layout)
+ get_viewport().size_changed.connect(viewport_changed)
  apply()
  tick(f,0)
 
@@ -209,6 +220,11 @@ static func touch_scale(pixel_scale:float,screen_scale:float)->float:
 
 func display_metrics()->Dictionary:
  return {"mobile":OS.get_name() in ["iOS","Android"],"area":Rect2(DisplayServer.get_display_safe_area()),"scale":DisplayServer.screen_get_scale()}
+
+func viewport_changed():
+ # A touch held through rotation belongs to the old coordinate system.
+ stop()
+ farm.cancel_station_intent()
 
 func layout():
  var size=get_viewport().get_visible_rect().size
@@ -235,6 +251,10 @@ func layout():
  thumb.size=Vector2.ONE*radius*.83
  var edge=radius+float(pref("inset",42))
  origin=Vector2(safe.size.x-edge if right else edge,safe.size.y-edge)
+ if pref("fixed",false) and edge+radius+12>safe.size.x-217:
+  # At the widest inset a fixed thumb may reach across a narrow phone.
+  ride.position.y=origin.y-radius-82
+  station_buy.position.y=ride.position.y-76
  var compact=safe.size.x<770
  farm_button.text="" if compact else "Farm"
  farm_button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if compact else HORIZONTAL_ALIGNMENT_LEFT
@@ -246,7 +266,8 @@ func layout():
  place_pad()
 
 func layout_sheet(bounds:Rect2):
- var wanted=page.get_combined_minimum_size()+Vector2(46,38)
+ var wanted=page.get_combined_minimum_size()+Vector2(46,46+head.get_combined_minimum_size().y)
+ if status.visible: wanted.y+=status.get_combined_minimum_size().y+8
  var width=minf(681,bounds.size.x/ui_scale-26)
  sheet_panel.scale=Vector2.ONE*ui_scale
  sheet_panel.size=Vector2(width,minf(wanted.y,bounds.size.y/ui_scale-26))
@@ -337,7 +358,10 @@ func _input(e):
   get_viewport().set_input_as_handled()
 
 func move_stick(point:Vector2):
- var v=(control_point(point)-origin)/(pad.size.x*.4)
+ # A floating stick's graphic can be clamped away from the screen edge.
+ # Measure the actual drag from the finger, so the direction stays correct.
+ var base=origin if pref("fixed",false) else control_point(pressed_at)
+ var v=(control_point(point)-base)/(pad.size.x*.4)
  var dead=float(pref("dead",.13))
  farm.joystick=v.normalized()*clampf((v.length()-dead)/(1-dead)*pref("gain",1.0),0,1)
  place_pad()
@@ -380,10 +404,11 @@ func begin(title:String):
  sheet.show()
  for button in safe.find_children("*","Button",true,false):
   button.focus_mode=Control.FOCUS_NONE
- for child in page.get_children():
-  page.remove_child(child)
-  child.queue_free()
- var head=line()
+ for body in [head,page]:
+  for child in body.get_children():
+   body.remove_child(child)
+   child.queue_free()
+ status.hide()
  var name_label=Label.new()
  label(head,name_label,title,28,PAPER)
  name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -502,9 +527,7 @@ func show_farm(tab:int=0):
  var tabs=line()
  for i in range(3):
   action(tabs,["Upgrades","Team","Saves"][i],show_farm.bind(i),Button.new(),GOLD if tab==i else Color("daeddb"))
- status=Label.new()
- label(page,status,"",20,PAPER)
- status.custom_minimum_size.y=48
+ status.show()
  if tab==0:
   store_button("worker","Hire hands","2 pickers and a driver")
   store_button("capacity","Pack +8","Carry %d items"%(s.capacity+8))

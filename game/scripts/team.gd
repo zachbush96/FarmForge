@@ -4,6 +4,7 @@ extends RefCounted
 var cutters:Array[Node3D]=[]
 var targets=[-1,-1]
 var cooldowns=[0.0,0.0]
+var picked=[0,0]
 var arrival_age=10.0
 var transfer_clock=0.0
 var loading=false
@@ -21,6 +22,7 @@ func restore(farm):
  farm.worker_target=-1
  targets=[-1,-1]
  cooldowns=[.3,.55]
+ picked=[0,0]
  var actors=[farm.worker,cutters[0],cutters[1]]
  for i in range(3):
   actors[i].position=farm.PALLET+Vector3(1.55,0,1.45-i*1.45)
@@ -74,13 +76,18 @@ func find_crop(farm,node:Node3D,kind:String,hand:int=-1)->int:
   if not ripe(farm,i) or i==farm.worker_target or i in targets: continue
   if not kind.is_empty() and farm.sim.crops[i].type!=kind: continue
   var pos=farm.crops[i].position
-  # Leave the player's immediate path free. Cutters can reach the near beds
-  # from the pallet. The driver can also travel through the newly opened gate.
-  if hand>=0 and pos.z< -7: continue
   var cost=node.position.distance_to(pos)
   if hand>=0:
    if (i%6<3)!=(hand==0): cost+=5.5
    cost+=.15*pos.distance_to(farm.PALLET)
+   # When both fields are open, rotate one picker through all three rows of
+   # products. A nearest-only search starves the garden as corn regrows.
+   if farm.sim.unlocked and kind.is_empty():
+    var wanted="corn"
+    if hand==1:
+     var phase=picked[hand]%12
+     wanted="wheat" if phase<6 else "carrot" if phase<9 else "tomato"
+    if farm.sim.crops[i].type==wanted: cost-=33.0
   if pos.distance_to(farm.player.position)<2.6: cost+=14
   if cost<best:
    best=cost
@@ -104,6 +111,7 @@ func tick_cutter(farm,dt:float,hand:int):
  var pos=farm.crops[index].position
  if not walk(node,pos,s.worker_speed()*dt,dt,.62): return
  if s.harvest(index,s.pallet,s.PALLET_CAPACITY):
+  picked[hand]+=1
   farm.troupe.action(farm,node,"harvest")
   farm.cargo.move(farm,s.crops[index].type,pos+Vector3.UP,"pallet")
   farm.stations.pulse("pallet")
@@ -132,10 +140,15 @@ func tick_driver(farm,dt:float):
  var has_output=s.mill.flour>0
  var pile=pallet_kind(s)
  var mixed=held>bag.wheat
- if milling and not mixed and ((held>0 and can_take and (held>=limit or not loading)) or (has_output and held<limit)):
+ var send_wheat=held>0 and can_take and (held>=limit or not loading or pile.is_empty())
+ if milling and not mixed and (send_wheat or (has_output and held<limit)):
   station="mill"
-  reason="Collecting flour" if has_output else "Supplying mill"
-  dest=farm.MILL_IN if bag.wheat>0 else farm.MILL_OUT
+  var deliver=bag.wheat>0 and can_take
+  reason="Supplying mill" if deliver else "Collecting flour"
+  dest=farm.MILL_IN if deliver else farm.MILL_OUT
+ elif milling and not mixed and not can_take and s.mill.flour<20:
+  farm.worker_reason="Waiting for mill space"
+  return
  elif held<limit and (not mixed or not milling) and (held==0 or loading) and (not milling or can_take):
   if not pile.is_empty() and (loading or held==0):
    reason="Loading the pallet"
@@ -154,6 +167,7 @@ func tick_driver(farm,dt:float):
    elif held==0:
     farm.worker_reason="Waiting for ripe crops"
     return
+ if station!="crop": farm.worker_target=-1
  if station=="market":
   loading=false
   if held==0:
@@ -182,7 +196,13 @@ func tick_driver(farm,dt:float):
   return
  loading=false
  var prior=bag.duplicate()
- if s.worker_transfer(station,1)>0:
+ # When full, clear finished flour before giving up any raw wheat.
+ var moved=0
+ if station=="market" and milling and bag.flour>0:
+  moved=s.transfer_up_to(bag,s.market,"flour",s.MARKET_CAPACITY,1)
+ else:
+  moved=s.worker_transfer(station,1)
+ if moved>0:
   farm.troupe.action(farm,driver,"deposit")
   for key in s.GOODS:
    if prior[key]>bag[key]:

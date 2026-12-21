@@ -37,6 +37,27 @@ func touch(i,point,down,cancel=false):
  e.index=i;e.position=point;e.pressed=down;e.canceled=cancel
  root.push_input(e,true)
 
+func thumb_reach_checks():
+ var c=farm.controls
+ var edge=c.safe.get_global_transform()*Vector2(4,c.safe.size.y*.72)
+ touch(9,edge,true)
+ var drag=InputEventScreenDrag.new()
+ drag.index=9
+ drag.position=edge+Vector2(36,-26)*c.ui_scale
+ root.push_input(drag,true)
+ check(farm.joystick.x>0 and farm.joystick.y<0,"floating stick follows an inward drag at the edge")
+ touch(9,drag.position,false,true)
+ c.prefs.set_value("controls","fixed",true)
+ c.prefs.set_value("controls","radius",100)
+ c.prefs.set_value("controls","inset",80)
+ for hand in [true,false]:
+  c.prefs.set_value("controls","right",hand)
+  c.layout()
+  for button in [c.station_buy,c.ride]:
+   check(not c.pad.get_global_rect().intersects(button.get_global_rect()) and c.usable_bounds.encloses(button.get_global_rect()),"widest stick clears "+button.text+" on either hand")
+ for key in ["fixed","radius","inset","right"]: c.prefs.erase_section_key("controls",key)
+ c.layout()
+
 func play():
  farm=load("res://scenes/farm.tscn").instantiate()
  var previous=farm.controls
@@ -52,6 +73,7 @@ func play():
   return
  check(farm.sim.money==0 and farm.sim.capacity==12,"fresh phone-fixture save")
  layout_checks()
+ thumb_reach_checks()
  mark("phone-start")
  await click("Settings")
  layout_checks()
@@ -68,6 +90,12 @@ func play():
  check(farm.controls.sheet.visible and farm.sim.money==36 and farm.controls.purchase_feedback=="Need $9 more","phone failure keeps exact shortfall and open sheet")
  layout_checks()
  mark("phone-failure")
+ await click("Mill power")
+ check(farm.controls.purchase_feedback=="Need $4 more","last row shows the outstanding balance")
+ for pinned in [farm.controls.status,farm.controls.head]:
+  var rect=pinned.get_global_rect()
+  check(farm.controls.sheet_panel.get_global_rect().encloses(rect) and rect.end.y<=farm.controls.sheet_scroll.get_global_rect().position.y,"close button and balance stay above the list")
+ mark("phone-scroll")
  await click("Done")
  await go(-1,7.7)
  var money_before=farm.sim.money

@@ -44,6 +44,7 @@ func run():
  dwell_checks()
  success_feedback_checks()
  lifecycle_checks()
+ crew_checks()
  installment_checks()
  await input_checks()
  view_checks()
@@ -349,6 +350,21 @@ func lifecycle_checks():
  farm.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
  settle(1)
  check(farm.sim.money==100,"resume cannot complete stale purchase")
+ farm.sim.market.corn=8
+ farm.sim.crops[0].growth=0.
+ farm.sim.mill.wheat=4
+ farm.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+ farm.paused_at-=6.1
+ farm.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+ farm.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+ check(farm.station_suspended,"focus alone cannot end application suspension")
+ farm.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+ check(farm.sim.cash==24 and farm.sim.crops[0].growth>.70 and farm.sim.mill.flour==1,"backgrounding advances sales, crops and milling")
+ var resumed=stable(farm.sim)
+ farm.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+ check(stable(farm.sim)==resumed and farm.station_latched,"duplicate resume never awards twice or restarts funding")
+ var written=JSON.parse_string(FileAccess.get_file_as_string(farm.save_path()))
+ check(written.cash==24 and written.market.corn==0 and written.mill.flour==1,"resume persisted the updated balances")
  fresh_fixture()
  farm.sim.money=100
  farm.sim.unlocked=true
@@ -381,6 +397,43 @@ func lifecycle_checks():
  farm.sim.money=100
  settle(.4)
  check(farm.sim.money==100,"slot switch cannot inherit dwell progress")
+
+func crew_checks():
+ fresh_fixture()
+ var s=farm.sim
+ s.worker=true
+ s.unlocked=true
+ farm.team.restore(farm)
+ var seen={}
+ for frame in range(900):
+  s.tick(.1)
+  farm.team.tick(farm,.1)
+  for kind in s.GOODS:
+   if s.pallet[kind]+s.market[kind]+s.worker_bag[kind]>0: seen[kind]=true
+ check(seen.has("tomato") and seen.has("carrot"),"all crops reaches both unlocked garden products")
+ check(seen.has("corn") and seen.has("wheat"),"opening the garden still supplies both starter crops")
+ fresh_fixture()
+ s=farm.sim
+ s.worker=true
+ s.worker_job="mill"
+ farm.team.restore(farm)
+ farm.team.job="mill"
+ farm.team.loading=true
+ s.worker_bag.wheat=1
+ farm.worker.position=farm.MILL_IN
+ farm.team.tick_driver(farm,.1)
+ check(s.mill.wheat==1 and s.total(s.worker_bag)==0,"driver supplies a single loose wheat to the mill even with no pallet stock")
+ s.mill.wheat=20
+ s.mill.flour=20
+ s.worker_bag.wheat=1
+ farm.worker.position=farm.MILL_OUT
+ farm.team.transfer_clock=0.
+ farm.team.tick_driver(farm,.1)
+ check(s.worker_bag.flour==1 and s.mill.flour==19,"driver clears a full mill through the flour shelf")
+ farm.worker.position=farm.MARKET
+ farm.team.transfer_clock=0.
+ farm.team.tick_driver(farm,.1)
+ check(s.market.flour==1 and s.worker_bag.wheat==1,"finished flour leaves before raw wheat")
 
 func key_event(code:int,pressed:bool,echo:bool=false):
  var e=InputEventKey.new()

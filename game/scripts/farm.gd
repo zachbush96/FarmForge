@@ -71,6 +71,7 @@ var station_latched:bool=false
 var station_success:bool=false
 var station_clock:float=0
 var station_suspended:bool=false
+var paused_at:float=-1.0
 var station_paid:int=0
 var station_volume:int=0
 var station_total:int=0
@@ -499,25 +500,38 @@ func load_game():
   var decoder=JSON.new()
   var data=decoder.data if decoder.parse(FileAccess.get_file_as_string(save_path()))==OK else null
   if data is Dictionary and sim.restore(data):
-   var seconds=maxf(0,Time.get_unix_time_from_system()-float(data.get("saved_at",Time.get_unix_time_from_system())))
-   var summary=sim.offline(seconds)
-   notice="Away %.0fs • $%d sales • %d flour"%[seconds,summary.revenue,summary.flour_produced]
-   save_game()
+   apply_away(float(data.get("saved_at",Time.get_unix_time_from_system())))
   else:
    protected_slot=true
    notice="Unreadable save • switch slots"
+func apply_away(since:float):
+ if protected_slot: return
+ var seconds=maxf(0,Time.get_unix_time_from_system()-since)
+ var summary=sim.offline(seconds)
+ if seconds>=1:
+  notice="Away %.0fs • $%d sales • %d flour"%[seconds,summary.revenue,summary.flour_produced]
+ save_game()
+
 func _notification(what):
  if not initialized: return
- if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: save_game()
- if what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_APPLICATION_RESUMED:
-  music.suspend(false)
-  station_suspended=false
+ if what==NOTIFICATION_WM_CLOSE_REQUEST and paused_at<0: save_game()
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
   music.suspend(true)
   station_suspended=true
   cancel_station_intent()
   joystick=Vector2.ZERO
   velocity=Vector3.ZERO
+  if what==NOTIFICATION_APPLICATION_PAUSED and paused_at<0:
+   paused_at=Time.get_unix_time_from_system()
+   save_game()
+ if what==NOTIFICATION_APPLICATION_RESUMED and paused_at>=0:
+  # A suspended process keeps the live simulation. Advance the same systems
+  # as a cold start once, even with duplicate or out-of-order focus events.
+  apply_away(paused_at)
+  paused_at=-1.0
+ if (what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_APPLICATION_RESUMED) and paused_at<0:
+  music.suspend(false)
+  station_suspended=false
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and event.keycode==KEY_E and not event.echo and not controls.sheet.visible:

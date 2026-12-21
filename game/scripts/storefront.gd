@@ -106,7 +106,7 @@ func setup(farm):
  for tint in COLORS:
   farm.customers.append(farm.troupe.actor(farm,Color(tint),"customer"))
  seller=farm.troupe.actor(farm,Color("237365"),"seller")
- seller.position=farm.STALL+Vector3(-1.71,0,-1.52)
+ seller.position=farm.STALL+Vector3(-2.05,0,-2.15)
  seller.rotation.y=PI
  label_anchor=Control.new()
  label_anchor.mouse_filter=Control.MOUSE_FILTER_IGNORE

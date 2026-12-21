@@ -175,6 +175,7 @@ func exercise():
  check(cargo.piles.player.layers.size()==32 and cargo.piles.wallet.layers.size()==32,"bounded extreme stacks")
  for kind in Cargo.PRODUCE: check(kind in cargo.piles.player.layers,"retained "+kind)
  check(cargo.piles.market.layers.size()==100 and cargo.piles.pallet.layers.size()==48,"stock remains countable at both caps")
+ check(cargo.piles.market.pose(99).origin.y-cargo.piles.market.base.origin.y<=1.58,"full counter stays below the cashier")
  check(cargo.stack_height()<9.5 and cargo.stack_height()>7.5,"camera height bound")
  farm.controls.reduced_motion = false
  for i in range(32): cargo.move(farm,"cash","player",Vector3.ZERO,5)
