@@ -16,7 +16,8 @@ const TITLES={
  "crew":"Pickers","haul":"Delivery truck","press":"Workshop","shop":"Market stalls",
  "land":"Field extension","water":"Water tower","bank":"Auto deposit","manager":"Farm manager",
  "home_bank":"Bank both tills","express":"Express cart","boots":"Trail boots","reach":"Harvest tools",
- "belt":"Loading belt","quality":"Seed research","deed":"New farm"
+ "belt":"Loading belt","quality":"Seed research","deed":"New farm","rail":"Freight line",
+ "outlet":"Town store","outfit":"Starter crew"
 }
 const COSTS={
  # Prices are in units of a property's base crop value, paid in dollars.
@@ -27,9 +28,41 @@ const COSTS={
  "land":[46,114,235],
  "shop":[32,76,164,310,525],
  "bank":[50],
- "manager":[196]
+ "manager":[196],
+ "rail":[132,345,735]
 }
-const LOCAL=["crew","haul","press","shop","land","water","bank","manager"]
+const LOCAL=["crew","haul","press","shop","land","water","bank","manager","rail"]
+const FREIGHT_CAP=[0,6,14,26]
+const FREIGHT_TIME=[0.,36.,32.,28.]
+const FREIGHT_PERCENT=[0,180,215,255]
+const TRAITS={
+ "spring":"25% less growing time",
+ "crossroads":"1 extra sale per second",
+ "depot":"50% larger truckloads",
+ "craft":"Products worth 25% more",
+ "fair":"75% bigger order bonuses",
+ "lodge":"25% off pickers and trucks",
+ "port":"50% more manager income",
+ "gears":"25% less processing time"
+}
+const OPENING_CREW=["crew","crew","haul","press","bank"]
+const SHOPS=["Market","Bakery","Pantry","Deli","Grocer","Café","Trading Post","Farm Shop"]
+const CLERKS=["Mae","Leo","Ivy","Noah","Sam","Olive","Lou","Isa","Kit","Jun","Zoe","Finn","Eli","May","Rob","Rose"]
+const PERMITS=3
+
+# Each manager supplies three town shops. Net income is a flat wholesale
+# margin, independent of any crate that can also be sold in the player's shop.
+static func outlet(index:int)->Dictionary:
+ var section=(index-1)/PERMITS+1
+ var unit=base(section)
+ var name=NAMES[(index*11+section*2)%NAMES.size()]+" "+SHOPS[(index*3+index/8)%SHOPS.size()]
+ return {"name":name,"seller":CLERKS[(index*7+section)%CLERKS.size()],"index":index,
+  "price":unit*(150+5*index),"rate":unit*(7+(index-1)%PERMITS)}
+
+static func local_max()->int:
+ var n=0
+ for k in LOCAL: n+=COSTS[k].size()
+ return n
 const TOOLS=["home_bank","express","boots","reach","belt","quality"]
 const HOME={
  "home_bank":[675],
@@ -81,7 +114,11 @@ static func offer(number:int,fork:int)->Dictionary:
  var rows=8+mini(6,2*(number/3))+2*((seed/137)%2 if number>=3 else 0)
  var prefix=NAMES[(seed/17+number*7+fork*9)%NAMES.size()]
  if number==1: prefix="Copper" if fork==0 else "Moonrise"
+ var perk=TRAITS.keys()[posmod(number*3+((number-1)/8)*2+5*fork,TRAITS.size())] if number>1 else ""
+ if perk=="spring": spec.speed*=.75
+ if perk=="crossroads": spec.market+=1.
  spec.merge({"number":number,"fork":fork,"theme":t,"seed":seed,"name":prefix+" "+spec.place,
+  "perk":perk,"bonus":TRAITS.get(perk,""),
   "cols":cols,"start_rows":rows,"rows":rows+6,"open_rows":rows,
   "base":base(number),"price":deed(number)},true)
  return spec
@@ -98,7 +135,17 @@ static func raw(spec:Dictionary,lv:Dictionary,research:int)->int:
  return maxi(1,roundi(spec.base*spec.share*(100+lv.water*8+lv.land*6+research*8)/10000.0))
 
 static func finished(spec:Dictionary,lv:Dictionary,research:int)->int:
- return roundi(raw(spec,lv,research)*(3.1+.24*lv.press))
+ return roundi(raw(spec,lv,research)*(3.1+.24*lv.press)*(1.25 if spec.perk=="craft" else 1.))
+
+static func cargo_limit(spec:Dictionary,tier:int)->int:
+ return CARRIERS[tier]*3/2 if spec.perk=="depot" else CARRIERS[tier]
+
+static func production_time(spec:Dictionary,tier:int)->float:
+ return PRESS_TIME[tier]*(.75 if spec.perk=="gears" else 1.)
+
+static func local_price(spec:Dictionary,id:String,tier:int)->int:
+ var price=spec.base*COSTS[id][tier]
+ return ceili(price*.75) if spec.perk=="lodge" and id in ["crew","haul"] else price
 
 static func regen(spec:Dictionary,lv:Dictionary)->float:
  return spec.speed/(1.+.24*lv.water)
@@ -108,7 +155,8 @@ static func sell_rate(spec:Dictionary,lv:Dictionary)->float:
 
 static func share(spec:Dictionary,lv:Dictionary)->int:
  # A manager runs a wholesale route while the player is working elsewhere.
- return spec.base*(4+lv.crew*2+lv.press*2+lv.haul*2+lv.water+lv.shop+lv.land*2)
+ var rate=spec.base*(4+lv.crew*2+lv.press*2+lv.haul*2+lv.water+lv.shop+lv.land*2+lv.rail*3)
+ return rate*3/2 if spec.perk=="port" else rate
 
 static func contract(spec:Dictionary,lv:Dictionary,serial:int)->Dictionary:
  var seed=posmod(spec.seed+serial*971,2147483647)
@@ -119,4 +167,5 @@ static func contract(spec:Dictionary,lv:Dictionary,serial:int)->Dictionary:
  if kind=="deliver": target=mini(40,goal)
  var task={"sell":"Sell at the market","pick":"Harvest crops","deliver":"Deliver by hand","pack":"Make "+spec.product.to_lower()}[kind]
  var reward=spec.base*(7+goal/3+serial%4*2)
+ if spec.perk=="fair": reward=roundi(reward*1.75)
  return {"kind":kind,"target":target,"title":task,"reward":reward,"client":PARTNERS[seed%PARTNERS.size()]}

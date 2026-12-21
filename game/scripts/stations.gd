@@ -51,7 +51,7 @@ func make(farm,view:Dictionary):
  var icon=Node3D.new()
  root.add_child(icon)
  if not selling:
-  var key={"mill_in":"wheat","mill_out":"flour","garden_cash":"cash"}.get(id,id)
+  var key={"mill_in":"wheat","mill_out":"flour","garden_cash":"cash","dock":"rail"}.get(id,id)
   var width=size*minf(1.05,ext.y*.88)
   flat(icon,Vector2(width,width*1.10),Vector3(0,.017,-.34*ext.y),ink_texture(farm.controls.icons.get_icon(key)))
  var label=Label3D.new()

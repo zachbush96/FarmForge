@@ -4,12 +4,13 @@ extends SceneTree
 # It does not measure human discovery, rendering or menu hesitation.
 const Sim=preload("res://systems/simulation.gd")
 const Cat=preload("res://systems/farm_catalog.gd")
-const PLAN=["crew","haul","bank","press","crew","shop","water","land","manager","haul","crew","press","crew","shop","land","water","press","crew","shop","haul","water","land","crew","press","shop","crew","water","press","shop","crew"]
+const PLAN=["crew","haul","bank","press","crew","shop","water","land","manager","haul","crew","press","rail","crew","shop","land","water","press","crew","rail","shop","haul","water","land","crew","press","shop","crew","water","press","rail","shop","crew"]
 var s=Sim.new()
 var seconds=14400
 var automatic=false
 var complete=false
 var early=false
+var shops=false
 var dt=.25
 var clock=0.
 var step=0
@@ -74,6 +75,12 @@ func invest()->bool:
  var r=s.road
  var lot=r.current
  var target=PLAN.size() if complete else mini(24,12+visits)
+ if shops and step>=target and r.outlets<r.shop_limit():
+  var cost=r.remaining("outlet")
+  if s.money>=cost:
+   if not demand(r.buy(s,"outlet"),"merchant"): return false
+   record("outlet",cost)
+  return true
  if step>=target and (early or lot.requirement().is_empty()) and s.money>=r.market_price()+reserve:
   return journey()
  if step>=target: return true
@@ -121,7 +128,7 @@ func audit()->bool:
  var totals=0
  var tills=0
  for lot in s.road.farms:
-  if not demand(lot.picked==lot.pack.harvest+lot.pallet.harvest+lot.hopper+lot.units()+lot.sold+lot.batches,"inventory"): return false
+  if not demand(lot.picked==lot.pack.harvest+lot.pallet.harvest+lot.hopper+lot.units()+lot.freight+lot.sold+lot.batches,"inventory"): return false
   if not demand(lot.pack.harvest<=s.capacity and lot.units()<=128 and lot.pallet.harvest<=lot.pallet_limit(),"capacity"): return false
   totals+=lot.earned
   tills+=lot.cash
@@ -134,6 +141,7 @@ func _init():
   if a=="--automatic": automatic=true
   if a=="--complete": complete=true
   if a=="--early": early=true
+  if a=="--shops": shops=true
  s.money=4000
  s.earned=4000
  s.capacity=28
@@ -156,5 +164,6 @@ func _init():
  if not audit(): return
  gaps.sort()
  var current=s.road.current
+ print("PACE_NETWORK merchants=",s.road.outlets," managed=",s.road.managers," income_per_minute=",s.road.shares_at_home())
  print("PACE_RESULT automatic=",automatic," complete=",complete," min=",seconds/60.," properties=",visits," first_move=",first_valley," purchases=",purchases," orders=",orders+current.contracts," sales=",trade+current.sold," harvests=",raw_units+current.picked," earned=",s.earned-4000," manager=",s.road.dividends," spent=",spent," cash=",s.money," median_s=",gaps[gaps.size()/2]," p95_s=",gaps[floori(gaps.size()*.95)]," max_gap=",longest," final_gap=",clock-last_purchase," reloads=",saves," bytes=",JSON.stringify(s.snapshot()).length()," trip_s=",trips.slice(0,22)," waiting=",current.requirement())
  quit(0)

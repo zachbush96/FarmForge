@@ -90,14 +90,32 @@ func play():
   for i in range(lot.levels[id],Cat.COSTS[id].size()):
    var amount=r.remaining(id)
    check(amount>0 and farm.invest(id,amount)==amount,"add "+id+" tier "+str(i+1))
- check(lot.built()==30 and lot.open_count()==112 and v.hand_nodes.size()==8 and v.employees.size()==1,"complete orchard, eight pickers and a manager")
+ check(lot.built()==33 and lot.open_count()==112 and v.hand_nodes.size()==8 and v.employees.size()==1,"complete orchard, eight pickers and a manager")
  advance(140)
  await point("mature",v.START)
  await book("complete",1)
+ await book("town",4)
+ await book("shipping",2)
  await point("stalls",Vector3(-5.2,0,5.25))
  await point("dispatch",Vector3(-8.85,0,5.35))
  await point("water",Vector3(8.85,0,4.32))
  await point("silo",Vector3(4.4,0,8.6))
+ farm.player.position=v.position("dock")
+ advance(maxi(0,floori((lot.rail_time()*.976-lot.rail_clock)*30)))
+ await point("platform",Vector3(.8,0,11.3))
+ var crates=lot.freight
+ var before_train=lot.exported
+ check(v.train and crates>0 and v.train.train.visible,"built a working export siding")
+ advance(32)
+ await point("train",Vector3(1.3,0,11.5))
+ check(lot.exported==before_train+crates or lot.exported==before_train+crates+1,"dock sells actual inventory on departure")
+ advance(72)
+ await point("rolling",Vector3(2.7,0,11.8))
+ farm.controls.reduced_motion=true
+ advance(10)
+ await point("calm-train",Vector3(2.3,0,11.55))
+ check(v.train.train.visible,"calm mode keeps train parked")
+ farm.controls.reduced_motion=false
  await point("grove",lot.position(80))
  await point("end",Vector3(1.2,0,lot.north()))
  check(farm.invest("boots",190)==190,"shared equipment installment")

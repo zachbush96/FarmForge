@@ -20,6 +20,10 @@ var sold=0
 var picked=0
 var delivered=0
 var batches=0
+var freight=0
+var exported=0
+var rail_clock=0.
+var exporting=true
 var earned=0
 var contracts=0
 var progress=0
@@ -51,7 +55,11 @@ func price_raw()->int: return Catalog.raw(spec,levels,research)
 func price_made()->int: return Catalog.finished(spec,levels,research)
 func pay_per_minute()->int: return Catalog.share(spec,levels) if levels.manager else 0
 func period()->float: return 1./Catalog.sell_rate(spec,levels)
-func work_time()->float: return Catalog.PRESS_TIME[levels.press]
+func work_time()->float: return Catalog.production_time(spec,levels.press)
+func rail_time()->float: return Catalog.FREIGHT_TIME[levels.rail]
+func rail_limit()->int: return Catalog.FREIGHT_CAP[levels.rail]
+func rail_price()->int: return roundi(price_made()*Catalog.FREIGHT_PERCENT[levels.rail]/100.)
+func space_for_goods()->int: return STOCK_LIMIT-units()+(rail_limit()-freight if exporting else 0)
 func units()->int: return stock.harvest+stock.parcel
 func pallet_limit()->int: return 36+levels.land*16
 func open_count()->int: return spec.cols*spec.open_rows
@@ -74,6 +82,7 @@ func requirement()->String:
  return ""
 
 func contract_title()->String:
+ if levels.rail and order.kind=="sell": return "Sell goods"
  return "Deliver with your team" if levels.manager and order.kind=="deliver" else order.title
 
 func premium()->int:
@@ -89,6 +98,8 @@ func dependencies(id:String)->String:
  if id not in levels: return "Unknown upgrade"
  if levels[id]>=Catalog.COSTS[id].size(): return "Fully upgraded"
  if id=="haul" and levels.crew<1: return "Hire a picker first"
+ if id=="rail" and not levels.press: return "Build a workshop first"
+ if id=="rail" and not levels.manager: return "Hire a manager first"
  if id=="manager":
   if levels.crew<2 or not levels.haul: return "Needs 2 pickers and a truck"
   if sold<50: return "Sell %d more items"%(50-sold)
@@ -96,15 +107,17 @@ func dependencies(id:String)->String:
 
 func price(id:String)->int:
  if not levels.has(id) or levels[id]>=Catalog.COSTS[id].size(): return 0
- return spec.base*Catalog.COSTS[id][levels[id]]
+ return Catalog.local_price(spec,id,levels[id])
 
 func upgrade(id:String):
  var sale=period()
  var duration=work_time()
+ var old_rail=rail_time()
  levels[id]+=1
  if id=="land": spec.open_rows=spec.start_rows+levels.land*2
  if id=="shop": sale_clock*=period()/sale
  if id=="press" and duration>0: work_clock*=work_time()/duration
+ if id=="rail" and old_rail>0: rail_clock*=rail_time()/old_rail
 
 func benefit(id:String)->String:
  if not levels.has(id): return ""
@@ -117,11 +130,12 @@ func benefit(id:String)->String:
   "land": return "+%d plots  •  +$%d per crop"%[2*spec.cols,increase]
   "water": return "Grow in %.1fs  •  +$%d each"%[Catalog.regen(spec,after),increase]
   "crew": return "%d pickers fill the pallet"%n if n>1 else "Harvest to the pallet automatically"
-  "haul": return "Move %d crops every 5s"%Catalog.CARRIERS[n]
+  "haul": return "Move %d crops every 5s"%Catalog.cargo_limit(spec,n)
   "bank": return "Collect this till every 3s"
   "shop": return "%.1f sales per second"%Catalog.sell_rate(spec,after)
   "manager": return "%s/min while away"%Catalog.money(Catalog.share(spec,after))
-  "press": return "2 crops → %s every %.2fs"%[Catalog.money(Catalog.finished(spec,after,research)),Catalog.PRESS_TIME[n]]
+  "press": return "2 crops → %s every %.2fs"%[Catalog.money(Catalog.finished(spec,after,research)),Catalog.production_time(spec,n)]
+  "rail": return "%d crates every %ds  •  +%d%%"%[Catalog.FREIGHT_CAP[n],Catalog.FREIGHT_TIME[n],Catalog.FREIGHT_PERCENT[n]-100]
  return ""
 
 func notify(action:String,amount:int):
@@ -210,7 +224,7 @@ func grow(dt:float):
 
 func dispatch():
  if not levels.haul or route=="hold" or not pallet.harvest: return
- var budget=Catalog.CARRIERS[levels.haul]
+ var budget=Catalog.cargo_limit(spec,levels.haul)
  # Feed the processor only up to the next two truckloads. Sell surplus raw.
  var into=0
  if levels.press and route=="smart":
@@ -222,19 +236,38 @@ func dispatch():
   truck_mode="press" if into>fresh else "stock"
 
 func process_stock(dt:float):
- if not levels.press or hopper<2 or units()>=STOCK_LIMIT:
+ if not levels.press or hopper<2 or space_for_goods()<=0:
   work_clock=0.
   return
  var duration=work_time()
  work_clock+=dt
- var made=mini(mini(floori((work_clock+EPS)/duration),hopper/2),STOCK_LIMIT-units())
+ var made=mini(mini(floori((work_clock+EPS)/duration),hopper/2),space_for_goods())
  if made<=0: return
- work_clock=maxf(0.,work_clock-made*duration) if hopper-2*made>=2 and units()+made<STOCK_LIMIT else 0.
+ work_clock=maxf(0.,work_clock-made*duration) if hopper-2*made>=2 and made<space_for_goods() else 0.
  hopper-=made*2
- stock.parcel+=made
+ var to_train=mini(made,rail_limit()-freight) if exporting else 0
+ freight+=to_train
+ stock.parcel+=made-to_train
  batches+=made
- events.append({"id":"made","amount":made})
+ if made>to_train: events.append({"id":"made","amount":made-to_train})
+ if to_train: events.append({"id":"load","amount":to_train})
  notify("pack",made)
+
+func ship(dt:float):
+ if not levels.rail: return
+ rail_clock+=dt
+ if rail_clock+EPS<rail_time(): return
+ rail_clock=maxf(0.,fmod(rail_clock+EPS,rail_time())-EPS)
+ if not freight: return
+ var n=freight
+ freight=0
+ var value=n*rail_price()
+ cash+=value
+ earned+=value
+ sold+=n
+ exported+=n
+ events.append({"id":"train","amount":n,"revenue":value})
+ notify("sell",n)
 
 func wake():
  hands.clear()
@@ -291,12 +324,19 @@ func tick(s,dt:float):
  grow(dt)
  if levels.crew: work_crew(dt)
  truck_trip+=dt
+ operate(s,dt)
+
+func has_work()->bool:
+ return units()>0 or hopper>=2 or freight>0 or (pallet.harvest and levels.haul and route!="hold") or (levels.bank and cash>0)
+
+func operate(s,dt:float):
  if levels.haul:
   haul_clock+=dt
   if haul_clock>=5.-EPS:
    haul_clock=maxf(0.,haul_clock-5.)
    dispatch()
  process_stock(dt)
+ ship(dt)
  var interval=period()
  sale_clock+=dt
  var count=floori((sale_clock+EPS)/interval)
@@ -315,27 +355,23 @@ func rest(s,dt:float):
  if dt<=0.: return
  events.clear()
  grow(dt)
- var remaining=minf(dt,600.)
- while remaining>EPS and (units() or hopper>=2 or (pallet.harvest and levels.haul and route!="hold")):
-  var step=minf(.5,remaining)
-  if levels.haul:
-   haul_clock+=step
-   if haul_clock>=5.-EPS:
-    haul_clock=maxf(0.,haul_clock-5.)
-    dispatch()
-  process_stock(step)
-  sale_clock+=step
-  var n=floori((sale_clock+EPS)/period())
-  sale_clock=maxf(0.,sale_clock-n*period())
-  if n and units(): sell(n)
-  remaining-=step
+ var worked=0.
+ while worked<minf(dt,600.) and has_work():
+  var step=minf(.25,dt-worked)
+  operate(s,step)
+  worked+=step
   events.clear()
- if levels.bank and cash and dt>=3.: collect(s,cash)
+ var idle=dt-worked
+ if idle>EPS:
+  if levels.rail: ship(idle)
+  if levels.haul: haul_clock=fmod(haul_clock+idle,5.)
+  if levels.bank: bank_clock=fmod(bank_clock+idle,3.)
+  sale_clock=fmod(sale_clock+idle,period())
  events.clear()
 
 func snapshot()->Dictionary:
  var fields={}
- for k in ["levels","paid","pack","stock","pallet","hopper","cash","sold","picked","delivered","batches","earned","contracts","progress","route","sale_clock","work_clock","haul_clock","bank_clock","last_seen"]:
+ for k in ["levels","paid","pack","stock","pallet","hopper","cash","sold","picked","delivered","batches","freight","exported","exporting","rail_clock","earned","contracts","progress","route","sale_clock","work_clock","haul_clock","bank_clock","last_seen"]:
   var v=get(k)
   fields[k]=v.duplicate(true) if v is Dictionary else v
  fields["fork"]=spec.fork
@@ -358,11 +394,12 @@ func read(s,d:Dictionary,now:float)->bool:
   levels[key]=int(value)
  if levels.haul and not levels.crew: return false
  if levels.manager and (levels.crew<2 or not levels.haul): return false
+ if levels.rail and (not levels.manager or not levels.press): return false
  spec.open_rows=spec.start_rows+levels.land*2
  if not s._read_inventory(d.get("pack"),pack,[RAW],s.capacity): return false
  if not s._read_inventory(d.get("stock"),stock,[RAW,MADE],STOCK_LIMIT): return false
  if not s._read_inventory(d.get("pallet"),pallet,[RAW],pallet_limit() if levels.crew else 0): return false
- for key in ["hopper","cash","sold","picked","delivered","batches","earned","contracts","progress"]:
+ for key in ["hopper","cash","sold","picked","delivered","batches","freight","exported","earned","contracts","progress"]:
   if not s.valid_count(d.get(key)): return false
   set(key,int(d[key]))
  if cash>earned or hopper>HOPPER_LIMIT or delivered>picked or sold>picked: return false
@@ -370,13 +407,17 @@ func read(s,d:Dictionary,now:float)->bool:
  if levels.manager and sold<50: return false
  # A finished bundle consumes two inputs. This identity includes manual,
  # truck and workshop deliveries, every stored item and every sale.
- if picked!=pack.harvest+pallet.harvest+hopper+units()+sold+batches: return false
- if batches<stock.parcel or batches>sold+stock.parcel: return false
- for key in ["sale_clock","work_clock","haul_clock","bank_clock","last_seen"]:
+ if not d.get("exporting") is bool: return false
+ exporting=d.exporting
+ if freight>rail_limit() or exported>sold or (exported and not levels.rail): return false
+ if picked!=pack.harvest+pallet.harvest+hopper+units()+freight+sold+batches: return false
+ if batches<stock.parcel+freight+exported or batches>sold+stock.parcel+freight: return false
+ for key in ["sale_clock","work_clock","haul_clock","bank_clock","rail_clock","last_seen"]:
   if not s._nonnegative(d.get(key)): return false
   set(key,float(d[key]))
  if last_seen>now+EPS or sale_clock>=period()+EPS or work_clock>=work_time()+EPS: return false
  if haul_clock>=5.+EPS or bank_clock>=3.+EPS: return false
+ if rail_clock>=rail_time()+EPS: return false
  if d.get("route") not in AUTO_MODES: return false
  route=d.route
  order=Catalog.contract(spec,levels,contracts)

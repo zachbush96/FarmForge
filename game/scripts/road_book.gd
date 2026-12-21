@@ -3,12 +3,14 @@ extends RefCounted
 # A click spends no more than the amount on the button at press time.
 const Cat=preload("res://systems/farm_catalog.gd")
 const Postcard=preload("res://scripts/postcard.gd")
+const Merchant=preload("res://scripts/merchant.gd")
 const MINT=Color("daeddb")
 const SUB=Color("3c6258")
 const PAGE=5
 var active=false
 var tab=0
 var offset=0
+var business_page=0
 var records={}
 var metrics={}
 var sites=[]
@@ -21,6 +23,8 @@ var terms
 var order_name
 var order_line
 var output
+var train
+var opening
 var total
 var title
 var ui
@@ -40,12 +44,15 @@ func clear():
  order_name=null
  order_line=null
  output=null
+ train=null
+ opening=null
  total=null
  title=null
  ui=null
 
 func open(panel,section:int):
  offset=0
+ business_page=0
  banner=""
  banner_for=0.
  render(panel,section)
@@ -67,7 +74,8 @@ func scroll_later(token:int,pos:int):
 func render(panel,section:int):
  var f=panel.farm
  var r=f.sim.road
- panel.begin("Farm road" if section==0 else ("Shared tools" if section==3 else r.current.spec.name if r.current else "Cider Hollow"))
+ var location=r.current.spec.name if r.current else "Cider Hollow"
+ panel.begin(["Farm road",location,location,"Shared tools","Town stores"][section])
  ui=panel
  active=true
  tab=section
@@ -75,14 +83,20 @@ func render(panel,section:int):
  title=ui.head.get_child(0)
  fit(title,title.text,27,ui.sheet_panel.size.x-180)
  var row=ui.line()
- for i in range(4):
-  var b=ui.action(row,["Farms","Build","Orders","Tools"][i],switch.bind(i),Button.new(),ui.GOLD if tab==i else MINT)
-  b.add_theme_font_size_override("font_size",19)
-  b.custom_minimum_size.x=72
+ row.add_theme_constant_override("separation",6)
+ for i in range(5):
+  var b=ui.action(row,["Farms","Build","Orders","Tools","Town"][i],switch.bind(i),Button.new(),ui.GOLD if tab==i else MINT)
+  b.add_theme_font_size_override("font_size",17)
+  b.custom_minimum_size.x=62
+  for key in ["normal","pressed","focus","hover","hover_pressed"]:
+   var style=b.get_theme_stylebox(key)
+   style.content_margin_left=4
+   style.content_margin_right=4
  if tab==0: ownership(r)
  elif tab==1 and r.current: investments(Cat.LOCAL)
  elif tab==2 and r.current: orders(r.current)
  elif tab==3: investments(Cat.TOOLS)
+ elif tab==4: town(r)
  else:
   note("Build a crew and fill orders on each farm you buy.")
   ui.action(ui.page,"Choose a new farm",switch.bind(0),Button.new(),ui.GOLD)
@@ -190,7 +204,8 @@ func ownership(r):
   note("Travel back anytime. Your wallet and pack size travel with you. Each farm keeps its own crops and stock.")
 
 func flip(step:int):
- offset=maxi(0,offset+step)
+ if tab==4: business_page=maxi(0,business_page+step)
+ else: offset=maxi(0,offset+step)
  redraw.call_deferred(generation,tab,ui.sheet_scroll.scroll_vertical)
 
 func select(index:int):
@@ -216,7 +231,8 @@ func update_offer(s,r):
  var quote=price if early else installment(due,s.money)
  var raw=Cat.raw(spec,{"water":0,"land":0},r.tools.quality)
  var made=Cat.finished(spec,{"water":0,"land":0,"press":1},r.tools.quality)
- details.text="%s    •    %.0fs to grow    •    %s %s"%[spec.biome,spec.speed,spec.product,Cat.money(made)]
+ details.text="%s    •    %.1fs to grow    •    %s %s"%[spec.biome,spec.speed,spec.product,Cat.money(made)]
+ if not spec.bonus.is_empty(): details.text+="\n"+spec.bonus
  if early:
   var lot=r.farms.back()
   update_meter("work",lot.built())
@@ -299,7 +315,18 @@ func investments(keys:Array):
  var r=s.road
  if r.current and tab==1:
   var lot=r.current
-  note("%d plots   •   %d/30 upgrades   •   %s each"%[lot.open_count(),lot.built(),Cat.money(lot.price_raw())])
+  var summary="%d plots   •   %d/%d upgrades   •   %s each"%[lot.open_count(),lot.built(),Cat.local_max(),Cat.money(lot.price_raw())]
+  if not lot.spec.bonus.is_empty(): summary+="\n"+lot.spec.bonus
+  note(summary)
+  if r.can_outfit():
+   opening=ui.action(ui.page,"",launch,Button.new(),ui.GOLD)
+   opening.tooltip_text="Starter crew"
+   opening.add_theme_stylebox_override("disabled",ui.skin(MINT))
+   opening.add_theme_color_override("font_disabled_color",SUB)
+   note("Hire two pickers, buy a truck and workshop, and turn on auto deposit in one purchase.")
+  elif lot.levels.manager and r.outlets<r.shop_limit():
+   var link=ui.action(ui.page,"Open a town store",switch.bind(4),Button.new(),ui.GOLD)
+   link.icon=ui.icons.get_icon("seller")
  else:
   note("Equipment stays with you on every farm. The cart and home bank serve Cider Hollow.")
  var list=keys.duplicate()
@@ -308,7 +335,7 @@ func investments(keys:Array):
   var pack=id=="capacity"
   var b=ui.action(ui.page,"",buy.bind(id))
   b.button_down.connect(hold_quote.bind(id))
-  b.custom_minimum_size=Vector2(82,94)
+  b.custom_minimum_size=Vector2(82,104)
   b.icon=ui.icons.get_icon(id)
   b.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
   b.add_theme_constant_override("icon_max_width",45)
@@ -318,9 +345,10 @@ func investments(keys:Array):
   var sub="Carry %d items on every farm"%(s.capacity+8) if pack else r.benefit(id)
   var heading=name+("   %d/%d"%[lv,cap] if cap>1 and not pack else "")
   b.tooltip_text=name
-  var label=at(b,heading,21,ui.INK,66,4,-140,-46)
+  var label=at(b,heading,21,ui.INK,66,6,-146,-61)
   fit(label,heading,21,ui.sheet_panel.size.x-269)
-  var desc=at(b,sub,17,SUB,66,41,-140,-5)
+  var desc=at(b,sub,17,SUB,66,41,-146,-6)
+  desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
   var price=at(b,"",18,ui.INK,0,12,-11,-12)
   price.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
   price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -338,6 +366,73 @@ func investments(keys:Array):
   records[id]={"button":b,"price":price,"detail":desc,"style":style,"sub":sub,"pay":0,"name":name,"due":due,"full":full,"last":""}
  note("A payment below the price stays on that upgrade. You get the benefit as soon as it’s paid off.")
 
+func launch():
+ var f=ui.farm
+ var cost=f.sim.road.outfit_cost()
+ if cost>0 and f.invest("outfit",cost)==cost:
+  flash("Team ready   •   "+Cat.money(cost))
+  redraw.call_deferred(generation,1,0)
+
+func town(r):
+ var headline=note("%d stores    •    %s/min    •    %d managers"%[r.outlets,Cat.money(r.store_rate),r.managers])
+ headline.add_theme_color_override("font_color",ui.GOLD)
+ if r.outlets<r.shop_limit():
+  var site=Cat.outlet(r.outlets+1)
+  var art=Merchant.new()
+  art.custom_minimum_size.y=172
+  art.offer=site
+  art.font=ui.bold
+  art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  ui.page.add_child(art)
+  note("Store %d    •    +%s/min    •    %.1f min to pay back"%[site.index,Cat.money(site.rate),float(site.price)/site.rate])
+  offer=ui.action(ui.page,"",open_store,Button.new(),ui.GOLD)
+  offer.button_down.connect(hold_quote.bind("outlet"))
+  offer.tooltip_text="Hire merchant"
+  offer.add_theme_font_size_override("font_size",19)
+  offer.add_theme_color_override("font_disabled_color",SUB)
+  offer.add_theme_stylebox_override("disabled",ui.skin(MINT))
+  terms=note("")
+ else:
+  note("Hire a manager on another farm to supply three more town stores." if r.managers else "A farm manager supplies three town stores. Hire two pickers, buy a truck and sell 50 items to recruit one.")
+  if r.current: ui.action(ui.page,"Build on "+r.current.spec.name,switch.bind(1),Button.new(),ui.GOLD)
+  else: ui.action(ui.page,"Find a new farm",switch.bind(0),Button.new(),ui.GOLD)
+ note("Stores sell surplus from your managers. Earnings go straight to your wallet, even for up to eight hours while you’re away.")
+ if not r.outlets: return
+ var newest=clampi(r.outlets-business_page,1,r.outlets)
+ var oldest=maxi(1,newest-PAGE+1)
+ var heading=note("Open stores    •    %d–%d of %d"%[oldest,newest,r.outlets])
+ heading.add_theme_color_override("font_color",ui.GOLD)
+ for index in range(newest,oldest-1,-1):
+  var site=Cat.outlet(index)
+  var line=note("%s   •   %s   •   %s/min"%[site.name,site.seller,Cat.money(site.rate)])
+  line.custom_minimum_size.y=46
+  line.add_theme_stylebox_override("normal",ui.skin(Color("285a50"),15,1))
+ if r.outlets>PAGE:
+  var pager=ui.line()
+  if oldest>1: ui.action(pager,"Older stores",flip.bind(PAGE))
+  if business_page>0: ui.action(pager,"Newer stores",flip.bind(-PAGE))
+
+func update_store(s,r):
+ if not offer: return
+ var due=r.remaining("outlet")
+ var price=r.price("outlet")
+ var n=installment(due,s.money)
+ offer.disabled=n<=0
+ if n==due: offer.text="Hire & open   •   "+Cat.exact(due)
+ elif n: offer.text="Pay "+Cat.exact(n)+"    •    "+Cat.money(due)+" left"
+ else: offer.text="Save up    •    "+Cat.exact(due)+" left"
+ terms.text="%s of %s paid    •    %d permits left"%[Cat.exact(price-due),Cat.exact(price),r.shop_limit()-r.outlets]
+ records.outlet={"pay":n}
+
+func open_store():
+ var r=ui.farm.sim.road
+ var amount=ui.farm.invest("outlet",press_quotes.get("outlet",records.outlet.pay))
+ if not amount: return
+ business_page=0
+ if r.paid.has("outlet"): flash(Cat.money(amount)+" paid for the store")
+ else: flash(Cat.outlet(r.outlets).name+" opened!")
+ redraw.call_deferred(generation,4,0)
+
 func installment(due:int,wallet:int)->int:
  if wallet>=due: return due
  # Small, deliberate deposits. Passive income cannot turn a held deposit
@@ -345,6 +440,10 @@ func installment(due:int,wallet:int)->int:
  return mini(wallet,maxi(1,ceili(due*.20)))
 
 func update_purchases(s,r):
+ if opening:
+  var charge=r.outfit_cost()
+  opening.text="Starter crew   •   "+Cat.exact(charge)
+  opening.disabled=s.money<charge
  for id in records:
   var rec=records[id]
   var due=rec.due
@@ -373,7 +472,8 @@ func update_purchases(s,r):
   rec.button.disabled=pay<=0
   rec.style.bg_color=ui.GOLD if not partial and pay else Color("f5dba9") if pay else Color("b1d3bb")
   rec.button.accessibility_name=rec.name+", "+info+", "+text
-  fit(rec.detail,info,17,ui.sheet_panel.size.x-269)
+  rec.detail.add_theme_font_size_override("font_size",16 if ui.sheet_panel.size.x<447 else 17)
+  rec.detail.text=info
   fit(rec.price,text,18,119.)
 
 func buy(id:String):
@@ -403,6 +503,13 @@ func orders(lot):
  note("The bonus goes into this farm’s till. A new order starts right away.")
  output=note("")
  total=note("")
+ if lot.levels.rail:
+  train=note("")
+  train.add_theme_color_override("font_color",ui.GOLD)
+  var routes=ui.line()
+  ui.action(routes,"Export first",export_mode.bind(true),Button.new(),ui.GOLD if lot.exporting else MINT)
+  ui.action(routes,"Local sales",export_mode.bind(false),Button.new(),ui.GOLD if not lot.exporting else MINT)
+  note("The train pays a premium for finished goods. Extra crates go straight to the stand. Loaded crates always ship.")
  note("Truck route").add_theme_color_override("font_color",ui.GOLD)
  var row=ui.line()
  for mode in ["smart","fresh","hold"]:
@@ -422,6 +529,13 @@ func route(mode:String):
  flash("Truck route updated")
  redraw.call_deferred(generation,2,ui.sheet_scroll.scroll_vertical)
 
+func export_mode(enabled:bool):
+ var f=ui.farm
+ f.sim.road.current.exporting=enabled
+ f.save_game()
+ flash("Export route updated")
+ redraw.call_deferred(generation,2,ui.sheet_scroll.scroll_vertical)
+
 func tick(panel,dt:float):
  if not active or ui!=panel: return
  banner_for-=dt
@@ -439,6 +553,7 @@ func tick(panel,dt:float):
  ui.status.modulate=ui.GOLD if banner_for>0 else Color.WHITE
  fit(title,title.text,27,width-136)
  if tab==0: update_offer(s,r)
+ elif tab==4: update_store(s,r)
  elif tab==2 and lot:
   order_name.text=lot.order.client+"   •   +"+Cat.exact(lot.order.reward)
   order_line.text=lot.contract_title()
@@ -447,4 +562,5 @@ func tick(panel,dt:float):
   var product=Cat.money(lot.price_made()) if lot.levels.press else "needs a workshop"
   output.text="%s %s   •   %s %s\n%d on pallet   /   %d in workshop   /   %d for sale"%[lot.spec.crop,Cat.money(lot.price_raw()),lot.spec.product,product,lot.pallet.harvest,lot.hopper,lot.units()]
   total.text="%d sold   •   %d orders   •   %s earned"%[lot.sold,lot.contracts,Cat.money(lot.earned)]
+  if train: train.text="Train in %ds   •   %d/%d crates   •   %s each"%[ceili(lot.rail_time()-lot.rail_clock),lot.freight,lot.rail_limit(),Cat.money(lot.rail_price())]
  elif records: update_purchases(s,r)

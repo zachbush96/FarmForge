@@ -13,7 +13,7 @@ func expect(ok:bool,label:String):
 
 func reload_book(s):
  var copy=Sim.new()
- var data=JSON.parse_string(JSON.stringify(s.snapshot(),"",true,true))
+ var data=JSON.parse_string(JSON.stringify(s.snapshot()))
  expect(copy.restore(data),"JSON round trip")
  return copy
 
@@ -130,8 +130,10 @@ func revenue():
  expect(rate>0 and road.shares_at_home()==0,"working valley does not pay duplicate dividends")
  expect(road.visit(s,0),"go home")
  before=s.money
+ var banked=lot.earned-lot.cash
  for i in range(600): s.tick(.1)
- expect(s.money-before==rate and road.dividends==rate,"one minute of managed output")
+ var receipts=lot.earned-lot.cash-banked
+ expect(s.money-before==rate+receipts and road.dividends==rate,"one minute of manager income plus actual autodeposits")
  var cash=s.money
  var report=s.offline(86400.)
  expect(report.manager_income==rate*480 and s.money==cash+rate*480,"only the manager shift has an eight-hour limit")
@@ -150,20 +152,27 @@ func revenue():
   while after.road.price(id)>0:
    var level=after.road.level(id)
    var due=after.road.price(id)
+   if after.money<due:
+    for frame in range(4*600):
+     after.tick(.25)
+     if after.money>=due: break
    expect(after.road.buy(after,id),"full ladder "+id+" tier "+str(level+1))
    if after.road.level(id)==level: break
    expect(after.road.price(id)>due or after.road.price(id)==0,"each tier costs more "+id)
- expect(last.built()==30,"thirty distinct local purchases per property")
+ expect(last.built()==33,"thirty-three local purchases per property")
  if last.sold<last.targets().sales:
   expect(not after.road.buy(after,"deed"),"cash cannot skip the last few sales")
   for i in range(180):
    after.tick(.25)
    if last.sold>=last.targets().sales: break
  expect(last.requirement().is_empty(),"well-developed opening farm unlocks the next deed")
+ for frame in range(4*180):
+  if after.money>=after.road.remaining("deed"): break
+  after.tick(.25)
  expect(after.road.buy(after,"deed") and after.road.visit(after,2),"new property beyond the first")
  expect(after.road.current.built()==0 and after.road.shares_at_home()>rate,"older farm retained and earns enhanced income")
  var again=reload_book(after)
- expect(again.road.active==2 and again.road.farms.size()==2 and again.road.farms[0].built()==30,"return to a saved network")
+ expect(again.road.active==2 and again.road.farms.size()==2 and again.road.farms[0].built()==33,"return to a saved network")
 
 func home():
  var s=Sim.new()
@@ -193,21 +202,175 @@ func home():
 
 func generator():
  var seen={}
+ var perks={}
  var n=1
  for i in range(2500):
   var a=Cat.offer(n,0)
   var b=Cat.offer(n,1)
   seen[a.kind]=true
+  if n>1:
+   perks[a.perk]=true
+   if a.perk==b.perk or a.bonus=="": expect(false,"contrasting specialties "+str(n))
   if a!=Cat.offer(n,0) or b.kind==a.kind or a.price>=Cat.deed(n+1) or a.start_rows*a.cols<=48 or a.rows>22 or a.cols>16 or a.cols%2:
    expect(false,"generation limits "+str(n))
    return
   n+=1 if i<2000 else 2107
  expect(seen.size()==8 and n>1000000,"two offers per stop, stable maps and increasing prices after a million farms")
+ expect(perks.size()==8,"all eight local advantages offered")
+
+func deposits():
+ for fps in [30,60,120]:
+  var s=Sim.new()
+  s.worker=true
+  s.money=5000
+  s.road.buy(s,"home_bank")
+  s.road.buy(s,"express")
+  var balance=s.money
+  s.cash=71
+  s.pallet.corn=3
+  for frame in range(fps*3):
+   s.tick(1./fps)
+   if frame==fps*3-2: s=reload_book(s)
+  s=reload_book(s)
+  expect(s.money==balance+71 and s.pallet.corn==0 and s.market.corn==3,"exactly one bank and cart action at %d fps"%fps)
+  expect(s.road.bank_clock<.00001 and s.road.cart_clock<.00001,"intervals wrap at %d fps"%fps)
+  var snap=s.snapshot()
+  snap.road.bank_clock=3.
+  snap.road.cart_clock=3.
+  snap.cash=23
+  snap.pallet.tomato=0
+  snap.pallet.corn=7
+  expect(s.restore(snap),"recover a three-second boundary")
+  s.tick(.001)
+  s.tick(.001)
+  expect(s.money==balance+94 and s.pallet.corn==2,"recover once without duplicate deposit")
+  snap.road.cart_clock=3.1
+  expect(not s.restore(snap),"reject genuine timer corruption")
+
+func freight_sales():
+ var s=Sim.new()
+ s.money=100000
+ s.earned=100000
+ s.capacity=100
+ var r=s.road
+ r.buy(s,"deed")
+ r.visit(s,1)
+ var lot=r.current
+ expect(not r.buy(s,"rail"),"requires a working farm before freight")
+ for id in Cat.OPENING_CREW: expect(r.buy(s,id),"opening crew "+id)
+ for i in range(64): lot.cut(i,s.capacity)
+ lot.send(false,50)
+ lot.sell(50)
+ expect(r.buy(s,"manager") and r.buy(s,"rail"),"manager can open export line")
+ lot.send(true,14)
+ for j in range(7): lot.process_stock(lot.work_time())
+ expect(lot.batches==7 and lot.freight==6 and lot.stock.parcel==1,"train cap and local overflow never overlap")
+ lot.ship(18.)
+ expect(r.buy(s,"rail") and absf(lot.rail_clock-16.)<.00001,"upgrade preserves fraction of journey")
+ lot.exporting=false
+ s=reload_book(s)
+ lot=s.road.current
+ expect(not lot.exporting and lot.freight==6 and lot.rail_limit()==14,"reopen in-transit local route")
+ lot.ship(15.97)
+ var till=lot.cash
+ lot.ship(.03)
+ expect(lot.cash==till+6*lot.rail_price() and lot.exported==6 and lot.sold==56,"premium paid exactly once")
+ lot.ship(32.)
+ expect(lot.cash==till+6*lot.rail_price() and lot.sold==56,"empty train never pays a second time")
+ lot.exporting=true
+ s.tick(.25)
+ for i in range(900): s.tick(.25)
+ expect(lot.exported>30 and lot.batches>lot.exported and lot.picked==lot.pack.harvest+lot.pallet.harvest+lot.hopper+lot.units()+lot.freight+lot.sold+lot.batches,"freight conserves goods across several cycles")
+ var second=reload_book(s)
+ var loaded=second.road.current
+ var exports=loaded.exported
+ var pending=loaded.freight
+ second.offline(1000.)
+ expect(loaded.exported>=exports+pending and not loaded.freight and loaded.earned+100000+second.road.dividends==second.money+second.road.spent+loaded.cash,"offline exports paid and balanced")
+ var corrupt=second.snapshot()
+ corrupt.road.farms[0].exported=loaded.sold+1
+ expect(not second.restore(corrupt),"impossible lifetime export count rejected")
+
+func pending_orders():
+ for fps in [0,30,60]:
+  var s=Sim.new()
+  s.money=4000
+  s.road.buy(s,"deed")
+  s.road.visit(s,1)
+  s.road.buy(s,"bank")
+  var lot=s.road.current
+  for i in range(10): lot.cut(i,s.capacity)
+  lot.send(false,10)
+  s.road.visit(s,0)
+  var initial=s.money
+  s=reload_book(s)
+  if fps:
+   for frame in range(30*fps): s.tick(1./fps)
+  else: s.offline(30.)
+  lot=s.road.farms[0]
+  expect(s.road.pending.is_empty() and lot.sold==10 and s.money==initial+120,"ten unattended apples paid promptly at %d fps"%fps)
+  expect(s.road.buy(s,"quality"),"research while away from orchard")
+  s.road.visit(s,1)
+  expect(s.money==initial+120-1200 and lot.price_raw()==13 and not lot.cash,"price increase cannot affect settled sales")
+
+func businesses():
+ var s=Sim.new()
+ s.money=5000000
+ s.earned=s.money
+ var r=s.road
+ r.buy(s,"deed")
+ r.visit(s,1)
+ expect(not r.buy(s,"outlet") and not r.can_outfit(),"town contracts and starting packages need progress")
+ for k in Cat.OPENING_CREW: r.buy(s,k)
+ for i in range(500): s.tick(.25)
+ expect(r.buy(s,"manager") and r.shop_limit()==3,"a manager supplies three outlets")
+ expect(r.fund(s,"outlet",273)==273 and r.outlets==0 and r.store_rate==0,"no store return before full payment")
+ s=reload_book(s)
+ r=s.road
+ var rate=0
+ var price=0
+ for index in range(1,4):
+  var offer=Cat.outlet(index)
+  var balance=s.money
+  expect(offer.price>price and r.buy(s,"outlet") and balance-s.money==offer.price-(273 if index==1 else 0),"hire merchant "+str(index))
+  rate+=offer.rate
+  price=offer.price
+  expect(r.store_rate==rate and r.shares_at_home()==rate,"recurring revenue "+str(index))
+ expect(not r.buy(s,"outlet") and r.outlets==3,"no unpaid permit")
+ s=reload_book(s)
+ r=s.road
+ var before=r.dividends
+ for frame in range(1800): s.tick(1./30.)
+ expect(r.dividends-before==rate and r.minute_rate==r.store_rate+r.current.pay_per_minute(),"one minute of store income on active property")
+ var broken=s.snapshot()
+ broken.road.outlets=4
+ expect(not s.restore(broken),"extra shop without permit rejected")
+ if r.blocked(s,"deed")!="": r.buy_early(s,r.market_price())
+ else: r.buy(s,"deed")
+ expect(r.visit(s,2) and r.can_outfit(),"package offered at second farm")
+ var due=r.outfit_cost()
+ var cash=s.money
+ expect(not r.outfit(s,due-1) and cash==s.money,"stale quote leaves wallet unchanged")
+ expect(r.buy(s,"outfit") and s.money==cash-due and r.current.built()==5,"one purchase opens a staffed field at listed local prices")
+ expect(not r.buy(s,"outfit") and r.current.levels.crew==2 and r.current.levels.bank==1,"package cannot be charged twice")
+ var fresh=reload_book(s)
+ expect(fresh.road.outlets==3 and fresh.road.current.built()==5,"shops and staff persist")
+ for i in range(4,2000):
+  var next=Cat.outlet(i)
+  if next.price<=price:
+   expect(false,"increasing merchant prices")
+   break
+  price=next.price
+ expect(price>1000000,"growing store prices beyond early game")
 
 func _init():
  migration()
  revenue()
  home()
  generator()
+ deposits()
+ freight_sales()
+ pending_orders()
+ businesses()
  print("ROAD_RESULT passed=",checks-failures," failed=",failures)
  quit(1 if failures else 0)

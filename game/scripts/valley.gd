@@ -11,6 +11,7 @@ const Cat=preload("res://systems/farm_catalog.gd")
 const Art=preload("res://scripts/valley_art.gd")
 const Kit=preload("res://scripts/valley_kit.gd")
 const Workshop=preload("res://scripts/workshop.gd")
+const Freight=preload("res://scripts/freight_art.gd")
 const Pads=preload("res://scripts/stations.gd")
 const Shop=preload("res://scripts/storefront.gd")
 const AREAS=[
@@ -25,12 +26,15 @@ const AREAS=[
  ["bank",-1.85,8.72,1.34,1.10,"Auto deposit"],
  ["water",10.50,8.05,1.45,1.04,"Water tower"],
  ["manager",4.32,8.03,1.48,1.01,"Manager"],
+ ["rail",-1.55,11.04,1.43,.92,"Freight line"],
+ ["dock",-1.55,11.04,1.43,.92,"Train"],
  ["land",0.,0.,2.02,1.16,"More plots"]
 ]
 var root:Node3D
 var art
 var works
 var kit
+var train
 var shop
 var pads
 var lot
@@ -120,6 +124,10 @@ func refresh(farm,snap:bool=false):
  var calm=farm.controls.reduced_motion
  works.refresh(lot.levels,snap or calm)
  kit.refresh(lot.levels,snap or calm)
+ if lot.levels.rail and not train:
+  train=Freight.new()
+  train.setup(root,lot.spec)
+  train.update(0.,not calm,lot.levels.rail,lot.freight,lot.rail_limit(),lot.rail_clock/lot.rail_time())
  lot.ensure_hands()
  while hand_nodes.size()<lot.levels.crew:
   var i=hand_nodes.size()
@@ -155,6 +163,8 @@ func available(id:String)->bool:
   "feed": return lot.levels.press>0
   "market","cash": return true
   "press": return lot.levels.press==0
+  "rail": return not lot.levels.rail and lot.dependencies(id).is_empty()
+  "dock": return lot.levels.rail>0
   _: return lot.dependencies(id).is_empty()
 
 func station_at(pos:Vector3)->String:
@@ -173,10 +183,12 @@ func tap(hit:Vector3)->Vector3:
  if p.distance_to(TILL)<1.23: return position("cash")
  if p.distance_to(WOOD)<1.6: return position("pallet")
  if p.distance_to(works.sites.press.position)<1.85: return position("feed")
+ if train and p.z>12. and p.x>=-.8 and p.x<=6.5: return position("dock")
  return bounds(hit)
 
 func station_total(id:String)->int:
  match id:
+  "dock": return lot.freight
   "market","feed": return lot.pack.harvest
   "cash": return lot.cash
   "pallet": return lot.pallet.harvest
@@ -189,6 +201,7 @@ func hint(farm,id:String)->String:
   if farm.station_latched: return "%s saved  •  %s left"%[Cat.money(lot.paid.get(id,0)),Cat.money(due)]
   return "%s  •  %s left"%[Cat.TITLES[id],Cat.money(due)]
  match id:
+  "dock": return "%d/%d crates   •   Train in %ds"%[lot.freight,lot.rail_limit(),ceili(lot.rail_time()-lot.rail_clock)]
   "cash": return "Collect "+Cat.exact(lot.cash) if lot.cash else "Till clear  •  "+str(lot.units())+" to sell"
   "market":
    if lot.units()>=lot.STOCK_LIMIT: return "Stand full  •  selling"
@@ -218,6 +231,9 @@ func views(farm)->Array:
   if b.buy:
    if lot.price(id): b.progress=1.-float(b.amount)/lot.price(id)
    if here and not b.latched: b.intent=clampf(farm.station_dwell/farm.PURCHASE_DWELL,0.,1.)
+  elif id=="dock" and lot.levels.rail:
+   b.title="%ds"%ceili(lot.rail_time()-lot.rail_clock)
+   b.progress=lot.rail_clock/lot.rail_time()
   elif id=="feed":
    b.amount=lot.hopper
    if lot.hopper>=2 and lot.work_time()>0: b.progress=lot.work_clock/lot.work_time()
@@ -231,6 +247,7 @@ func guide(farm)->String:
  var here=farm.station_id
  if here!="":
   if here in Cat.LOCAL: return hint(farm,here)
+  if here=="dock": return hint(farm,here)
   if here=="cash" and (lot.cash or lot.units()): return hint(farm,here)
   if here in ["market","feed"] and lot.pack.harvest: return hint(farm,here)
   if here=="pallet" and lot.pallet.harvest and lot.pack.harvest<s.capacity: return hint(farm,here)
@@ -328,6 +345,17 @@ func receipts(farm):
    "made":
     farm.cargo.move(farm,"parcel",kit.output_at(),"market",r.amount)
     if not farm.controls.reduced_motion: farm.troupe.play(farm,"deposit")
+   "load":
+    if train:
+     train.arriving(r.amount)
+     farm.cargo.move(farm,"parcel",kit.output_at(),train.input_at(),r.amount)
+   "train":
+    if train:
+     pads.pulse("dock")
+     order_toast="Train  •  %d crates  +%s"%[r.amount,Cat.money(r.revenue)]
+     toast_time=2.6
+     farm.cargo.move(farm,"cash",train.input_at(),"till",r.revenue)
+     farm.troupe.play(farm,"buy")
    "cash":
     if farm.player.position.distance_to(ORIGIN+TILL)<13.:
      farm.cargo.move(farm,"cash","till","player",r.amount)
@@ -347,9 +375,11 @@ func tick(farm,dt:float):
  toast_time=maxf(0.,toast_time-dt)
  workers(farm,dt)
  drive(dt,not calm)
- works.tick(dt,not calm,lot.hopper>=2 and lot.units()<lot.STOCK_LIMIT)
+ works.tick(dt,not calm,lot.hopper>=2 and lot.space_for_goods()>0)
  kit.tick(dt,not calm)
  receipts(farm)
+ if train:
+  train.update(dt,not calm,lot.levels.rail,lot.freight,lot.rail_limit(),lot.rail_clock/lot.rail_time())
  art.set_farmer(farm.player.position-ORIGIN)
  art.update_field(lot.growth,lot.spec.open_rows,not calm,dt)
  farm.rig.tick(farm,dt)

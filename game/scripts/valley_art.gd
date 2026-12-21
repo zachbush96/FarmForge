@@ -146,7 +146,7 @@ func borders(limit:float):
    field.dot(p+Vector3(.167,0,.133),.093,.05,lawn.lightened(.088).to_html(false))
   field.shrub(side*(edge+.63),12.73,.56)
  # Low foreground beds frame two unobstructed shopper lanes.
- for line in [[-edge,-8.52],[-3.48,edge]]:
+ for line in [[-edge,-8.52],[-3.48,-2.1],[6.5,edge]]:
   var pieces=ceili((line[1]-line[0])/1.53)
   var step=(line[1]-line[0])/pieces
   for i in range(pieces):
@@ -185,7 +185,7 @@ func river():
    st.set_color(colors[j])
    for pair in [[a,j,z],[a,j+1,z],[b,j+1,z+1.32],[a,j,z],[b,j+1,z+1.32],[b,j,z+1.32]]:
     st.add_vertex(Vector3(pair[0].x+pair[0].y*values[pair[1]],-.024,pair[2]))
-  if z<5.4 or z>12.4:
+  if z<5.4 or (z>12.4 and z<13.8) or z>17.2:
    for i in range(2):
     var at=Vector3(a.x+a.y*field.rng.randf_range(-.81,.81),-.012,z+.48*i)
     field.put("paver",at,Vector3(field.rng.randf_range(.212,.81),1,.082),water.lightened(.49).to_html(false))
@@ -270,9 +270,9 @@ func scenery():
   while z<33:
    var x=edge+field.rng.randf_range(3.88,5.77)
    if side==waterfront: x=absf(bank(z).x)+bank(z).y+1.61
-   if z<4.12 or z>14.3:
+   if z<4.12 or z>18.8:
     treeside(Vector3(side*x,0,z),field.rng.randf_range(2.847,4.27))
-   if z<3.3 or z>15.1:
+   if z<3.3 or z>18.8:
     treeside(Vector3(side*(x+4.73),0,z+1.667),field.rng.randf_range(3.83,6.31))
     field.put("crown",Vector3(side*(x+13.59),0,z),Vector3(7.82,field.rng.randf_range(2.,5.31),6.776),palette[3])
    z+=field.rng.randf_range(3.16,4.71)
@@ -285,13 +285,13 @@ func scenery():
  field.plant(root,"NorthernGrove")
  for x in range(-19,21,4):
   if absf(x+6)>4.45:
-   treeside(Vector3(x,0,field.rng.randf_range(17,19)),field.rng.randf_range(2.44,3.641))
+   treeside(Vector3(x,0,field.rng.randf_range(18.8,20.5)),field.rng.randf_range(2.44,3.641))
   if absf(x+7.5)>5.17: treeside(Vector3(x+1.5,0,23.46),field.rng.randf_range(3.827,5.624))
  for i in range(8):
   var x=-8.926 if i%2 else -3.074
-  field.shrub(x,16.+i*.913,.51)
+  field.shrub(x,17.6+i*.913,.51)
  for x in [-11.012,1.624,6.956,11.62]:
-  var p=Vector3(x,0,15.276)
+  var p=Vector3(x,0,18.1)
   if theme==3: hive(p)
   elif theme==2: barrel(p)
   elif theme==4:

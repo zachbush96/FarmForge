@@ -296,14 +296,17 @@ func invest(id:String,maximum:int,quote:int=0)->int:
  var completed=sim.road.level(id)!=previous
  if completed:
   notice=Catalog.TITLES[id]+"  •  "+str(sim.road.level(id))
-  var sound="hire" if id in ["crew","manager"] else "unlock" if id in ["deed","land"] else "buy"
+  var sound="hire" if id in ["crew","manager","outlet","outfit"] else "unlock" if id in ["deed","land","rail"] else "buy"
   troupe.action(self,player,sound)
   if id=="deed": notice=sim.road.farms.back().spec.name+" is yours!"
-  if valley.active and id in Catalog.LOCAL:
+  if id=="outlet": notice=Catalog.outlet(sim.road.outlets).name+" opened!"
+  if valley.active and (id in Catalog.LOCAL or id=="outfit"):
    valley.pads.burst(self,at,Color("ffcb51"))
    valley.refresh(self)
    if id=="land": notice="New rows  •  +%d plots"%(valley.lot.spec.cols*2)
    if id=="press": notice="Make "+valley.lot.spec.product+" here"
+   if id=="outfit": notice="Two pickers, truck, workshop and banking"
+   if id=="rail": notice="Freight line  •  export "+valley.lot.spec.product
    if station_id==id:
     station_latched=true
     station_success=true

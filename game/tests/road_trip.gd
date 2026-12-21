@@ -99,6 +99,80 @@ func drop_off(id:String):
  check(count>0 and lot.pack.harvest==0,"empty pack at "+id)
  deliveries+=1
 
+func raise_by_sales(cost:int)->bool:
+ for i in range(22):
+  if s.money>=cost: return true
+  await row_run((deliveries*2)%6)
+  if lot.pack.harvest>0: await drop_off("market")
+  await pause(1.)
+ check(false,"earn "+str(cost)+" for next expansion")
+ return false
+
+func open_freight():
+ if not await raise_by_sales(s.road.price("rail")): return
+ await on_pad("rail")
+ check(lot.levels.rail==1 and farm.valley.train!=null,"open express line from a world pad")
+ await drive_to([Vector2(1.4,11.56)])
+ await pause(1.3)
+ beat("engine")
+ var sales=lot.exported
+ await row_run(4)
+ if lot.pack.harvest: await drop_off("feed")
+ await tap_button("Farm")
+ await tap_button("Orders")
+ beat("shipping-orders")
+ await tap_button("Local sales")
+ check(not lot.exporting,"switch to local distribution")
+ await tap_button("Export first")
+ check(lot.exporting,"switch to freight")
+ await tap_button("Done")
+ await drive_to([Vector2(1.7,11.63)])
+ var until=farm.elapsed+lot.rail_time()+3.
+ while lot.rail_clock<lot.rail_time()*.967 and lot.exported==sales and farm.elapsed<until: await process_frame
+ beat("loaded")
+ while lot.exported==sales and farm.elapsed<until: await process_frame
+ check(lot.exported>sales,"export paid while at dock")
+ await pause(.85)
+ beat("departing")
+ await pause(3.)
+ beat("departed")
+ if not await raise_by_sales(s.road.price("outlet")): return
+ await tap_button("Map")
+ await tap_button("Town")
+ await pause(1.)
+ beat("for-hire")
+ await tap_button("Hire merchant")
+ check(s.road.outlets==1 and s.road.store_rate>0,"shop fee paid and merchant working")
+ await pause(1.4)
+ beat("new-store")
+ await tap_button("Done")
+ var needed=s.road.market_price()+s.road.plan(0).base*230
+ if not await raise_by_sales(needed): return
+ await tap_button("Map")
+ await pause(1.)
+ beat("second-deed")
+ await tap_button("Get farm")
+ if not arrived(2): return
+ lot=s.road.current
+ await pause(1.2)
+ beat("lake")
+ await tap_button("Farm")
+ await pause(1.2)
+ beat("package")
+ var amount=s.road.outfit_cost()
+ var paid=s.road.spent
+ await tap_button("Starter crew")
+ check(lot.built()==5 and s.road.spent==paid+amount,"full second-farm staffing purchase once at local rate")
+ await tap_button("Done")
+ await pause(.86)
+ await row_run(1)
+ await drop_off("market")
+ await pause(1.1)
+ beat("blueberries")
+ await drive_to([Vector2(3.15,-2.3),Vector2(4.55,-6.)])
+ beat("lake-end")
+ check(lot.sold>0 and lot.pack.harvest>0 and s.road.farms[0].exported>0,"two working farms, remote stock, freight and stores")
+
 func play():
  mount_farm()
  s=farm.sim
@@ -109,7 +183,14 @@ func play():
  var backup=JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
  check(backup is Dictionary and backup.version==2 and backup.money==4000 and backup.funded.capacity==11,"original slot retained before migration")
  if OS.get_environment("PHONE_RESTORE")=="yes":
-  if not arrived(1): return
+  if not arrived(2 if OS.get_environment("LONG_ROAD")=="yes" else 1): return
+  if s.road.active==2:
+   check(s.road.outlets==1 and s.road.current.built()==5 and s.road.current.sold>0,"second turnkey property and merchant saved")
+   check(s.road.farms[0].exported>0 and s.road.current.pack.harvest>0,"freight sales and later local harvest restored")
+   beat("lake-reload")
+   print("ROAD_RELOAD_RESULT failures=",failures)
+   quit(failures)
+   return
   lot=s.road.current
   check(lot.levels.manager and lot.levels.land and lot.levels.haul and lot.levels.press and lot.contracts>=2,"manager, district, contracts and production restored")
   check(s.capacity==44 and not s.old_pack and s.remaining("capacity")>25,"following pack uses the new price")
@@ -215,6 +296,7 @@ func play():
  check(lot.pack.harvest==stowed,"own crop stack restored on return")
  await pause(1.7)
  beat("visit")
+ if OS.get_environment("LONG_ROAD")=="yes": await open_freight()
  farm.save_game()
  print("ROAD_TRIP_RESULT failures=",failures," spent=",s.road.spent," wallet=",s.money," sales=",lot.sold," batches=",lot.batches," orders=",lot.contracts," manager=",s.road.dividends," duration=",farm.elapsed," size=",root.size)
  farm.music.stop()
