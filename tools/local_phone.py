@@ -143,8 +143,9 @@ def stage_signed():
 
 def signed_build(team, fingerprint, profile=None, phone=None, provision=False):
     clean_generated_finder_metadata()
-    args = ["xcodebuild", "-project", str(PROJECT), "-scheme", "FarmForge", "-configuration", "Debug", "-destination", "id=" + phone["hardwareProperties"]["udid"] if phone else "generic/platform=iOS", "-derivedDataPath", str(BUILD / "PhoneSigned"), "-jobs", "2", "CODE_SIGNING_ALLOWED=YES", "DEVELOPMENT_TEAM=" + team, "CODE_SIGN_IDENTITY=" + (fingerprint if profile else "Apple Development")]
-    if profile:
+    manual = profile is not None and not profile.get("IsXcodeManaged", False)
+    args = ["xcodebuild", "-project", str(PROJECT), "-scheme", "FarmForge", "-configuration", "Debug", "-destination", "id=" + phone["hardwareProperties"]["udid"] if phone else "generic/platform=iOS", "-derivedDataPath", str(BUILD / "PhoneSigned"), "-jobs", "2", "CODE_SIGNING_ALLOWED=YES", "DEVELOPMENT_TEAM=" + team, "CODE_SIGN_IDENTITY=" + (fingerprint if manual else "Apple Development")]
+    if manual:
         args += ["CODE_SIGN_STYLE=Manual", "PROVISIONING_PROFILE_SPECIFIER=" + profile["UUID"]]
     else:
         args += ["CODE_SIGN_STYLE=Automatic"]
