@@ -105,3 +105,5 @@ Gates: actual graphical entry and fresh normal play/save; simulated landscape to
 FF-022 scope refinement before edits: controls display-metrics seam for real point-scaled safe areas; larger original station captions kept clear of the HUD; export version0.2/build2 to distinguish the phone build, with team/profile blank in public source. Lead also owns that export preset and the small farm hint wording seam for mobile instructions.
 
 FF-022 readability seam: retire the redundant legacy Till caption because the marked cash pickup already supplies its name/count and the old caption overlaps first-launch delivery instructions.
+
+FF-022 test launcher seam: tools/stations.sh gains a phone-fixture mode (explicit point-sized display metrics, fresh isolated saves and reload); it does not spoof a physical-device run.

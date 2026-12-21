@@ -28,6 +28,8 @@ func layout_checks():
  check(area.encloses(pixels*c.pad.get_global_rect()),"joystick stays inside safe area")
  if c.sheet.visible:
   check(area.encloses(pixels*c.sheet_panel.get_global_rect()),"scrollable sheet within phone safe area")
+  for b in c.sheet.find_children("*","Button",true,false):
+   if b.is_visible_in_tree(): check((pixels*b.get_global_rect()).size.y>=43.99,"44pt menu target "+b.text)
 
 func touch(i,point,down,cancel=false):
  var e=InputEventScreenTouch.new()
