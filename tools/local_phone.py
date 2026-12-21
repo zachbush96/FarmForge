@@ -125,11 +125,16 @@ def signed_build(team, fingerprint, profile=None, phone=None, provision=False):
 
 
 def prepare():
+    if sp.run(["git", "diff", "--quiet", "HEAD", "--", "game"], cwd=ROOT).returncode or output("git", "ls-files", "--others", "--exclude-standard", "game").strip():
+        raise SystemExit("Review/commit the intended game source before preparation; unrelated files are preserved.")
     if run(["tools/native.sh"], "local-phone-prepare.log"):
         raise SystemExit("Local export/build failed. Inspect ignored build/local-phone-prepare.log.")
+    info = plistlib.loads((UNSIGNED / "Info.plist").read_bytes())
+    if info.get("CFBundleIdentifier") != BUNDLE or 1 not in info.get("UIDeviceFamily", []):
+        raise SystemExit("The as-built bundle is not eligible for iPhone; inspect local Xcode output.")
     fingerprint, team = identity()
     available = profiles(team, fingerprint)
-    state = {"source_commit": output("git", "rev-parse", "HEAD").decode().strip(), "game_tree": output("git", "rev-parse", "HEAD:game").decode().strip(), "unsigned_app": str(UNSIGNED.relative_to(ROOT)), "signed_app": str(SIGNED.relative_to(ROOT)), "status": "unsigned-ready", "install_performed": False}
+    state = {"source_commit": output("git", "rev-parse", "HEAD").decode().strip(), "game_tree": output("git", "rev-parse", "HEAD:game").decode().strip(), "unsigned_app": str(UNSIGNED.relative_to(ROOT)), "signed_app": str(SIGNED.relative_to(ROOT)), "status": "unsigned-ready", "install_performed": False, "version": info.get("CFBundleShortVersionString"), "build": info.get("CFBundleVersion")}
     profile = max(available, key=lambda p: p["ExpirationDate"]) if available else None
     result = signed_build(team, fingerprint, profile=profile)
     if result == 0:
@@ -183,6 +188,8 @@ def install(name):
     if signed_build(team, fingerprint, profile=profile, phone=phone, provision=profile is None):
         raise SystemExit("Xcode needs owner provisioning/account/Apple approval. Stop at the normal prompt; inspect ignored local-phone-signed-build.log. No install attempted.")
     state["signature"] = validate(SIGNED, team, phone)
+    if (state["signature"]["version"], state["signature"]["build"]) != (state["version"], state["build"]):
+        raise SystemExit("Signed bundle version differs from the prepared build. No install attempted.")
     state["status"] = "development-signed; selected phone eligible"
     save(state)
     # Revalidate presence immediately before touching only the selected device.
