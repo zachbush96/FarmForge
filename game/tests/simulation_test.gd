@@ -35,7 +35,7 @@ func _init():
  check(s.buy("worker") and not s.buy("worker"),"single unlock purchase")
  check(s.buy("tractor") and s.buy("region"),"vehicle and region unlock")
  s.mill.flour=20
- s.bag={"corn":0,"wheat":0,"flour":0}
+ for key in s.bag: s.bag[key]=0
  check(s.transfer_up_to(s.mill,s.bag,"flour",12)==12 and s.mill.flour==8,"partial pickup prevents oversized-output deadlock")
  var restored=Sim.new()
  check(restored.restore(JSON.parse_string(JSON.stringify(s.snapshot()))),"versioned roundtrip")

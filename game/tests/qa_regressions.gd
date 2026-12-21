@@ -21,11 +21,11 @@ func _init():
  check(duration_us<1000000,"year tick completes under one second")
  print("QA_YEAR_TICK ms=",duration_us/1000.0," wheat=",s.mill.wheat," flour=",s.mill.flour," clock=",s.mill_clock)
  var whole=Sim.new()
- whole.market={"corn":10,"wheat":7,"flour":3}
+ whole.market.merge({"corn":10,"wheat":7,"flour":3},true)
  whole.mill.wheat=40
  whole.mill_clock=2.25
  var partitioned=Sim.new()
- check(partitioned.restore(JSON.parse_string(JSON.stringify(whole.snapshot()))),"schema-v1 JSON remains compatible")
+ check(partitioned.restore(JSON.parse_string(JSON.stringify(whole.snapshot()))),"current JSON roundtrip")
  whole.tick(31536000)
  for interval in [0.25,4.75,55,3540,82800,31449600]: partitioned.tick(interval)
  var equivalent:bool=whole.cash==partitioned.cash and whole.sale_clock==partitioned.sale_clock and whole.mill_clock==partitioned.mill_clock
@@ -47,7 +47,7 @@ func _init():
   invalid=target.snapshot()
   invalid[field]=-1
   check(not target.restore(invalid) and stable(target)==original,"negative scalar "+field)
- for inventory in ["bag","market","worker_bag","mill"]:
+ for inventory in ["bag","market","worker_bag","mill","pallet"]:
   invalid=target.snapshot()
   invalid[inventory].wheat=-1
   check(not target.restore(invalid) and stable(target)==original,"negative inventory "+inventory)
