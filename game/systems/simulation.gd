@@ -304,7 +304,8 @@ func _read_save(s:Dictionary)->bool:
   set(key,int(s[key]))
  if capacity<1 or capacity>MAX_CAPACITY or region>1: return false
  var job=s.get("worker_job","market")
- if not job is String or job not in ["market","corn","mill"]: return false
+ if not job is String or job not in ["market","corn","mill","pallet"]: return false
+ if job=="pallet" and legacy: return false
  worker_job=job
  for key in ["worker","tractor","unlocked"]:
   if not s.get(key) is bool: return false

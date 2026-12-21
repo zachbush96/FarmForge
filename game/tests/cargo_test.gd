@@ -83,7 +83,7 @@ func exercise():
  advance()
  check(cargo.used.corn==0 and not buyer.has_meta(&"carried_produce"),"queue recycle clears hands")
 
- # Cash has a separate column and a partial band for the last few dollars.
+ # Cash uses independent receipts and a partial band for the last few dollars.
  s.cash = 9
  advance()
  check(cargo.piles.till.layers.size()==2,"two bundles represent nine dollars")
@@ -117,7 +117,19 @@ func exercise():
  check(cargo.top_kind("player")=="wheat","remove the upper cob first")
  advance(30)
  check(cargo.piles.market.layers==["corn"] and cargo.used.corn==3,"counter receives one cob")
- check(cargo.piles.player.base.origin.distance_to(cargo.piles.wallet.base.origin)>.77,"separate back columns")
+ var goods=cargo.piles.player
+ var wallet=cargo.piles.wallet
+ check(goods.base.is_equal_approx(wallet.base) and is_equal_approx(goods.underneath,wallet.tower_top()),"goods and bills share the rack in one vertical stack")
+ check(is_equal_approx(goods.underneath,.251*.4),"even a partial cash bundle supports the produce")
+ check(goods.pose(0).origin.y>wallet.pose(0).origin.y,"produce sits on top of the bills")
+ # Compare relative to the rack so the breathing cycle cannot affect this.
+ var old_height=goods.tower_top()
+ s.money=32
+ advance()
+ check(goods.tower_top()>old_height+1 and goods.layers.size()==3,"collecting raises existing produce without changing its count")
+ s.money=2
+ advance()
+ check(is_equal_approx(old_height,goods.tower_top()),"funding lowers the remaining tower")
 
  # Exercise helper, pallet and vehicle movement without loading a game.
  pallet.wheat = 1
@@ -141,6 +153,7 @@ func exercise():
   farm.player.position.x += .07
   advance()
  check(cargo.piles.player.lean.length()>.05,"upper layers trail a moving carrier")
+ check(goods.lean==wallet.lean,"the entire tower bends together")
  advance(60)
  check(cargo.piles.player.lean.length()<.01,"stack settles at rest")
 

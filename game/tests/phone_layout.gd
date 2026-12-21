@@ -6,7 +6,8 @@ class PhoneControls extends "res://scripts/controls.gd":
   var side=float(OS.get_environment("PHONE_SIDE"))
   var bottom=float(OS.get_environment("PHONE_BOTTOM"))
   var top=float(OS.get_environment("PHONE_TOP"))
-  return {"mobile":true,"area":Rect2(Vector2(side,top),pixels-Vector2(side*2,bottom+top)),"scale":1.0}
+  var scale_factor=maxf(1.,float(OS.get_environment("PHONE_DENSITY")))
+  return {"mobile":true,"area":Rect2(Vector2(side,top)*scale_factor,pixels-Vector2(side*2,bottom+top)*scale_factor),"scale":scale_factor}
 
 func _initialize():
  if not ProjectSettings.globalize_path("user://").contains("ForgePhone-") or out.is_empty():
@@ -58,13 +59,16 @@ func thumb_reach_checks():
  for key in ["fixed","radius","inset","right"]: c.prefs.erase_section_key("controls",key)
  c.layout()
 
-func play():
+func mount_farm():
  farm=load("res://scenes/farm.tscn").instantiate()
  var previous=farm.controls
  for node in [previous.safe,previous.money,previous.load_text,previous.objective,previous.ride,previous.station_buy,previous.pad,previous.thumb,previous.sheet,previous.sheet_panel,previous.sheet_scroll,previous.page]: node.free()
  previous.free()
  farm.controls=PhoneControls.new()
  root.add_child(farm)
+
+func play():
+ mount_farm()
  await create_timer(.5).timeout
  if OS.get_environment("PHONE_RESTORE")=="yes":
   check(farm.sim.capacity==20,"phone-fixture purchase survives real reload")

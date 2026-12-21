@@ -434,6 +434,29 @@ func crew_checks():
  farm.team.transfer_clock=0.
  farm.team.tick_driver(farm,.1)
  check(s.market.flour==1 and s.worker_bag.wheat==1,"finished flour leaves before raw wheat")
+ fresh_fixture()
+ s=farm.sim
+ s.worker=true
+ s.worker_bag.flour=1
+ s.worker_job="pallet"
+ farm.team.restore(farm)
+ for frame in range(780):
+  s.tick(.1)
+  farm.team.tick(farm,.1)
+ check(s.pallet.flour==1 and s.total(s.pallet)==48 and s.total(s.worker_bag)==0,"stocking mode returns the driver's load and fills the pallet")
+ check(s.cash==0 and s.total(s.market)==0 and farm.team.picked.min()>0,"all three hands harvest for the player without automatic sales")
+ check(s.transfer(s.pallet,s.bag,"flour",1,s.capacity),"player can make room on a full pallet")
+ for frame in range(120):
+  s.tick(.1)
+  farm.team.tick(farm,.1)
+ check(s.total(s.pallet)==48 and s.bag.flour==1,"stocking resumes after pickup")
+ var copy=Sim.new()
+ check(copy.restore(JSON.parse_string(JSON.stringify(s.snapshot()))) and copy.worker_job=="pallet" and copy.pallet==s.pallet,"collection job and full pallet round-trip")
+ s.worker_job="market"
+ for frame in range(200):
+  s.tick(.1)
+  farm.team.tick(farm,.1)
+ check(s.cash>0,"switching back to all crops resumes staffed deliveries")
 
 func key_event(code:int,pressed:bool,echo:bool=false):
  var e=InputEventKey.new()

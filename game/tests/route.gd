@@ -89,7 +89,7 @@ func record():
 func steer(v):
  for k in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_E]:
   var down=bool({KEY_A:v.x<-.19,KEY_D:v.x>.19,KEY_W:v.y<-.19,KEY_S:v.y>.19,KEY_E:false}[k])
-  if keys.get(k,false)!=down:
+  if keys.get(k,false)!=down or (down and not Input.is_physical_key_pressed(k)):
    keys[k]=down
    var e=InputEventKey.new()
    e.physical_keycode=k
@@ -171,11 +171,14 @@ func play():
  await go(5,4)
  mark("mill")
  await create_timer(5.6).timeout
+ await go(farm.MILL_OUT.x,farm.MILL_OUT.z)
+ await create_timer(.65).timeout
  print("driving ",farm.driving," mill ",farm.sim.mill," worker ",farm.sim.worker_bag)
  mark("production")
  metrics()
  if OS.get_environment("JOB")=="yes":
   await click_button("Farm")
+  await click_button("Team")
   mark("jobs")
   await click_button("Mill flour")
   await go(1,4)

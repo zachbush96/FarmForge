@@ -543,9 +543,10 @@ func show_farm(tab:int=0):
  elif tab==1:
   if s.worker:
    line_note("Your team   •   %d per trip   •   %d on the pallet"%[s.worker_capacity(),s.total(s.pallet)])
-   for key in ["market","corn","mill"]:
-    var title={"market":"All crops","corn":"Corn only","mill":"Mill flour"}[key]
+   for key in ["market","pallet","corn","mill"]:
+    var title={"market":"All crops","pallet":"Stock pallet","corn":"Corn only","mill":"Mill flour"}[key]
     action(page,title,assign.bind(key),Button.new(),GOLD if key==s.worker_job else PAPER)
+   line_note("With Stock pallet, all three hands pick and you take goods to Sell.")
    line_note(farm.worker_reason)
    store_button("crew","Team training","Faster trips • carry %d"%(s.worker_capacity()+2))
   else:
@@ -592,6 +593,8 @@ func guide(f,n:int)->String:
  if not s.worker and s.money>=mini(s.remaining("worker"),25) and n==0:
   return goal_at(f.station_position("worker"),"Hire the team  •  $%d left"%s.remaining("worker"))
  if s.mill.flour and not n: return goal_at(f.MILL_OUT,"Pick up %d flour"%s.mill.flour)
+ if s.worker and s.worker_job=="pallet" and s.total(s.pallet)>=3 and not n:
+  return goal_at(f.PALLET,"Carry the team’s harvest to Sell")
  if s.worker and not s.seller and s.money>=s.remaining("seller") and not n:
   return goal_at(f.station_position("seller"),"Hire a seller  •  $%d"%s.remaining("seller"))
  if not s.unlocked and s.worker and s.money>=minf(60,s.remaining("region")) and not n:

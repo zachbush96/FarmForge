@@ -133,7 +133,7 @@ func restore(farm):
 func hire(farm):
  seller_age=0
  seller.show()
- farm.stations.burst(farm,seller.position,Color("ffe065"))
+ farm.stations.burst(farm,seller.position,Color("ffe065"),true)
 
 func spot(farm,rank:int)->Vector3:
  return farm.STALL+Vector3(.22+sin(rank*3.3)*.08,0,1.44+rank*1.38)

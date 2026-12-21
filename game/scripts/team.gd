@@ -2,9 +2,9 @@ extends RefCounted
 # Two field hands stock a shared pallet. Their driver fills the stall or runs the
 # mill. A standing player can collect from the same boards between deliveries.
 var cutters:Array[Node3D]=[]
-var targets=[-1,-1]
-var cooldowns=[0.0,0.0]
-var picked=[0,0]
+var targets=[-1,-1,-1]
+var cooldowns=[0.0,0.0,0.0]
+var picked=[0,0,0]
 var arrival_age=10.0
 var transfer_clock=0.0
 var loading=false
@@ -20,9 +20,9 @@ func restore(farm):
  loading=false
  job=""
  farm.worker_target=-1
- targets=[-1,-1]
- cooldowns=[.3,.55]
- picked=[0,0]
+ targets=[-1,-1,-1]
+ cooldowns=[.3,.55,.12]
+ picked=[0,0,0]
  var actors=[farm.worker,cutters[0],cutters[1]]
  for i in range(3):
   actors[i].position=farm.PALLET+Vector3(1.55,0,1.45-i*1.45)
@@ -45,7 +45,7 @@ func arrival(farm,dt:float):
   var node=actors[i]
   if old<begin and arrival_age>=begin:
    node.show()
-   farm.stations.burst(farm,node.position,Color("67ebcf"))
+   farm.stations.burst(farm,node.position,Color("67ebcf"),true)
    farm.troupe.action(farm,node,"hire")
   if node.visible:
    var u=clampf((arrival_age-begin)/.42,0,1)
@@ -77,11 +77,11 @@ func find_crop(farm,node:Node3D,kind:String,hand:int=-1)->int:
   if not kind.is_empty() and farm.sim.crops[i].type!=kind: continue
   var pos=farm.crops[i].position
   var cost=node.position.distance_to(pos)
-  if hand>=0:
+  if hand in [0,1]:
    if (i%6<3)!=(hand==0): cost+=5.5
    cost+=.15*pos.distance_to(farm.PALLET)
-   # When both fields are open, rotate one picker through all three rows of
-   # products. A nearest-only search starves the garden as corn regrows.
+   # Rotate one picker between wheat, carrots and tomatoes. A nearest-only
+   # search starves the garden as corn regrows.
    if farm.sim.unlocked and kind.is_empty():
     var wanted="corn"
     if hand==1:
@@ -99,7 +99,7 @@ func tick_cutter(farm,dt:float,hand:int):
  if s.total(s.pallet)>=s.PALLET_CAPACITY: return
  cooldowns[hand]-=dt
  if cooldowns[hand]>0: return
- var node=cutters[hand]
+ var node=cutters[hand] if hand<2 else farm.worker
  if not ripe(farm,targets[hand]):
   targets[hand]=-1
   var kind="corn" if job=="corn" else "wheat" if job=="mill" else ""
@@ -117,6 +117,26 @@ func tick_cutter(farm,dt:float,hand:int):
   farm.stations.pulse("pallet")
   cooldowns[hand]=1.14-.17*s.level("crew")
  targets[hand]=-1
+
+func stock_pallet(farm,dt:float):
+ var s=farm.sim
+ if s.total(s.pallet)>=s.PALLET_CAPACITY:
+  farm.worker_reason="Pallet full • carry goods to Sell"
+  return
+ # When changing jobs, first put down anything the driver already holds.
+ if s.total(s.worker_bag)>0:
+  farm.worker_reason="Unloading at the pallet"
+  if not walk(farm.worker,farm.PALLET+Vector3(.7,0,.42),s.worker_speed()*dt,dt) or transfer_clock>0: return
+  for key in s.GOODS:
+   if s.transfer(s.worker_bag,s.pallet,key,1,s.PALLET_CAPACITY):
+    transfer_clock=.13
+    farm.cargo.move(farm,key,"worker","pallet")
+    farm.troupe.action(farm,farm.worker,"deposit")
+    farm.stations.pulse("pallet")
+    break
+  return
+ farm.worker_reason="All three hands stocking the pallet"
+ tick_cutter(farm,dt,2)
 
 func pallet_kind(s)->String:
  if job=="mill": return "wheat" if s.pallet.wheat>0 else ""
@@ -220,9 +240,10 @@ func tick(farm,dt:float):
  arrival_age+=dt
  if farm.sim.worker_job!=job:
   job=farm.sim.worker_job
-  targets=[-1,-1]
+  targets=[-1,-1,-1]
   farm.worker_target=-1
   loading=false
  transfer_clock=maxf(0,transfer_clock-dt)
  for i in range(cutters.size()): tick_cutter(farm,dt,i)
- tick_driver(farm,dt)
+ if job=="pallet": stock_pallet(farm,dt)
+ else: tick_driver(farm,dt)

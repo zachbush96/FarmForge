@@ -142,7 +142,7 @@ func feedback(id:String,text:String):
 func celebrate(farm,id:String):
  if pads.has(id): burst(farm,pads[id].root.position,Color("ffc844"))
 
-func burst(farm,pos:Vector3,tint:Color):
+func burst(farm,pos:Vector3,tint:Color,arrival:=false):
  if farm.controls.reduced_motion or fx.size()>=6: return
  var node=Node3D.new()
  farm.add_child(node)
@@ -159,13 +159,33 @@ func burst(farm,pos:Vector3,tint:Color):
  ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  node.add_child(ring)
  ring.position.y=.14
+ # Light briefly rises around a new hire, with a clear opening for the face.
+ var column=null
+ if arrival:
+  column=MeshInstance3D.new()
+  var cone=CylinderMesh.new()
+  cone.height=1.
+  cone.top_radius=.32
+  cone.bottom_radius=.58
+  cone.radial_segments=12
+  cone.cap_top=false
+  cone.cap_bottom=false
+  column.mesh=cone
+  var glow=StandardMaterial3D.new()
+  glow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  glow.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+  glow.albedo_color=Color(tint,.42)
+  column.material_override=glow
+  column.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  node.add_child(column)
  var chips=[]
  for i in range(12):
   var chip=farm.box(node,Vector3.ZERO,Vector3(.10,.21,.071),[Color("fff0a3"),tint,Color("f56834"),Color("64fbd8")][i%4])
   chip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   chip.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   chips.append(chip)
- fx.append({"node":node,"ring":ring,"chips":chips,"age":0.0})
+ fx.append({"node":node,"ring":ring,"chips":chips,"column":column,"age":0.0})
  update_effects(0,false)
 
 func update_effects(dt:float,calm:bool):
@@ -180,6 +200,11 @@ func update_effects(dt:float,calm:bool):
   var width=.62+u*2.38
   effect.ring.scale=Vector3(width,.72,width)
   effect.ring.visible=u<.46
+  if effect.column:
+   var height=.05+3.16*smoothstep(.0,.27,u)
+   effect.column.position.y=height*.5+u*u*1.5
+   effect.column.scale=Vector3(1.-.6*u,height,1.-.6*u)
+   effect.column.material_override.albedo_color.a=.48*(1.-smoothstep(.12,.77,u))
   for j in range(effect.chips.size()):
    var a=TAU*j/12+.27
    var chip=effect.chips[j]

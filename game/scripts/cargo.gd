@@ -6,6 +6,7 @@ extends RefCounted
 const MAX_FLIGHTS = 16
 const MAX_CHIPS = 40
 const BUNDLE = 5
+const TOWER_HEIGHT = 8.35
 const PRODUCE = ["corn", "wheat", "flour", "carrot", "tomato"]
 const PURCHASES_META = &"carried_produce"
 
@@ -20,6 +21,7 @@ class Pile:
  var bundle: int
  var carried: bool
  var height_limit := 2.65
+ var underneath := 0.0
  var layers: Array[String] = []
  var counts := {}
  var landing := 0.0
@@ -38,6 +40,7 @@ class Pile:
   size = scale
   bundle = BUNDLE if cash else 1
   carried = moving
+  if carried: height_limit = TOWER_HEIGHT
 
  # Preserve the pickup order of surviving layers. For extreme inventories
  # apportion a bounded number of layers, including every type present.
@@ -73,21 +76,29 @@ class Pile:
  func step() -> float:
   # Only compress very tall loads. Single layers retain their silhouette.
   var rows_used := ceili(float(layers.size()) / (cols * rows))
-  return minf(stride.y, (8.35 if carried else height_limit) / maxi(1, rows_used))
+  return minf(stride.y, height_limit / maxi(1, rows_used))
+
+ func last_fraction() -> float:
+  if bundle==1 or layers.is_empty(): return 1.0
+  var rest := int(counts.get("cash",0)) - (layers.size()-1)*bundle
+  return clampf(float(rest)/bundle,.25,1.0)
+
+ func tower_top() -> float:
+  if layers.is_empty(): return underneath
+  return underneath + (layers.size()-1 + last_fraction()) * step()
 
  func pose(index:int) -> Transform3D:
   index = clampi(index, 0, limit - 1)
   var level := floori(float(index) / (cols * rows))
   var offset := Vector3(
    (index % cols - (cols - 1) * .5) * stride.x,
-   (level + .5) * step(),
+   underneath + (level + .5) * step(),
    (floori(float(index) / cols) % rows - (rows - 1) * .5) * stride.z
   )
   # A partly filled money band visibly thins as individual dollars move.
   var fraction := 1.0
   if bundle > 1 and index == layers.size()-1:
-   var rest := int(counts.get("cash",0)) - index*bundle
-   fraction = clampf(float(rest)/bundle,.25,1.0)
+   fraction = last_fraction()
    offset.y -= step() * .5 * (1 - fraction)
   var pressure := landing * maxf(0, 1.0 - (layers.size() - index - 1) * .22)
   var frame := base
@@ -120,7 +131,6 @@ var used := {}
 var flights: Array[Flight] = []
 var chips := []
 var held := {}
-var side := 0.0
 var camera_yaw := 0.0
 var serial := 0
 
@@ -149,7 +159,7 @@ func stack_height() -> float:
  for id in ["player","wallet"]:
   if piles.has(id) and not piles[id].layers.is_empty():
    var p:Pile = piles[id]
-   height = maxf(height, p.base.origin.y + p.layers.size() * p.step())
+   height = maxf(height, p.base.origin.y + p.tower_top())
  return height
 
 func top_kind(id:String) -> String:
@@ -167,7 +177,6 @@ func clear():
  held.clear()
  flights.clear()
  chips.clear()
- side = 0
  for p in piles.values():
   p.layers.clear()
   p.counts.clear()
@@ -177,6 +186,8 @@ func clear():
   p.landing = 0
   p.shoulder = 1.0
   p.lean_offset = 0.0
+  p.underneath = 0.0
+  if p.carried: p.height_limit = TOWER_HEIGHT
  for batch in batches.values(): batch.visible_instance_count = 0
 
 func _hand(node:Node3D, index:int) -> Transform3D:
@@ -264,7 +275,7 @@ func move(farm, kind:String, source, target, amount:int=1):
   serial += 1
   flights.append(flight)
 
-func _follow(farm, p:Pile, node:Node3D, shift:float, dt:float, calm:bool):
+func _follow(farm, p:Pile, node:Node3D, dt:float, calm:bool):
  var driving:bool = node == farm.player and farm.driving
  var carrier:Node3D = farm.tractor if driving else node
  var base := carrier.global_transform
@@ -277,12 +288,12 @@ func _follow(farm, p:Pile, node:Node3D, shift:float, dt:float, calm:bool):
  # Move the carrying board to the outside shoulder when the load would
  # obscure the head. Hysteresis avoids flicker when running straight away.
  if absf(turn) > .23: p.shoulder = signf(turn)
- var reach := .69 + absf(shift)
+ var reach := .69
  var clear := (p.shoulder * reach - turn * .686) * smoothstep(-.15,.26,toward)
  if driving: clear *= .56
  if calm or dt <= 0: p.lean_offset = clear
  else: p.lean_offset = move_toward(p.lean_offset,clear,dt * 8.2)
- top += screen.x * (shift + p.lean_offset)
+ top += screen.x * p.lean_offset
  p.base = Transform3D(Basis(Vector3.UP, camera_yaw + .28 * turn), top)
  var delta := top - p.last
  delta.y = 0
@@ -300,12 +311,11 @@ func _follow(farm, p:Pile, node:Node3D, shift:float, dt:float, calm:bool):
   p.lean += p.sway * h
  p.lean = p.lean.limit_length(.55)
 
-func _rack(p:Pile, shift:float, driving:bool):
- # Two oak slats across the pack support both columns at the same height.
+func _rack(p:Pile, driving:bool):
  var screen := Basis(Vector3.UP,camera_yaw)
- var extra := maxf(0,absf(p.lean_offset) - .29 - shift)
- var pos := p.base.origin + screen.x * (shift - signf(p.lean_offset) * extra * .5)
- var width := .94 + 2 * shift + extra
+ var extra := maxf(0,absf(p.lean_offset) - .29)
+ var pos := p.base.origin - screen.x * signf(p.lean_offset) * extra * .5
+ var width := .94 + extra
  if driving: width = maxf(1.0,width)
  _draw("rack",Transform3D(screen.scaled_local(Vector3(width,1,1)),pos-Vector3.UP*.06))
 
@@ -325,12 +335,21 @@ func _sync(farm, dt:float, calm:bool):
   var pile:Pile = piles[key]
   pile.sync(pending.get(key,pile.inventory))
   pile.landing = 0.0 if calm else maxf(0,pile.landing - dt * 6.4)
- var pair := .43 if not piles.wallet.layers.is_empty() and not piles.player.layers.is_empty() else 0.0
- side = pair if calm or dt == 0 else move_toward(side,pair,dt*3.3)
  camera_yaw = farm.camera.global_rotation.y
- _follow(farm, piles.player, farm.player, -side, dt, calm)
- _follow(farm, piles.wallet, farm.player, side, dt, calm)
- _follow(farm, piles.worker, farm.worker, 0.0, dt, calm)
+ var goods:Pile = piles.player
+ var wallet:Pile = piles.wallet
+ _follow(farm, goods, farm.player, dt, calm)
+ _follow(farm, piles.worker, farm.worker, dt, calm)
+ # The wallet and the pack remain independent accounts. On the rack,
+ # they form one continuous tower with the notes underneath the produce.
+ wallet.base = goods.base
+ wallet.lean = goods.lean
+ var cash_height := wallet.layers.size() * wallet.stride.y
+ var goods_height := goods.layers.size() * goods.stride.y
+ var compression := TOWER_HEIGHT / maxf(TOWER_HEIGHT, cash_height + goods_height)
+ wallet.height_limit = cash_height * compression if cash_height>0 else TOWER_HEIGHT
+ goods.height_limit = goods_height * compression if goods_height>0 else TOWER_HEIGHT
+ goods.underneath = wallet.tower_top()
 
 func _render_flights():
  var reserved := {}
@@ -353,6 +372,9 @@ func _render_flights():
   var pose := flight.start.interpolate_with(end, t * t * (3 - 2 * t))
   pose.origin += (Vector3.UP * flight.lift + Vector3.RIGHT * flight.swing * .28) * arc
   if flight.kind == "cash":
+   if target is Vector3:
+    # A fan of notes remains visible on either side of the player's body.
+    pose.origin += Basis(Vector3.UP,camera_yaw).x * (.69 * flight.swing * arc)
    pose.basis.y *= clampf(float(flight.amount)/BUNDLE,.45,1)
   pose.basis = pose.basis.rotated(Vector3.FORWARD, flight.swing * .72 * arc)
   pose.basis = pose.basis.scaled_local(Vector3.ONE * (1 + .20 * arc))
@@ -384,9 +406,9 @@ func tick(farm, delta:float):
    flights.remove_at(i)
  _sync(farm,dt,calm)
  if not piles.player.layers.is_empty() or not piles.wallet.layers.is_empty():
-  _rack(piles.player, side, farm.driving)
+  _rack(piles.player, farm.driving)
  if not piles.worker.layers.is_empty() and farm.worker.visible:
-  _rack(piles.worker, 0.0, false)
+  _rack(piles.worker, false)
  for key in piles:
   if key == "worker" and not farm.worker.visible: continue
   var p:Pile = piles[key]
