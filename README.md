@@ -1,19 +1,19 @@
 # FarmForge · Cider Hollow
 
-Grow corn and wheat, fill a roadside stall and put a farmhand in charge of flour deliveries. This original Godot 4.5.2 farming game runs locally in landscape with no ads, accounts or purchases. The current farm is a playable development build.
+Grow corn and wheat, fill a roadside stall and put a farmhand in charge of flour deliveries. This original Godot 4.5.2 farming game runs locally in landscape with no ads, accounts or real-money purchases. The current farm is a playable development build.
 
-## Standing on spots
+## Phone-sized play
 
-Stand on a marked circle to deliver produce, collect sales, deposit wheat or pick up flour. Pack, farmhand and tractor purchase spots fill a ring for **0.8 seconds** before buying. Step away or open a menu to cancel. Each purchase attempt requires a new entry; the Farm menu remains available with keyboard focus and Enter.
-
-| Earned pack upgrade · desktop | Separate flour pickup · desktop |
+| First launch · simulated phone safe area | Standing purchase · earned money |
 |---|---|
-| ![Standing on the pack spot purchases eight spaces with earned money](docs/media/stations-pack.png) | ![Two flour in the pack after visiting the output footprint](docs/media/stations-mill-pickup.png) |
-| ![Produce delivered on the marked market circle](docs/media/stations-delivery.png) | ![Tap arrival at the till in narrow landscape with simulated touch](docs/media/stations-touch.png) |
+| ![Larger phone controls inset from the simulated notch and home indicator](docs/media/phone-start.png) | ![Standing on the pack footprint buys eight spaces using earned money](docs/media/phone-purchase.png) |
+| ![A rejected hire keeps the phone-sized Farm sheet open with Need $9 more](docs/media/phone-failure.png) | ![Compact landscape layout with readable controls](docs/media/phone-small.png) |
 
-These are real Godot viewport captures from gameplay source [ab9f9b3](https://github.com/zachbush96/FarmForge/tree/ab9f9b314694148e3e05fd357fb247bed5eaa745). The desktop route uses injected WASD and pointer input, normal harvesting, prices and earned money. The narrow view uses injected screen touches. No development funds, teleports or save resets were used. Physical iPhone input remains unverified.
+These are real Mac Godot renders of gameplay source [bf4c772](https://github.com/zachbush96/FarmForge/tree/bf4c772edf0d7b5316ae17f76dc8e9d56c0bc43f), with simulated phone display metrics and fresh isolated saves. The notched fixture is 844×390 points with 59-point side insets and 21-point bottom inset. The compact fixture requests 667×375; macOS renders 668×376. Physical iPhone touch, haptics and performance remain unverified.
 
-[Station verification and purchase-failure capture](reports/STATIONS_REVIEW.md) · [Earlier interaction tests](reports/INTERACTIONS.md) · [Earlier gameplay video with sound, build 6ba54e6](https://github.com/zachbush96/FarmForge/raw/refs/heads/main/docs/media/cider.mp4)
+Stand on a marked circle to deliver produce, collect sales, deposit wheat or pick up flour. Purchase spots fill a ring for **0.8 seconds** before buying. Step away or open a menu to cancel. Each purchase attempt requires a new entry; the Farm menu remains available with keyboard focus and Enter. **Settings → Tap to move** enables tap movement.
+
+[Phone preparation and final polish evidence](reports/PHONE_READY.md) · [Local Xcode instructions](docs/IOS_RELEASE.md) · [Station regression evidence](reports/STATIONS_REVIEW.md)
 
 ## Play
 
